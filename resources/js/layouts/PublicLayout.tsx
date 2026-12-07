@@ -120,11 +120,11 @@ export function PublicLayout({ aktif, children, modalTerbuka, onUbahModal, lebar
 
                         <div className="hidden items-center gap-2 sm:flex">
                             {auth.user ? (
-                                <Button size="sm" href={dashboard.url()} className="whitespace-nowrap">
-                                    Buka dasbor
+                                <Button size="sm" href={dashboard.url()} className="shrink-0">
+                                    {'Buka\u00A0dasbor'}
                                 </Button>
                             ) : (
-                                <Button variant="secondary" size="sm" href={login.url()} className="whitespace-nowrap">
+                                <Button variant="secondary" size="sm" href={login.url()} className="shrink-0">
                                     Masuk
                                 </Button>
                             )}
@@ -133,9 +133,9 @@ export function PublicLayout({ aktif, children, modalTerbuka, onUbahModal, lebar
                                 variant={auth.user ? 'secondary' : 'primary'}
                                 size="sm"
                                 onClick={() => setBukaModal(true)}
-                                className="whitespace-nowrap"
+                                className="shrink-0"
                             >
-                                Pasang Mobile
+                                {'Pasang\u00A0Mobile'}
                             </Button>
                         </div>
 

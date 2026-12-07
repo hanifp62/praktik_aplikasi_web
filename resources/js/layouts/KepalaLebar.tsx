@@ -81,20 +81,20 @@ export function KepalaLebar({ item }: { item: ReadonlyArray<ItemTab> }) {
                         type="button"
                         onClick={() => setModalPasang(true)}
                         className={kelas(
-                            'hidden min-h-11 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border border-subtle bg-brand-100 px-3.5 text-meta font-bold text-brand-900 hover:border-control xl:inline-flex',
+                            'hidden min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-subtle bg-brand-100 px-3.5 text-meta font-bold text-brand-900 hover:border-control xl:inline-flex',
                             fokusTerlihat,
                             umpanTekan,
                         )}
                     >
                         <Icon name="pos" size={16} />
-                        <span>GPS Mobile</span>
+                        <span>{'GPS\u00A0Mobile'}</span>
                     </button>
                     <button
                         type="button"
                         onClick={gantiTemaCepat}
                         aria-label={tema === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
                         className={kelas(
-                            'inline-flex min-h-11 shrink-0 whitespace-nowrap items-center rounded-full border border-control bg-surface px-3 text-meta font-semibold text-primary hover:bg-surface-sunken',
+                            'inline-flex min-h-11 shrink-0 items-center rounded-full border border-control bg-surface px-3 text-meta font-semibold text-primary hover:bg-surface-sunken',
                             fokusTerlihat,
                             umpanTekan,
                         )}
