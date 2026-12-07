@@ -71,7 +71,7 @@ class ComparisonAsCostTest extends TestCase
             ->get(route('trails.saved'))
             ->assertInertia(fn (AssertableInertia $page) => $page->has('trails', 2));
 
-        $this->assertStringContainsString('<TautanSimpanan', File::get(resource_path('js/pages/Trails/Index.tsx')));
+        $this->assertStringContainsString('Bandingkan', File::get(resource_path('js/layouts/NavLinks.tsx')));
         $this->assertStringContainsString('compare.url(', File::get(resource_path('js/components/trails/banding/AksiPilihan.tsx')));
     }
 

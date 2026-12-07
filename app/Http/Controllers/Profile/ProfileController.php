@@ -38,6 +38,20 @@ class ProfileController extends Controller
             'rekamJejak' => (bool) $user->preference?->record_track,
             'pesanJejak' => $request->session()->get('status-jejak'),
             'petunjukSandi' => PetunjukKataSandi::teks(),
+            'perangkatMobile' => $user->mobileApiTokens()
+                ->active()
+                ->latest('last_sync_at')
+                ->limit(10)
+                ->get()
+                ->map(fn ($token) => [
+                    'id' => $token->id,
+                    'nama' => $token->device_name,
+                    'platform' => $token->platform,
+                    'paketLuring' => $token->offline_packs ?? [],
+                    'sinkronTerakhir' => $token->last_sync_at?->copy()->timezone('Asia/Jakarta')->locale('id')->diffForHumans() ?? 'Baru tersambung',
+                ])
+                ->values()
+                ->all(),
             ...$halaman->untuk($user, $request->session()->get('kabar-profil')),
         ]);
     }
@@ -63,7 +77,19 @@ class ProfileController extends Controller
             'password' => Hash::make($request->validated('password')),
         ]);
 
-        return to_route('profile');
+        return to_route('profile')->with('status', 'Kata sandi diperbarui.');
+    }
+
+    /**
+     * Cabut seluruh token perangkat mobile aktif dan sesi web lainnya.
+     */
+    public function logoutAll(Request $request, Logout $logout): RedirectResponse
+    {
+        $user = $request->user();
+        $user->mobileApiTokens()->active()->update(['revoked_at' => now()]);
+        $logout();
+
+        return redirect('/login')->with('status', 'Anda sudah keluar dari semua sesi Web dan perangkat Mobile.');
     }
 
     /**

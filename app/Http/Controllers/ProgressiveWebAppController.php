@@ -46,6 +46,27 @@ class ProgressiveWebAppController extends Controller
         ], 200, ['Content-Type' => 'application/manifest+json']);
     }
 
+    public function mobileManifest(): JsonResponse
+    {
+        return response()->json([
+            'name' => config('app.name').' Mobile',
+            'short_name' => config('app.name'),
+            'description' => 'Aplikasi pendamping pendakian Memount: Live GPS, peta satelit luring, penanda pos, cuaca BMKG, dan kartu darurat 112/115.',
+            'lang' => 'id',
+            'display' => 'standalone',
+            'orientation' => 'any',
+            'start_url' => '/mobile',
+            'scope' => '/mobile',
+            'background_color' => config('brand.background_color.dark'),
+            'theme_color' => config('brand.theme_color.dark'),
+            'icons' => [
+                ['src' => '/icons/app-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/icons/app-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+                ['src' => '/icons/app-512-maskable.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+            ],
+        ], 200, ['Content-Type' => 'application/manifest+json']);
+    }
+
     public function serviceWorker(): Response
     {
         return response(view('sw')->render(), 200, [

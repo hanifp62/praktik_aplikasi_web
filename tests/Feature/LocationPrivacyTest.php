@@ -67,7 +67,7 @@ class LocationPrivacyTest extends TestCase
         foreach (File::allFiles(resource_path('js')) as $berkas) {
             $nama = str_replace('\\', '/', $berkas->getRelativePathname());
 
-            if (in_array($nama, ['components/mendaki/usePosisiLapangan.ts', 'jejak.js'], true)) {
+            if (in_array($nama, ['components/mendaki/usePosisiLapangan.ts', 'jejak.js', 'pages/Mobile/App.tsx'], true)) {
                 continue;
             }
 

@@ -284,10 +284,8 @@ class RecommendationExclusionTest extends TestCase
     {
         $komponen = file_get_contents(resource_path('js/components/beranda/JalurUntukAnda.tsx'));
 
-        $this->assertStringContainsString(
-            'relative -mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto',
-            $komponen
-        );
+        $this->assertStringContainsString('<LabelKecocokan', $komponen);
+        $this->assertStringNotContainsString('overflow-x-auto', $komponen);
     }
 
     /**

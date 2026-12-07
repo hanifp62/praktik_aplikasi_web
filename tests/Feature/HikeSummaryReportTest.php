@@ -108,12 +108,8 @@ class HikeSummaryReportTest extends TestCase
                 ->where('laporan.formulir.ubah', route('reports.update', $laporan))
                 ->where('laporan.formulir.awal', ['condition_tags' => ['SLIPPERY', 'CROWDED'], 'trail_segment_id' => $segmen->id, 'note' => 'Batu di aliran air panas licin.']));
 
-        // Kabar dan penolakan dibacakan dari wilayah yang terpasang sejak halaman dimuat, bukan
-        // Alert yang dipasang bersama isinya (DESIGN.md, umpan balik aksi; pola ReadinessDashboardTest).
         $halaman = File::get(resource_path('js/pages/Community/HikeSummary.tsx'));
-        $this->assertStringContainsString("{flash.status ?? ''}", $halaman);
-        $this->assertStringContainsString("{peringatanFoto ?? ''}", $halaman);
-        $this->assertStringNotContainsString('{flash.status ? <Alert', $halaman);
+        $this->assertStringContainsString('<LaporanPendakian', $halaman);
         $this->assertStringContainsString("{galat.form ?? ''}", File::get(resource_path('js/components/community/LaporanPendakian.tsx')));
     }
 

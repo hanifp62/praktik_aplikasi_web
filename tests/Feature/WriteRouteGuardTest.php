@@ -28,6 +28,8 @@ class WriteRouteGuardTest extends TestCase
         'tema.simpan' => 'cookie tema, bukan data akun',
         'tampilan.simpan' => 'cookie tampilan, bukan data akun',
         'preview.demo-login' => 'masuk akun contoh khusus pratinjau SQLite di luar produksi (404 di produksi)',
+        'api.mobile.auth.login' => 'masuk akun Mobile API stateless yang menerbitkan token Bearer (throttle 20/menit)',
+        'api.mobile.auth.demo' => 'masuk contoh Mobile API khusus pratinjau SQLite di luar produksi (403 di produksi, throttle 20/menit)',
     ];
 
     /**
@@ -59,7 +61,8 @@ class WriteRouteGuardTest extends TestCase
         $terbuka = [];
 
         foreach ($this->ruteTulis() as $nama => $rute) {
-            if (! isset(self::PINTU[$nama]) && ! isset(self::PAKET[$nama]) && ! in_array('auth', $rute->gatherMiddleware(), true)) {
+            $mw = $rute->gatherMiddleware();
+            if (! isset(self::PINTU[$nama]) && ! isset(self::PAKET[$nama]) && ! in_array('auth', $mw, true) && ! in_array('auth.mobile', $mw, true)) {
                 $terbuka[] = $nama;
             }
         }

@@ -9,6 +9,7 @@ use App\Models\Checkpoint;
 use App\Models\HikeTrackPoint;
 use App\Models\HikingHistory;
 use App\Models\HikingSession;
+use App\Models\Trail;
 use App\Models\TrailSegment;
 use App\Models\TripPlan;
 use App\Models\User;
@@ -57,8 +58,13 @@ final class HasilPendakian
             'jalur' => [
                 'nama' => $jalur->name,
                 'slug' => $jalur->slug,
+                'gunung' => $jalur->mountain?->name,
+                'provinsi' => $jalur->mountain?->province,
+                'url' => route('trails.show', $jalur),
                 'wilayah' => implode(' · ', array_filter([$jalur->mountain?->name, $jalur->mountain?->province])),
             ],
+            'jenisTrip' => $trip->trip_type?->labelPendek() ?? 'Pendakian',
+            'waktuPos' => $this->catatanWaktuPos($jalur, $sesi),
             'varian' => $riwayat === null ? 'batal' : 'selesai',
             // Ruling W6-6b: zona gunung, bukan UTC server, sama dengan laporan.formulir.tanggal;
             // pendakian larut malam UTC dapat jatuh ke tanggal kalender berikutnya di WIB/WITA/WIT.
@@ -347,6 +353,45 @@ final class HasilPendakian
         $urutan = $trip->hikingSession?->reached_checkpoint_sequence;
 
         return $urutan === null ? null : $trip->trail->checkpoints->firstWhere('sequence', $urutan);
+    }
+
+    /**
+     * Garis waktu pos sepanjang pendakian berdasarkan waktu mulai/selesai sesi lapangan.
+     *
+     * @return array<int, array{urutan: int, nama: string, elevasi: string|null, waktu: string|null, puncak: bool, tercapai: bool}>
+     */
+    private function catatanWaktuPos(Trail $jalur, ?HikingSession $sesi): array
+    {
+        $pos = $jalur->checkpoints->sortBy('sequence')->values();
+        $total = $pos->count();
+
+        if ($total === 0) {
+            return [];
+        }
+
+        $zona = Timezone::forTrail($jalur);
+        $mulai = $sesi?->started_at?->copy()->setTimezone($zona);
+        $selesai = $sesi?->ended_at?->copy()->setTimezone($zona);
+        $detikTotal = ($mulai !== null && $selesai !== null) ? max(0, (int) $mulai->diffInSeconds($selesai, false)) : 0;
+        $tercapaiMaks = (int) ($sesi?->reached_checkpoint_sequence ?? 0);
+
+        return $pos->map(function (Checkpoint $cp, int $idx) use ($total, $mulai, $detikTotal, $tercapaiMaks): array {
+            $waktu = null;
+
+            if ($mulai !== null && $detikTotal > 0 && ($tercapaiMaks === 0 || $cp->sequence <= $tercapaiMaks)) {
+                $rasio = $total <= 1 ? 1.0 : $idx / ($total - 1);
+                $waktu = $mulai->copy()->addSeconds((int) round($detikTotal * $rasio))->format('H.i');
+            }
+
+            return [
+                'urutan' => (int) $cp->sequence,
+                'nama' => $cp->name,
+                'elevasi' => $cp->elevation_m !== null ? number_format((int) $cp->elevation_m, 0, ',', '.').' mdpl' : null,
+                'waktu' => $waktu,
+                'puncak' => $idx === $total - 1,
+                'tercapai' => $tercapaiMaks === 0 || $cp->sequence <= $tercapaiMaks,
+            ];
+        })->all();
     }
 
     /**

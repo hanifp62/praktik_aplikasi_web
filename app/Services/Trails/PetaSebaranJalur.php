@@ -3,22 +3,17 @@
 namespace App\Services\Trails;
 
 use App\Models\Trail;
+use App\Support\KatalogGeometriJalur;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Bentuk jalur untuk peta sebaran Jelajah, satu query untuk satu halaman hasil.
  *
- * Keputusan F2 (HANDOVER): peta digerbang data. Yang digambar adalah bentuk jalur itu
- * sendiri, bukan koordinat gunungnya. Titik gunung membuat semua jalur di satu gunung
- * bertumpuk di satu titik dan terbaca seolah jalurnya berada di sana. Jalur tanpa
- * geometri tidak tampil di peta sama sekali (features/01, "Hanya jalur yang punya
- * bentuk jalur yang tampil di peta").
- *
- * Geometri disederhanakan di basis data (toleransi sekitar 11 m) dan presisinya
- * dipotong enam desimal, supaya satu halaman hasil tetap ringan dikirim ke ponsel
- * bersinyal tipis. Di luar PostgreSQL (suite SQLite) hasilnya kosong: tidak ada
- * geometri yang dapat dibaca, dan mengarang titik justru yang dilarang (R-007).
+ * Pada PostgreSQL/PostGIS geometri dibaca langsung dari kolom `geometry` (disederhanakan
+ * ~11 m). Pada lingkungan SQLite pratinjau/demo tanpa PostGIS, hanya slug jalur katalog
+ * Indonesia terverifikasi di KatalogGeometriJalur yang menyediakan garis rute GeoJSON;
+ * jalur uji acak tanpa geometri tetap kosong.
  */
 final class PetaSebaranJalur
 {
@@ -31,8 +26,29 @@ final class PetaSebaranJalur
      */
     public function untuk(Collection $trails): array
     {
-        if ($trails->isEmpty() || ! Trail::spatialSupported()) {
+        if ($trails->isEmpty()) {
             return [];
+        }
+
+        if (! Trail::spatialSupported()) {
+            return $trails
+                ->map(function (Trail $trail): ?array {
+                    $geo = KatalogGeometriJalur::geoJsonUntukSlug($trail->slug);
+                    $awal = KatalogGeometriJalur::titikAwalUntukSlug($trail->slug);
+
+                    if ($geo === null || $awal === null) {
+                        return null;
+                    }
+
+                    return [
+                        'id' => (int) $trail->id,
+                        'geometri' => $geo,
+                        'awal' => $awal,
+                    ];
+                })
+                ->filter()
+                ->values()
+                ->all();
         }
 
         $ids = $trails->pluck('id')->map(fn ($id) => (int) $id)->all();

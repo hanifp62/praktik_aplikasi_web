@@ -64,6 +64,7 @@ export default function Explore() {
     const pakaiMapLibre = petaSebaran.length > 0;
     const wadahPeta = useRef<HTMLDivElement>(null);
     const sudahDipaskan = useRef(false);
+    const penandaRef = useRef<Array<{ id: number; marker: import('maplibre-gl').Marker; tombol: HTMLButtonElement }>>([]);
 
     const { peta: instansi, pustaka, siap, gagal } = usePetaDasar(wadahPeta, {
         lapisan,
@@ -145,11 +146,72 @@ export default function Explore() {
             })),
         });
 
+        for (const item of penandaRef.current) {
+            item.marker.remove();
+        }
+        penandaRef.current = [];
+
+        const petaJalurById = new Map(jalur.map((j) => [j.id, j]));
+
+        const gunungTerlihat = new Set<string>();
+        for (const f of petaSebaran) {
+            const info = petaJalurById.get(f.id);
+            if (!info) continue;
+            const pendek = info.gunung.replace(/^Gunung\s+/i, '');
+            const kunciGunung = pendek.toLowerCase();
+            if (gunungTerlihat.has(kunciGunung)) continue;
+            gunungTerlihat.add(kunciGunung);
+            const tinggi = info.mdpl ? info.mdpl.replace(/\s*mdpl/i, ' m') : '';
+
+            const tombol = document.createElement('button');
+            tombol.type = 'button';
+            tombol.className = 'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 py-2 text-label font-bold shadow-overlay transition-transform cursor-pointer hover:scale-105';
+            tombol.style.backgroundColor = 'rgb(var(--surface))';
+            tombol.style.color = 'rgb(var(--text-primary))';
+            tombol.style.borderColor = 'rgb(var(--border-subtle))';
+            tombol.setAttribute('aria-label', info.nama);
+
+            const titik = document.createElement('span');
+            titik.className = 'inline-block size-2 shrink-0 rounded-full';
+            titik.style.backgroundColor = '#D99B26';
+
+            const teks = document.createElement('span');
+            teks.textContent = tinggi ? `${pendek} · ${tinggi}` : pendek;
+
+            tombol.appendChild(titik);
+            tombol.appendChild(teks);
+            tombol.addEventListener('click', (e) => {
+                e.stopPropagation();
+                setTerpilih(f.id);
+                peta.fitBounds(batasDari(maplibregl, [f]), { padding: 64, maxZoom: 13 });
+            });
+
+            const marker = new maplibregl.Marker({ element: tombol, anchor: 'bottom' }).setLngLat(f.awal).addTo(peta);
+            penandaRef.current.push({ id: f.id, marker, tombol });
+        }
+
         if (petaSebaran.length > 0 && !sudahDipaskan.current) {
-            peta.fitBounds(batasDari(maplibregl, petaSebaran), { padding: 48, maxZoom: 13, duration: 0 });
+            peta.fitBounds(batasDari(maplibregl, petaSebaran), { padding: 48, maxZoom: 12, duration: 0 });
             sudahDipaskan.current = true;
         }
-    }, [petaSebaran, siap, instansi, pustaka, pakaiMapLibre]);
+
+        return () => {
+            for (const item of penandaRef.current) {
+                item.marker.remove();
+            }
+            penandaRef.current = [];
+        };
+    }, [petaSebaran, jalur, siap, instansi, pustaka, pakaiMapLibre]);
+
+    useEffect(() => {
+        for (const item of penandaRef.current) {
+            const aktif = item.id === terpilih;
+            item.tombol.style.backgroundColor = aktif ? 'rgb(var(--brand-700))' : 'rgb(var(--surface))';
+            item.tombol.style.color = aktif ? 'rgb(var(--on-brand))' : 'rgb(var(--text-primary))';
+            item.tombol.style.borderColor = aktif ? 'rgb(var(--brand-700))' : 'rgb(var(--border-subtle))';
+            item.tombol.style.zIndex = aktif ? '20' : '10';
+        }
+    }, [terpilih, siap, petaSebaran]);
 
     useEffect(() => {
         setKataKunci(saringan.q);
@@ -399,7 +461,7 @@ export default function Explore() {
                                     ukuran="min-h-0 flex-1"
                                     cadangan="Daftar jalur tetap dapat dibuka di sebelah kiri."
                                 >
-                                    <div className="pointer-events-none absolute right-4 top-4 z-10">
+                                    <div className="pointer-events-none absolute right-14 top-4 z-10">
                                         <div
                                             role="group"
                                             aria-label="Lapisan peta"

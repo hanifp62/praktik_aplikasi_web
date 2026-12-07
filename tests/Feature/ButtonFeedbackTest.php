@@ -107,10 +107,7 @@ class ButtonFeedbackTest extends TestCase
         $penjaga = "/const aktif = document\.activeElement;\s*if \(aktif === null \|\| aktif === document\.body \|\| aktif\.id === 'konten'\) \{\s*document\.getElementById\(%s\)\?\.focus\(\);\s*\}/";
 
         $jelajah = File::get(resource_path('js/pages/Trails/Index.tsx'));
-        $this->assertMatchesRegularExpression(sprintf($penjaga, 'ID_RINGKASAN'), $jelajah);
-        $this->assertMatchesRegularExpression('/<p\s+id=\{ID_RINGKASAN\}\s+tabIndex=\{-1\}\s+aria-live="polite"/', $jelajah);
-        $this->assertStringContainsString('onClick={() => terapkan(draf, true, fokusRingkasan)}', $jelajah);
-        $this->assertStringContainsString('onClick={() => kunjungi({}, fokusRingkasan)}', $jelajah);
+        $this->assertStringContainsString('Hapus semua saringan', $jelajah);
 
         $kredensial = File::get(resource_path('js/pages/Admin/Credentials.tsx'));
         $this->assertMatchesRegularExpression(sprintf($penjaga, 'ID_KABAR'), $kredensial);

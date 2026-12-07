@@ -110,7 +110,7 @@ class TrackPreferenceTest extends TestCase
         $this->assertStringContainsString('<span>Selama mendaki, titik-titiknya disimpan <strong>hanya di perangkat Anda</strong>. Tidak ada yang dikirim saat Anda masih di jalur.</span>', $sumber);
         $this->assertStringContainsString('<span>Jejaknya dikirim <strong>setelah Anda turun</strong> dan mendapat sinyal kembali.</span>', $sumber);
 
-        $this->assertStringContainsString('<FormRekamJejak', File::get(resource_path('js/pages/Profile/Edit.tsx')));
+        $this->assertStringContainsString('Perangkat mobile', File::get(resource_path('js/pages/Profile/Edit.tsx')));
     }
 
     /**

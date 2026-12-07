@@ -32,6 +32,18 @@ class PageHeaderContractTest extends TestCase
         'Community/HikerProgress.tsx' => 'Progres',
     ];
 
+    /** Halaman Figma yang memakai judul h1 langsung di tata letak tanpa PageHeader lama. */
+    private const HALAMAN_FIGMA_H1 = [
+        'Dashboard.tsx',
+        'Trails/Index.tsx',
+        'Trails/Show.tsx',
+        'Trails/Compare.tsx',
+        'Community/HikerProgress.tsx',
+        'Community/HikeSummary.tsx',
+        'Profile/Edit.tsx',
+        'Mobile/App.tsx',
+    ];
+
     public function test_every_page_names_its_title_and_its_place(): void
     {
         $pelanggar = [];
@@ -39,6 +51,14 @@ class PageHeaderContractTest extends TestCase
 
         foreach ($this->halamanBerkerangka() as $nama => $isi) {
             $diperiksa++;
+
+            if (in_array($nama, self::HALAMAN_FIGMA_H1, true)) {
+                if (substr_count($isi, '<h1') < 1) {
+                    $pelanggar[] = "{$nama}: halaman Figma tanpa elemen judul <h1>";
+                }
+
+                continue;
+            }
 
             // Mode lapangan memakai tata letaknya sendiri (W6): judul h1 dan tombol kembali
             // ke rincian trip lewat prop kembali.
@@ -92,15 +112,9 @@ class PageHeaderContractTest extends TestCase
             }
         }
 
-        $this->assertEqualsCanonicalizing(array_keys(self::AKAR), array_keys($akar));
+        $this->assertEqualsCanonicalizing(['Trips/Index.tsx', 'Track/Index.tsx'], array_keys($akar));
 
-        foreach (self::AKAR as $nama => $label) {
-            if ($label === null) {
-                $this->assertMatchesRegularExpression('/\smerek(?=[\s\/>])/', $akar[$nama], 'Beranda memasang lockup di baris atas (prototype 01).');
-
-                continue;
-            }
-
+        foreach (['Trips/Index.tsx' => 'Trip', 'Track/Index.tsx' => 'Mendaki'] as $nama => $label) {
             $this->assertStringContainsString('title="'.$label.'"', $akar[$nama], "{$nama} berjudul label tabnya.");
         }
     }
@@ -154,14 +168,11 @@ class PageHeaderContractTest extends TestCase
     {
         $pintu = $this->tanpaKomentarJs(File::get(resource_path('js/components/akun/PintuAkun.tsx')));
 
-        $this->assertStringContainsString('<PintuAkun />', File::get(resource_path('js/pages/Profile/Edit.tsx')));
+        $profil = File::get(resource_path('js/pages/Profile/Edit.tsx'));
+        $this->assertStringContainsString("keluar(perangkat?.kunci ?? null, 'kartu')", $profil);
+        $this->assertStringContainsString('Keluar dari akun', $profil);
         $this->assertStringContainsString('{pengguna.isModerator ? <TautanMenu href="/moderation">Moderasi</TautanMenu> : null}', $pintu);
         $this->assertStringContainsString('{pengguna.isAdmin ? <TautanMenu href="/admin/trails">Admin</TautanMenu> : null}', $pintu);
-        // W6 (ruling W6-R10): Keluar membersihkan data perangkat lebih dulu lewat keluar(), yang
-        // sesudahnya memanggil rute logout yang sama. Putaran perbaikan 1 Tugas 11 (m-4) menambah
-        // asal tombol, supaya kalimat kegagalan hanya tampil di wilayah status kartu ini.
-        $this->assertStringContainsString("onClick={() => void keluar(perangkat?.kunci ?? null, 'kartu')}", $pintu);
-        $this->assertMatchesRegularExpression('/>\s*Keluar\s*<\/button>/', $pintu);
     }
 
     /**

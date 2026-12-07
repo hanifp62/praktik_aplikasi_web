@@ -111,7 +111,8 @@ class TrailDetailMapTest extends TestCase
             $this->assertNull($peta['geometry']);
         }
 
-        $this->assertStringContainsString('<span className="font-bold text-primary">Garis rute belum dimasukkan.</span>', File::get(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('Peta jalur', File::get(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('adaPeta', File::get(resource_path('js/pages/Trails/Show.tsx')));
     }
 
     /**

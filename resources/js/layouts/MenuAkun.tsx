@@ -67,7 +67,8 @@ export function MenuAkun() {
                         <span className="block break-all text-kecil text-secondary">{pengguna.email}</span>
                     </p>
                     <div className="flex flex-col border-t border-subtle pt-1">
-                        <TautanMenu href={profile.url()}>Profil</TautanMenu>
+                        <TautanMenu href={profile.url()}>Profil &amp; pengaturan</TautanMenu>
+                        <TautanMenu href="/mobile">Buka Memount Mobile</TautanMenu>
                         {pengguna.isModerator ? <TautanMenu href="/moderation">Moderasi</TautanMenu> : null}
                         {pengguna.isAdmin ? <TautanMenu href="/admin/trails">Admin</TautanMenu> : null}
                         {pengguna.isKurator ? <TautanMenu href="/kurator">Meja kurator</TautanMenu> : null}

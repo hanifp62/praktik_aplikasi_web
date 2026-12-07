@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateMobileApi;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'fitur' => EnsureFeatureEnabled::class,
+            'auth.mobile' => AuthenticateMobileApi::class,
         ]);
 
         // Sakelar fitur diperiksa sebelum batas laju (pra-tinjau Tugas 7 PT7-17): selama mati,

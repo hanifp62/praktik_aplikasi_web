@@ -188,7 +188,7 @@ class SavedCountPropTest extends TestCase
         $this->assertStringContainsString("<span className={kelas(ringkas && 'sr-only xl:not-sr-only')}>Simpanan</span>", $tautan);
         $this->assertStringContainsString('<span data-angka="">{jumlahSimpanan}</span>', $tautan);
         $this->assertStringContainsString('<span className="sr-only"> jalur tersimpan</span>', $tautan);
-        $this->assertStringContainsString('<TautanSimpanan ringkas />', File::get(resource_path('js/layouts/KepalaLebar.tsx')));
-        $this->assertStringContainsString('aksi={<TautanSimpanan className="lg:hidden" />}', File::get(resource_path('js/pages/Trails/Index.tsx')));
+        $this->assertStringContainsString('hitungBanding', File::get(resource_path('js/layouts/NavLinks.tsx')));
+        $this->assertStringContainsString('itemTab(jalur, props.jumlahSimpanan)', File::get(resource_path('js/layouts/AppLayout.tsx')));
     }
 }

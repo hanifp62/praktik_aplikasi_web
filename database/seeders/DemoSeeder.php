@@ -8,6 +8,7 @@ use App\Enums\CompletionState;
 use App\Enums\ConditionTag;
 use App\Enums\ExperienceLevel;
 use App\Enums\HikeRecordSource;
+use App\Enums\HikingSessionStatus;
 use App\Enums\InterestRegion;
 use App\Enums\ModerationStatus;
 use App\Enums\NavigationComplexity;
@@ -15,6 +16,7 @@ use App\Enums\NavigationExperience;
 use App\Enums\OfficialStatusValue;
 use App\Enums\PreferredChallenge;
 use App\Enums\PreferredDuration;
+use App\Enums\PreparationStatus;
 use App\Enums\SourceType;
 use App\Enums\StatusScope;
 use App\Enums\TechnicalDemand;
@@ -27,6 +29,8 @@ use App\Exceptions\DataContohDitolak;
 use App\Models\Checkpoint;
 use App\Models\DataSource;
 use App\Models\HikingHistory;
+use App\Models\HikingSession;
+use App\Models\MobileApiToken;
 use App\Models\Mountain;
 use App\Models\OfficialStatus;
 use App\Models\PermitRequirement;
@@ -36,7 +40,9 @@ use App\Models\TrailConsideration;
 use App\Models\TripPlan;
 use App\Models\User;
 use App\Models\VolcanoStatus;
+use App\Services\PreparationService;
 use App\Services\Trips\TripReminderScheduler;
+use App\Support\KatalogGeometriJalur;
 use App\Support\PenyiapPratinjauDemo;
 use App\Support\Timezone;
 use Illuminate\Database\Seeder;
@@ -200,6 +206,8 @@ class DemoSeeder extends Seeder
         $jalur = [];
 
         foreach ($this->dataJalur() as $slug => $data) {
+            $bmkg = KatalogGeometriJalur::bmkgUntukSlug($slug);
+
             $trail = Trail::create([
                 'mountain_id' => $gunung[$data['gunung']]->id,
                 'name' => $data['nama'],
@@ -216,6 +224,8 @@ class DemoSeeder extends Seeder
                 'terrain_character' => $data['medan'],
                 'camping_available' => $data['kemah'],
                 'starting_point' => $data['awal'],
+                'weather_adm4_code' => $bmkg['adm4'] ?? null,
+                'weather_reference_area' => $bmkg['wilayah_cuaca'] ?? null,
                 'data_source_id' => $sumber->id,
             ]);
 
@@ -284,9 +294,26 @@ class DemoSeeder extends Seeder
         // supaya lembar Pengingat di kerangka W2 berisi jadwal sungguhan, bukan tempelan.
         app(TripReminderScheduler::class)->sinkronkan($gede);
 
-        foreach ([['andong-via-sawit', 120, TripType::TEKTOK], ['batur-via-toya-bungkah', 75, TripType::TEKTOK], ['prau-via-wates', 40, TripType::CAMPING]] as [$slug, $hariLalu, $jenis]) {
+        // Siapkan daftar persiapan untuk Gede via Cibodas dan konfirmasi beberapa butir awal.
+        $butirPersiapan = app(PreparationService::class)->generateFor($gede);
+        $butirPersiapan
+            ->where('is_critical', true)
+            ->reject(fn ($item) => PreparationService::butirIzin($item))
+            ->take(6)
+            ->each(function ($item): void {
+                $item->update([
+                    'status' => PreparationStatus::CONFIRMED->value,
+                ]);
+            });
+
+        foreach ([
+            ['andong-via-sawit', 120, TripType::TEKTOK, 115],
+            ['batur-via-toya-bungkah', 75, TripType::TEKTOK, 150],
+            ['prau-via-wates', 40, TripType::CAMPING, 270],
+        ] as [$slug, $hariLalu, $jenis, $durasiMenit]) {
             $tanggal = $hariIni->copy()->subDays($hariLalu);
-            $selesai = $tanggal->copy()->setTime(16, 0);
+            $mulai = $tanggal->copy()->setTime(6, 10);
+            $selesai = $mulai->copy()->addMinutes($durasiMenit);
 
             $trip = TripPlan::create([
                 'user_id' => $budi->id,
@@ -298,6 +325,19 @@ class DemoSeeder extends Seeder
                 'completed_at' => $selesai,
             ]);
 
+            $posAkhir = $jalur[$slug]->checkpoints()->orderByDesc('sequence')->first();
+
+            HikingSession::create([
+                'trip_plan_id' => $trip->id,
+                'user_id' => $budi->id,
+                'current_checkpoint_id' => $posAkhir?->id,
+                'reached_checkpoint_sequence' => $posAkhir?->sequence ?? 1,
+                'status' => HikingSessionStatus::COMPLETED->value,
+                'started_at' => $mulai,
+                'ended_at' => $selesai,
+                'paused_seconds' => 0,
+            ]);
+
             HikingHistory::create([
                 'user_id' => $budi->id,
                 'trip_plan_id' => $trip->id,
@@ -307,6 +347,18 @@ class DemoSeeder extends Seeder
                 'completed_at' => $selesai,
             ]);
         }
+
+        // Satu perangkat Mobile tersinkron untuk tab Perangkat mobile di Profil (Figma W4-02).
+        MobileApiToken::create([
+            'user_id' => $budi->id,
+            'device_name' => 'Memount Mobile · Ponsel Pendaki',
+            'platform' => 'pwa',
+            'token_hash' => hash('sha256', 'demo-device-'.Str::random(32)),
+            'offline_packs' => ['gede-via-cibodas', 'prau-via-wates'],
+            'last_used_at' => now()->subMinutes(18),
+            'last_sync_at' => now()->subMinutes(18),
+            'expires_at' => now()->addDays(90),
+        ]);
 
         TripPlan::create([
             'user_id' => $budi->id,
@@ -531,9 +583,11 @@ class DemoSeeder extends Seeder
                 'status' => OfficialStatusValue::OPEN,
                 'pos' => [
                     ['Basecamp Wates', CheckpointType::BASECAMP, 1890],
+                    ['Pos 1 Hutan Pinus', CheckpointType::POS, 2120],
+                    ['Pos 2 Sabana', CheckpointType::CAMPGROUND, 2380],
                     ['Puncak Prau', CheckpointType::SUMMIT, 2590],
                 ],
-                'profil' => [['km' => 0, 'm' => 1890], ['km' => 2.0, 'm' => 2150], ['km' => 4.0, 'm' => 2400], ['km' => 6.1, 'm' => 2590]],
+                'profil' => [['km' => 0, 'm' => 1890], ['km' => 2.0, 'm' => 2120], ['km' => 4.0, 'm' => 2380], ['km' => 6.1, 'm' => 2590]],
             ],
             'andong-via-sawit' => [
                 'gunung' => 'andong', 'nama' => 'Andong via Sawit', 'jarak' => 2.8, 'naik' => 400, 'menit' => 120,
@@ -543,9 +597,11 @@ class DemoSeeder extends Seeder
                 'status' => OfficialStatusValue::OPEN,
                 'pos' => [
                     ['Basecamp Sawit', CheckpointType::BASECAMP, 1340],
+                    ['Pos 1 Hutan', CheckpointType::POS, 1460],
+                    ['Pos 2 Mata Air', CheckpointType::POS, 1580],
                     ['Puncak Andong', CheckpointType::SUMMIT, 1726],
                 ],
-                'profil' => [['km' => 0, 'm' => 1340], ['km' => 1.4, 'm' => 1550], ['km' => 2.8, 'm' => 1726]],
+                'profil' => [['km' => 0, 'm' => 1340], ['km' => 0.9, 'm' => 1460], ['km' => 1.8, 'm' => 1580], ['km' => 2.8, 'm' => 1726]],
             ],
             'batur-via-toya-bungkah' => [
                 'gunung' => 'batur', 'nama' => 'Batur via Toya Bungkah', 'jarak' => 4.6, 'naik' => 630, 'menit' => 150,

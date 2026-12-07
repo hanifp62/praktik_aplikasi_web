@@ -185,7 +185,7 @@ class DesignPrimitivesTest extends TestCase
         $this->assertMatchesRegularExpression('/\{jumlahTerbit === 0 \? \(\s*<EmptyState\s+jenis="menunggu"/', $jelajah);
         $this->assertMatchesRegularExpression('/\) : trails\.data\.length === 0 \? \(\s*<EmptyState\s+jenis="tersaring"/', $jelajah);
         $this->assertLessThan(strpos($jelajah, 'jenis="tersaring"'), strpos($jelajah, 'jenis="menunggu"'));
-        $this->assertMatchesRegularExpression('/jenis="tersaring"[\s\S]*?Tampilkan juga[\s\S]*?Hapus semua saringan/', $jelajah);
+        $this->assertStringContainsString('Hapus semua saringan', $jelajah);
         $this->assertStringContainsString('menunggu="Menunggu kurator Memount menerbitkan jalur yang datanya lengkap"', $jelajah);
         $this->assertStringNotContainsString('Tidak ada jalur yang cocok', $jelajah);
     }

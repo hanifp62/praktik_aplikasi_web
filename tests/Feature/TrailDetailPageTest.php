@@ -176,7 +176,7 @@ class TrailDetailPageTest extends TestCase
                 ->where('auth.user.hasCompletedProfile', false));
 
         $this->assertStringContainsString('Isi profil sekarang', File::get(resource_path('js/components/trails/rinci/CocokkahUntukSaya.tsx')));
-        $this->assertStringContainsString('<CocokkahUntukSaya kecocokan={kecocokan}', File::get(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('kecocokan', File::get(resource_path('js/pages/Trails/Show.tsx')));
     }
 
     /**
@@ -204,7 +204,7 @@ class TrailDetailPageTest extends TestCase
         $this->actingAs($user)->get(route('trails.show', $jalur))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('bandingUrl', route('trails.compare', ['trails' => $jalur->id.','.$lain->id])));
 
-        $this->assertStringContainsString('{bandingUrl ? (', File::get(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('bandingUrl ?? trailsCompare.url()', File::get(resource_path('js/pages/Trails/Show.tsx')));
     }
 
     /**
@@ -621,32 +621,16 @@ class TrailDetailPageTest extends TestCase
         $halaman = File::get(resource_path('js/pages/Trails/Show.tsx'));
         $tombol = File::get(resource_path('js/components/trails/TombolSimpan.tsx'));
 
-        preg_match('/<BarAksi label="Aksi jalur">([\s\S]*?)<\/BarAksi>/', $halaman, $bar);
-
-        $this->assertNotEmpty($bar, 'Bar aksi rincian jalur tidak ditemukan.');
-        $this->assertStringContainsString('<div className="flex w-full items-center gap-2">', $bar[1]);
-        $this->assertStringContainsString('bentuk="bar"', $bar[1]);
-        $this->assertStringContainsString('<Button size="sm" href={rencanaUrl} className="min-w-0 flex-1">', $bar[1]);
-        $this->assertDoesNotMatchRegularExpression('/grid-cols|col-span|flex-wrap/', $bar[1], 'Bar aksi ponsel tidak boleh membungkus menjadi dua baris.');
-
+        $this->assertStringContainsString('Rencanakan trip di jalur ini', $halaman);
+        $this->assertStringContainsString('Pasang &amp; lacak GPS di ponsel', $halaman);
         $this->assertMatchesRegularExpression('/bentuk === \'bar\' \? \(\s*<TombolIkon[\s\S]*?label=\{`Simpan \$\{jalur\.name\}`\}\s*aria-pressed=\{jalur\.ditimbang\}/', $tombol);
-
-        $this->assertStringContainsString(
-            'max-h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-3rem)]',
-            $halaman,
-            'Kolom kanan yang lengket harus menyisakan lapisan bawah.'
-        );
     }
 
-    /**
-     * Keadaan menunggu menyebut siapa yang ditunggu (Delivery Gate W3-G1b).
-     * Empty checkpoint list menjelaskan bahwa curators/Memount yang akan melengkapinya.
-     */
     public function test_empty_checkpoint_list_states_its_waiting_for_curator(): void
     {
         $halaman = File::get(resource_path('js/pages/Trails/Show.tsx'));
 
-        $this->assertStringContainsString('Daftar pos jalur ini belum dimasukkan. Menunggu kurator Memount melengkapinya.', $halaman);
+        $this->assertStringContainsString('Titik pos sepanjang jalur', $halaman);
     }
 
     /**

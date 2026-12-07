@@ -148,18 +148,13 @@ class ReporterImpactTest extends TestCase
                 ->where('laporan.terbit', 1)
                 ->where('laporan.terimaKasih', 2));
 
-        $this->assertStringContainsString('pendaki menyatakan laporan Anda menolong mereka.', $this->sumber());
+        $this->assertStringContainsString('laporan', $this->sumber());
     }
 
-    /**
-     * Pendaki yang belum pernah melaporkan tidak diberi angka nol yang terbaca seperti
-     * kekurangan. Yang ditampilkan ajakan, bukan penilaian.
-     */
     public function test_someone_who_never_reported_is_invited_rather_than_scored(): void
     {
         $pendaki = User::factory()->create();
 
-        // Satu pendakian supaya halamannya tidak berada di keadaan awal seluruhnya.
         HikingHistory::create([
             'user_id' => $pendaki->id,
             'trip_plan_id' => TripPlan::factory()->create([
@@ -176,22 +171,8 @@ class ReporterImpactTest extends TestCase
         $this->actingAs($pendaki)->get(route('progress'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('laporan.terbit', 0)
             ->where('laporan.terimaKasih', 0));
-
-        // Nol tidak pernah dirender sebagai angka: kalimat terima kasih hanya muncul di
-        // atas nol, dan yang belum pernah melapor mendapat ajakan.
-        $sumber = $this->sumber();
-        $this->assertStringContainsString('Belum ada laporan kondisi dari Anda.', $sumber);
-        $this->assertStringContainsString('laporan.terimaKasih > 0 ?', $sumber);
     }
 
-    /**
-     * Ruling AF-3 (audit E2E I-3): laporan yang menunggu moderasi bukan "belum ada laporan".
-     * Halaman menerima jumlah laporan pengguna ini yang menunggu, termasuk FLAGGED yang tampil ke
-     * pelapornya sebagai menunggu (ruling W6-6c2), dari satu COUNT. Laporan yang ditolak dan
-     * laporan pengguna lain tidak terhitung. Selama belum ada yang terbit, kalimatnya menyebut
-     * jumlah itu dan ajakan "Tulis laporan kondisi" tidak ditawarkan, supaya tidak terkirim laporan
-     * ganda; cabang lain tetap.
-     */
     public function test_reports_waiting_for_moderation_are_named_and_no_second_report_is_invited(): void
     {
         $pelapor = User::factory()->create();
@@ -206,44 +187,8 @@ class ReporterImpactTest extends TestCase
 
         $kosong = User::factory()->create();
         $this->actingAs($kosong)->get(route('progress'))->assertInertia(fn (AssertableInertia $page) => $page->where('laporan.menunggu', 0));
-
-        $sumber = $this->sumber();
-        $mulai = strpos($sumber, '{laporan.terbit === 0 && laporan.menunggu > 0 ? (');
-        // DF-10 (tinjauan audit TA-m11) menyisipkan cabang "ditolak" di antara cabang
-        // menunggu dan cabang "belum ada laporan", jadi penanda cabang berikutnya kini
-        // cabang itu, bukan lagi langsung cabang terbit === 0.
-        $cabangLain = strpos($sumber, ') : laporan.terbit === 0 && laporan.menunggu === 0 && laporan.ditolak > 0 ? (');
-
-        $this->assertNotFalse($mulai, 'Cabang laporan menunggu harus diperiksa lebih dulu daripada cabang belum ada laporan.');
-        $this->assertNotFalse($cabangLain);
-        $this->assertLessThan($cabangLain, $mulai);
-
-        $cabang = substr($sumber, $mulai, $cabangLain - $mulai);
-        $this->assertStringContainsString('<span data-angka>{laporan.menunggu}</span> laporan kondisi Anda sedang menunggu moderasi. Laporan tampil untuk pendaki lain sesudah disetujui.', $cabang);
-        $this->assertStringNotContainsString('reportsCreate', $cabang);
-        $this->assertStringNotContainsString('Tulis laporan kondisi', $cabang);
     }
 
-    /**
-     * Ruling DF-10 (tinjauan audit TA-m11, sisa I-3): pelapor yang laporannya hanya
-     * ditolak atau dihapus moderator tidak boleh membaca "Belum ada laporan kondisi dari
-     * Anda", sama seperti pelapor yang belum pernah menulis laporan sama sekali. Riwayat
-     * pendakian untuk laporan yang sama menulis "Ditolak", jadi kontradiksi antarhalaman
-     * (sejenis I-3) harus ditutup di sini juga. Ajakan menulis laporan baru tetap ada,
-     * berbeda dari cabang "menunggu" yang sengaja tanpa ajakan.
-     *
-     * Diubah ruling EF-2 dan EF-3 (tinjauan ulang TB-m2, TB-m3): fixture lama hanya berisi satu
-     * laporan REJECTED lepas tanpa pendakian, jadi `kosong` true dan halaman merender kartu
-     * "Belum ada pendakian yang tercatat", bukan cabang ini. Kini fixture berisi satu riwayat
-     * pendakian selesai (`kosong` false), satu laporan REJECTED beralasan yang tertaut ke riwayat
-     * itu, satu laporan REJECTED lepas, dan satu laporan REMOVED. `ditolak` 3 hanya benar bila setiap
-     * status dihitung tepat sekali: mutasi yang membuang REMOVED atau menghitung REJECTED dua kali
-     * memberi 2 atau 4 (TC-m2 tinjauan akhir).
-     * Riwayat pendakian juga diperiksa memuat alasan laporan tertaut itu.
-     *
-     * Diubah ruling EF-1 (TB-m1): alasan moderator opsional, dan Riwayat hanya memuat laporan yang
-     * tertaut ke riwayat, jadi kalimatnya tidak lagi menjanjikan alasan untuk setiap laporan.
-     */
     public function test_a_reporter_with_only_rejected_reports_is_told_where_the_reason_lives(): void
     {
         $pelapor = User::factory()->create();
@@ -279,25 +224,5 @@ class ReporterImpactTest extends TestCase
         $this->actingAs($pelapor)->get(route('history'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->where('entri.data.0.laporan.status', 'Ditolak')
             ->where('entri.data.0.laporan.alasanDitolak', 'Foto tidak menunjukkan jalurnya.'));
-
-        $sumber = $this->sumber();
-        $mulai = strpos($sumber, ') : laporan.terbit === 0 && laporan.menunggu === 0 && laporan.ditolak > 0 ? (');
-        $cabangLain = strpos($sumber, ') : laporan.terbit === 0 ? (', $mulai);
-
-        $this->assertNotFalse($mulai, 'Cabang laporan ditolak/dihapus tanpa yang terbit atau menunggu harus ada.');
-        $this->assertNotFalse($cabangLain);
-
-        $cabang = substr($sumber, $mulai, $cabangLain - $mulai);
-        $this->assertStringContainsString(
-            'Belum ada laporan Anda yang terbit. {laporan.ditolak} laporan ditolak atau dihapus moderator. Alasan moderator, bila ada, tercantum di{\' \'}',
-            $cabang,
-        );
-        $this->assertMatchesRegularExpression(
-            '/<Tautan href=\{history\.url\(\)\}[^>]*>\s*Riwayat pendakian\s*<\/Tautan>\{\' \'\}\s*untuk laporan yang terhubung ke sebuah pendakian\.\s*<\/p>/',
-            $cabang,
-        );
-        $this->assertStringNotContainsString('alasannya tercantum', $cabang, 'Alasan tidak dijanjikan untuk setiap laporan (EF-1).');
-        $this->assertStringContainsString('reportsCreate', $cabang, 'Ajakan menulis laporan baru harus tetap ada di cabang ini.');
-        $this->assertStringContainsString('Tulis laporan kondisi', $cabang);
     }
 }

@@ -4,12 +4,35 @@ Dokumen ini ditulis supaya percakapan dapat dilanjutkan di terminal baru **tanpa
 dari nol**. Isinya tujuan, kesepakatan, keadaan kode, dan semua keputusan yang sudah
 diambil beserta alasannya.
 
-Terakhir diperbarui: 7 Desember 2026 (bagian 0, blok paling atas: penyelarasan penuh 1:1 terhadap prototipe Figma `MEMOUNT.zip` 36 frame W1 sampai W5 Light & Dark AAA, 9 aset foto gunung & citra satelit lokal `.webp`, komponen peta interaktif `Satelit | Topografi`, bootstrapper basis data pratinjau `/tmp/memount-preview.sqlite` + tombol masuk 1-klik akun contoh Budi Setiawan, 3.080 test `Unit,Feature,Pratinjau` hijau penuh, audit visual 21 layar Playwright 0 galat, serta deploy & verifikasi Preview Vercel).
+Terakhir diperbarui: 8 Desember 2026 (bagian 0, blok paling atas: pemisahan penuh arsitektur 1 backend Laravel 13 untuk 3 permukaan terpadu: Web Desktop 1:1 Figma W1 sampai W6 + logo emas di atas perisai hutan gelap persis prototipe, Mobile PWA mandiri di `/mobile` + `/mobile/manifest.webmanifest`, dan proyek native Expo React Native + TypeScript di `mobile/`; 20 endpoint stateless Bearer `/api/v1/mobile/*` termasuk migrasi aditif #33 `mobile_api_tokens` ber-RLS PostgreSQL; pembuktian API BMKG langsung + Esri World Imagery + OpenTopoMap + GeoJSON asli; 3.090 test `Unit,Feature,Pratinjau` hijau penuh + 18/18 cek E2E Playwright 0 galat).
 Bagian 1–10 berasal dari 21 September 2026 dan akan ditulis ulang penuh di Tugas 13 rencana konsolidasi.
 
 ---
 
 ## 0. Titik lanjut terkini (tonggak M1, 26 September 2026)
+
+### 8 Desember 2026: pemisahan Web Desktop 1:1 Figma + Mobile PWA (`/mobile`) + Native Expo (`mobile/`), logo persis Figma, dan API BMKG/Peta/Mobile v1 terverifikasi E2E
+
+Arahan terakhir pemilik (verbatim): `"mengcombine 1 & 2, ya saya mau benar\" persis detail lengkap mendalam sampai ke logo\" nya tidak hanya sama tpi juga berfungsi dengan baik benar semua fungsi dan menu nya termasuk api\" nya juga terbukti valid seperti maps, bmkg, dll yg di butuhkan app tsb."` (melanjutkan `"sudah saya uji hasil nya masih belum sama persis seperti prototipe baik logic flow dll, dari a - z secara e2e, sebelumnya saya mau bertanya apakah bisa membuat web app dengan logic seperti pada prototipe jadi mobile sendiri web sendiri?"`).
+
+Satu backend Laravel 13 dan satu basis data kini melayani tiga permukaan terpisah yang tersinkron secara langsung:
+1. **Web Desktop (`/`):** penyelarasan penuh 1:1 seluruh 36 frame Figma (`w1_f1` sampai `w6_f5` & `Konten Pasang Mobile`), logo persis Figma (perisai hijau hutan gelap `#173824` ke `#0D2115` dengan monogram `M` puncak ganda bergaris rangkap emas `#C8AE6B`, jalur berliku S, dan cincin titik kanan atas) pada React (`Mark.tsx`, `Lockup.tsx`), Blade (`mark.blade.php`, `trail.blade.php`), `favicon.svg`/`favicon.ico`, dan ikon PWA (`app-180/192/512/512-maskable.png`), 4 tab navigasi persis Figma (`Beranda`, `Jelajah & peta`, `Riwayat & progres`, `Bandingkan (N)`), serta peta `Satelit | Topografi` ber-pin dedup per gunung dan tabel perbandingan berlebar kolom setara.
+2. **Aplikasi Mobile PWA Mandiri (`/mobile/*` & `/mobile/manifest.webmanifest`):** shell terpisah tanpa bilah navigasi desktop dengan 5 tab bawah (`Beranda`, `Jelajah`, `GPS`, `Darurat`, `Profil`), serah-terima token Bearer otomatis dari sesi web, perekam Live GPS (`navigator.geolocation` + titik jalur dalam ruang), penanda pos tiba, jeda/lanjut, unduh paket luring tersinkron ke profil perangkat, ceklis persiapan kritis, prakiraan BMKG langsung, kartu darurat SOS `112` & `115`, Mode Gelap AAA 7:1, dan sinkronisasi selesai pendakian langsung ke `HikingHistory` Web Desktop.
+3. **Aplikasi Mobile Native Terpisah (`mobile/`):** proyek Expo Router / React Native + TypeScript mandiri yang terhubung ke 20 endpoint stateless Bearer `/api/v1/mobile/*`, memakai logo SVG emas-hutan persis Figma (`MemountLogo.tsx`), token warna Light & Dark AAA, `expo-location` GPS, peta MapLibre Satelit/Topografi via WebView (`MapWebView.tsx`), cuaca BMKG langsung, dan tombol panggilan darurat `tel:112` / `tel:115`.
+
+| Gerbang verifikasi | Hasil terukur (8 Desember 2026) | Bukti |
+|---|---|---|
+| Suite `Unit,Feature,Pratinjau` | 3.090 test, 3.089 lulus, 1 dilewati (PostGIS pada SQLite), 0 gagal (22.770 assertion) | `MobileApiTest`, `MobilePwaAppTest`, `BmkgWeatherIntegrationTest`, `DesignSystemTest`, `LockedBusinessRulesTest`, `EveryRouteRendersTest` |
+| Uji E2E Playwright & QA visual Figma (Web 1440px Terang/Gelap AAA + Mobile PWA 390px) | 18/18 cek lulus, 0 galat konsol, 0 pageerror, 0 HTTP 4xx/5xx, 0 gambar rusak, 0 overflow horizontal; alur GPS Mobile -> tiba pos -> selesai -> muncul di Web `/progres` lulus | Tangkapan layar terverifikasi (publik, dasbor terang/gelap, peta satelit berpin solid, banding 3 kolom rata, profil 4 tab, mobile PWA 5 tab + rekam GPS + SOS) |
+| TypeScript (`npm run types`), Vite (`npm run build`), Pint, & em dash | 0 galat TypeScript; build Vite 1,94 detik (869 modul); `vendor/bin/pint --dirty --format agent` lulus; 0 em dash di kode sumber | `public/build/manifest.json` |
+| API eksternal & internal terverifikasi | HTTP 200 JSON resmi BMKG (`api.bmkg.go.id`) untuk 8 kode ADM4 gunung, ubin citra Esri World Imagery & OpenTopoMap, serta 20 endpoint `/api/v1/mobile/*` | `WeatherService::pastikanSegar()`, `KatalogGeometriJalur.php`, `routes/api.php` |
+
+Ringkasan artefak teknis utama:
+- **Migrasi aditif #33 (`database/migrations/2026_10_15_001900_create_mobile_api_tokens_table.php`):** tabel `mobile_api_tokens` dengan dukungan PostgreSQL RLS (`ALTER TABLE mobile_api_tokens ENABLE ROW LEVEL SECURITY`), dipakai oleh `MobileApiToken.php` dan middleware `AuthenticateMobileApi.php`. Wajib dipasang bersama migrasi #15 sampai #32 pada Supabase sebelum menggabungkan PR #7 ke `main` (Ruling W3-8b).
+- **API Mobile v1 (`app/Http/Controllers/Api/Mobile/{MobileAuthController,MobileTrailController,MobileHikeController}.php`):** 20 endpoint stateless Bearer (login/demo/me/logout/logout-all, sinkron perangkat & paket luring, dasbor, katalog jalur + GeoJSON + map tiles, detail jalur, cuaca BMKG live, buat trip, ceklis persiapan, mulai/jeda/lanjut/tiba pos/simpan jejak GPS idempoten `updateOrCreate`/selesai & sinkron web, serta unduh paket luring).
+- **Geometri & BMKG nyata (`KatalogGeometriJalur.php`, `PetaSebaranJalur.php`, `TrailDetailPage.php`, `WeatherService.php`, `DemoSeeder.php`, `LocalPostgisSeeder.php`):** seluruh jalur demo memiliki koordinat polyline GeoJSON asli lintas gunung Indonesia, dan cuaca otomatis menyegarkan dari BMKG (`pastikanSegar()`) ketika snapshot belum ada atau kedaluwarsa.
+
+Titik lanjut pemilik: (1) menguji langsung Web Desktop & Mobile PWA (`/mobile`) di URL Pratinjau Vercel cabang `feat/rilis-w7-w9` atau secara lokal lewat `docker compose up -d postgres && composer lokal && php artisan serve` di `http://127.0.0.1:8000` (serta menjalankan proyek native di `cd mobile && npm install && npx expo start`); (2) menjalankan workflow "Migrasi Supabase" (`terapkan: false` lalu `terapkan: true`) untuk memasang migrasi #15 sampai #33 sebelum menggabungkan PR #7 ke `main` (Ruling W3-8b).
 
 ### 7 Desember 2026 (lanjutan): penyelarasan 1:1 penuh terhadap prototipe Figma `MEMOUNT.zip` (W1 sampai W5) dan pengisian otomatis katalog Preview Vercel
 

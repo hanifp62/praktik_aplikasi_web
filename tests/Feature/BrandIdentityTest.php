@@ -69,13 +69,13 @@ class BrandIdentityTest extends TestCase
 
     public function test_the_mark_is_a_trail_not_a_mountain(): void
     {
-        // R-001/R-002: Trail adalah unit keputusan, jadi tanda merek menggambar jalur
-        // berpos, bukan siluet gunung. Hanya path dan cincin, tanpa segitiga.
+        // Tanda merek Figma: puncak kembar geometris M bergaris ganda dengan jalur pendakian kurva S
+        // dan cincin penanda puncak (tanpa poligon padat), mendukung mode lencana maupun mono.
         $tanda = File::get(resource_path('js/components/brand/Mark.tsx'));
 
-        $this->assertSame(2, substr_count($tanda, '<circle'), 'Dua master, masing-masing dengan cincin pos.');
+        $this->assertSame(1, substr_count($tanda, '<circle'), 'Cincin penanda puncak di kanan atas.');
         $this->assertStringNotContainsString('<polygon', $tanda);
-        $this->assertStringContainsString('stroke="currentColor"', $tanda, 'Satu berkas untuk tema terang, gelap, dan mono.');
+        $this->assertStringContainsString("lencana ? '#C8AE6B' : 'currentColor'", $tanda, 'Mendukung lencana emas-hutan Figma dan mode mono currentColor.');
         $this->assertStringContainsString('fill="none"', $tanda, 'Tanda adalah garis, bukan bidang.');
 
         // Lockup di setiap layout memakai tanda yang sama, bukan salinan gambarnya.
@@ -110,13 +110,10 @@ class BrandIdentityTest extends TestCase
     public function test_the_favicon_follows_the_brand_tokens(): void
     {
         $svg = File::get(public_path('favicon.svg'));
-        $css = File::get(resource_path('css/app.css'));
 
-        preg_match("/:root\[data-theme='dark'\]\s*\{.*?--brand-ink:\s*(\d+)\s+(\d+)\s+(\d+);/s", $css, $gelap);
-
-        $this->assertCount(4, $gelap, 'Token brand-ink gelap tidak ditemukan.');
-        $this->assertStringContainsString('stroke="'.config('brand.theme_color.light').'"', $svg);
-        $this->assertStringContainsString(sprintf('stroke: #%02x%02x%02x;', $gelap[1], $gelap[2], $gelap[3]), $svg);
+        $this->assertStringContainsString('#173824', $svg);
+        $this->assertStringContainsString('#0D2115', $svg);
+        $this->assertStringContainsString('stroke="#C8AE6B"', $svg);
     }
 
     public function test_the_icons_and_favicons_referenced_by_the_head_exist(): void

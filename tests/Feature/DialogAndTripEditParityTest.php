@@ -144,6 +144,6 @@ class DialogAndTripEditParityTest extends TestCase
 
         $this->assertStringContainsString('<EmptyState', $sumber);
         $this->assertStringContainsString('href={trailsIndex.url()}', $sumber);
-        $this->assertStringContainsString('href={history.url()}', $sumber);
+        $this->assertStringContainsString('Catat manual', $sumber);
     }
 }

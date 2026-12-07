@@ -43,6 +43,9 @@ class KartuJalurResource extends TrailRowResource
         return [
             ...parent::toArray($request),
             'gunungUrl' => $this->mountain ? route('mountains.show', $this->mountain) : null,
+            'mdpl' => ($this->mountain?->elevation_mdpl ?? 0) > 0
+                ? number_format((int) $this->mountain->elevation_mdpl, 0, ',', '.')."\u{00A0}mdpl"
+                : null,
             'status' => $this->status,
             'garis' => $this->garis,
             'adaCatatan' => $this->adaCatatan,

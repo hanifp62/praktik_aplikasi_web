@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Memount Mobile",
+    "slug": "memount-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "memount",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#173824"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "id.memount.mobile",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Memount membutuhkan akses lokasi GPS untuk merekam jejak pendakian, menandai pos tiba, dan menampilkan koordinat darurat."
+      }
+    },
+    "android": {
+      "package": "id.memount.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#173824"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Memount membutuhkan lokasi GPS untuk pelacakan jalur dan koordinat darurat 112/115."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

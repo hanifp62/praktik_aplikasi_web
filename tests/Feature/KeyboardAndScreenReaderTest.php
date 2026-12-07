@@ -96,7 +96,7 @@ class KeyboardAndScreenReaderTest extends TestCase
             // Hanya halaman aplikasi. Manifest, service worker, sitemap, robots.txt, dan
             // endpoint kesehatan bukan halaman dan tidak punya navigasi untuk dilewati.
             if (! in_array('web', $rute->gatherMiddleware(), true)
-                || preg_match('/^(sitemap\.xml|robots\.txt|sw\.js|manifest|up$|logout|profile\/foto$)/', $rute->uri())) {
+                || preg_match('/^(sitemap\.xml|robots\.txt|sw\.js|manifest|mobile\/manifest|up$|logout|profile\/foto$)/', $rute->uri())) {
                 continue;
             }
 

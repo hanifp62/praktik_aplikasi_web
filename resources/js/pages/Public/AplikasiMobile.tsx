@@ -91,9 +91,7 @@ export default function AplikasiMobile() {
                     {/* Kolom kanan: kartu pemasangan PWA sesuai Konten Pasang Mobile.png */}
                     <div className="rounded-utama border border-subtle bg-surface p-7 sm:p-8 lg:col-span-6">
                         <div className="flex items-center gap-3.5">
-                            <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-tombol bg-brand-700 text-on-brand">
-                                <Mark className="size-7" />
-                            </span>
+                            <Mark lencana className="size-12" />
                             <div className="min-w-0">
                                 <h2 className="text-judul-kartu font-extrabold text-primary">Pasang Memount Mobile</h2>
                                 <p className="text-meta text-secondary">Pasang otomatis langsung · Tanpa pindai barcode</p>
@@ -198,6 +196,13 @@ export default function AplikasiMobile() {
                                     <Icon name="device-mobile" size={16} />
                                     <span>iOS · Safari</span>
                                 </button>
+                            </div>
+
+                            <div className="pt-1 text-center">
+                                <a href="/mobile" className="inline-flex min-h-11 items-center gap-1.5 text-meta font-bold text-brand-ink hover:underline">
+                                    <span>Buka langsung Aplikasi Mobile PWA (/mobile)</span>
+                                    <Icon name="caret-right" size={16} />
+                                </a>
                             </div>
 
                             <p className="flex items-center justify-center gap-1.5 pt-1 text-center text-label text-muted">

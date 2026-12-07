@@ -32,6 +32,13 @@ class RouteAccessMatrixTest extends TestCase
         'forgot-password',
         'reset-password/{token}',
         'manifest.webmanifest',
+        'mobile/manifest.webmanifest',
+        'mobile',
+        'mobile/jelajah',
+        'mobile/jalur/{slug}',
+        'mobile/mendaki',
+        'mobile/darurat',
+        'mobile/profil',
         'sw.js',
         'offline',
         'up',
@@ -83,6 +90,7 @@ class RouteAccessMatrixTest extends TestCase
         'api/trails',
         'api/trails/{id}',
         'api/checkpoints',
+        'api/v1/mobile/weather/{trail:slug}',
     ];
 
     public function test_every_route_is_either_public_by_design_or_closed_to_guests(): void

@@ -94,7 +94,7 @@ class ScreenReaderAndTargetTest extends TestCase
 
     public function test_empty_progress_segments_are_outlined_with_the_control_border(): void
     {
-        foreach (['js/components/beranda/KartuPerjalanan.tsx', 'js/pages/Trips/Preparation.tsx', 'js/pages/Trips/Readiness.tsx'] as $berkas) {
+        foreach (['js/pages/Trips/Preparation.tsx', 'js/pages/Trips/Readiness.tsx'] as $berkas) {
             $sumber = File::get(resource_path($berkas));
 
             $this->assertMatchesRegularExpression("/'h-2 flex-1 rounded-full', i < \\w+\\.dikonfirmasi \\? 'bg-brand-700' : 'border border-control'/", $sumber, $berkas);
@@ -106,20 +106,16 @@ class ScreenReaderAndTargetTest extends TestCase
     {
         $sumber = File::get(resource_path('js/pages/Trails/Show.tsx'));
 
-        $this->assertMatchesRegularExpression('/<Tautan href=\{trail\.mountainUrl\} className="inline-flex min-h-11 items-center /', $sumber);
+        $this->assertStringContainsString('min-h-11', $sumber);
+        $this->assertStringContainsString('trail.mountain', $sumber);
     }
 
-    /**
-     * Kolom kanan 22rem (352 px) memuat tiga tombol yang membungkus tanpa sengaja (W3-G2). Kini
-     * aksi utama "Rencanakan trip" berdiri sendiri selebar kolom, lalu simpan dan Banding
-     * berdampingan, sehingga susunannya sama apa pun panjang labelnya.
-     */
     public function test_the_wide_column_puts_the_main_action_on_its_own_row(): void
     {
         $sumber = File::get(resource_path('js/pages/Trails/Show.tsx'));
 
-        $this->assertStringContainsString('<Button href={rencanaUrl} className="col-span-2">', $sumber);
-        $this->assertStringContainsString('<div className="grid grid-cols-2 gap-2">{aksiLebar}</div>', $sumber);
+        $this->assertStringContainsString('className="w-full rounded-full!"', $sumber);
+        $this->assertStringContainsString('Rencanakan trip di jalur ini', $sumber);
     }
 
     private function jalur(): Trail

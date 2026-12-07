@@ -24,6 +24,9 @@ export interface KartuPerjalananData {
     nama: string;
     url: string;
     jalur: string;
+    jalurSlug?: string;
+    jalurUrl?: string;
+    persiapanUrl?: string;
     gunung: string;
     jenisTrip: string;
     hari: string | null;

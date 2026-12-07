@@ -90,11 +90,18 @@ class PublicReadApiTest extends TestCase
     {
         $rute = collect(Route::getRoutes()->getRoutes())->filter(fn (Rute $r) => str_starts_with($r->uri(), 'api/'));
         [$pemicuCron, $sisa] = $rute->partition(fn (Rute $r) => $r->getName() === 'api.cron');
-        [$kesehatan, $bacaPublik] = $sisa->partition(fn (Rute $r) => $r->getName() === 'api.health');
+        [$kesehatan, $sisa2] = $sisa->partition(fn (Rute $r) => $r->getName() === 'api.health');
+        [$mobileApi, $bacaPublik] = $sisa2->partition(fn (Rute $r) => str_starts_with((string) $r->getName(), 'api.mobile.'));
 
         $this->assertCount(1, $pemicuCron);
         $this->assertCount(1, $kesehatan);
         $this->assertCount(5, $bacaPublik);
+        $this->assertNotEmpty($mobileApi);
+
+        foreach ($mobileApi as $r) {
+            $berbatas = collect($r->gatherMiddleware())->contains(fn ($m) => is_string($m) && str_starts_with($m, 'throttle:'));
+            $this->assertTrue($berbatas, 'Rute Mobile API wajib dibatasi laju: '.$r->uri());
+        }
 
         foreach ($kesehatan as $r) {
             $this->assertContains('throttle:30,1', $r->gatherMiddleware(), $r->uri());

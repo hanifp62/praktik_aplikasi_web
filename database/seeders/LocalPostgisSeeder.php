@@ -40,6 +40,7 @@ use App\Models\TripPlan;
 use App\Models\User;
 use App\Models\VolcanoStatus;
 use App\Services\Trips\TripReminderScheduler;
+use App\Support\KatalogGeometriJalur;
 use App\Support\PenjagaDataContoh;
 use App\Support\PenjagaPostgresLokal;
 use App\Support\Timezone;
@@ -180,6 +181,7 @@ class LocalPostgisSeeder extends Seeder
 
         foreach ($this->daftarJalurContoh() as $slug => $data) {
             $gunung = Mountain::where('slug', $data['gunung'])->firstOrFail();
+            $bmkg = KatalogGeometriJalur::bmkgUntukSlug($slug);
 
             $jalur = Trail::updateOrCreate(
                 ['slug' => $slug],
@@ -198,8 +200,8 @@ class LocalPostgisSeeder extends Seeder
                     'terrain_character' => $data['medan'],
                     'camping_available' => $data['kemah'],
                     'starting_point' => $data['awal'],
-                    'weather_adm4_code' => $data['adm4'] ?? null,
-                    'weather_reference_area' => $data['wilayah_cuaca'] ?? null,
+                    'weather_adm4_code' => $data['adm4'] ?? $bmkg['adm4'] ?? null,
+                    'weather_reference_area' => $data['wilayah_cuaca'] ?? $bmkg['wilayah_cuaca'] ?? null,
                     'data_source_id' => $sumber->id,
                 ]
             );

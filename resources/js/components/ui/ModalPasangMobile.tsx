@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Mark } from '@/components/brand/Mark';
 import { kelas } from '@/lib/kelas';
-import { Alert } from './Alert';
 import { Button } from './Button';
 import { Icon } from './Icon';
 import { TombolIkon } from './TombolIkon';
@@ -27,8 +26,8 @@ export type StatusPasangPwa = 'siap' | 'memasang' | 'terpasang' | 'panduan';
 /**
  * Mengelola state pemasangan Aplikasi Web Progresif (PWA) secara nyata:
  * membaca event beforeinstallprompt bila didukung peramban (Chrome/Edge/Android/Windows),
- * mendeteksi mode standalone bila sudah terpasang, dan menyediakan panduan manual
- * jujur untuk Safari iOS tanpa tautan toko aplikasi palsu.
+ * mendeteksi mode standalone bila sudah terpasang, dan menawarkan alur konfirmasi + akses
+ * langsung ke Aplikasi Mobile terpisah (`/mobile`).
  */
 export function usePasangPwa() {
     const [bisaPrompt, setBisaPrompt] = useState(() => promptTertahan !== null);
@@ -75,36 +74,38 @@ export function usePasangPwa() {
             return;
         }
 
-        setStatus('panduan');
+        setStatus('memasang');
     }
 
     const resetStatus = useCallback(() => {
-        setStatus((sekarang) => (sekarang === 'panduan' ? 'siap' : sekarang));
+        setStatus((sekarang) => (sekarang === 'panduan' || sekarang === 'memasang' ? 'siap' : sekarang));
     }, []);
 
     return { bisaPrompt, status, pasangSekarang, resetStatus };
 }
 
 const fiturRingkas = [
-    'Pelacakan GPS & rekam jalur',
+    'Live GPS & rekam jalur otomatis',
     'Peta satelit luring tanpa sinyal',
     'Penanda pos & jeda pendakian',
-    'Mode Gelap AAA & info darurat 112/115',
+    'Mode Gelap AAA & SOS 112/115',
 ] as const;
 
 interface ModalPasangMobileProps {
     terbuka: boolean;
     onTutup: () => void;
+    /** Tautan tujuan khusus di aplikasi Mobile, mis. `/mobile/mendaki?trip=1` atau `/mobile/jalur/gede-via-cibodas`. */
+    tujuanMobile?: string;
 }
 
 /**
- * Modal global "Pasang Memount Mobile" sesuai prototipe Figma (W1-06, W1-07, Konten Pasang Mobile.png).
+ * Modal global "Pasang Memount Mobile" sesuai prototipe Figma (W1-06, W1-07, W2-07, Konten Pasang Mobile.png).
  * Memakai <dialog> asli dengan showModal() sehingga fokus terkurung dan Escape menutup.
  */
-export function ModalPasangMobile({ terbuka, onTutup }: ModalPasangMobileProps) {
+export function ModalPasangMobile({ terbuka, onTutup, tujuanMobile = '/mobile' }: ModalPasangMobileProps) {
     const ref = useRef<HTMLDialogElement>(null);
     const id = useId();
-    const { bisaPrompt, status, pasangSekarang, resetStatus } = usePasangPwa();
+    const { status, pasangSekarang, resetStatus } = usePasangPwa();
     const [platform, setPlatform] = useState<'android' | 'ios' | null>(null);
 
     useEffect(() => {
@@ -133,6 +134,8 @@ export function ModalPasangMobile({ terbuka, onTutup }: ModalPasangMobileProps) 
         return () => dialog.removeEventListener('close', saatTutup);
     }, [onTutup, resetStatus]);
 
+    const tampilKonfirmasi = status === 'memasang' || status === 'terpasang';
+
     return (
         <dialog
             ref={ref}
@@ -146,136 +149,145 @@ export function ModalPasangMobile({ terbuka, onTutup }: ModalPasangMobileProps) 
             className="dialog-tengah m-auto! w-[calc(100%-2rem)] max-w-lg rounded-utama border border-subtle bg-surface p-0 text-primary shadow-overlay"
         >
             <div className="p-6 sm:p-7">
-                <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3.5">
-                        <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-tombol bg-brand-700 text-on-brand">
-                            <Mark className="size-7" />
+                {tampilKonfirmasi ? (
+                    <div className="space-y-5 py-2 text-center">
+                        <div className="flex justify-end">
+                            <TombolIkon ikon="x" label="Tutup jendela pasang aplikasi" varian="polos" onClick={() => ref.current?.close()} />
+                        </div>
+                        <span className="mx-auto inline-flex size-16 items-center justify-center rounded-full bg-brand-100 text-brand-900">
+                            <Icon name="check" size={32} />
                         </span>
-                        <div className="min-w-0">
-                            <h2 id={`${id}-judul`} className="text-judul-kartu font-extrabold text-primary">
-                                Pasang Memount Mobile
+                        <div className="space-y-2">
+                            <h2 id={`${id}-judul`} className="text-bagian font-extrabold text-primary">
+                                {status === 'terpasang' ? 'Aplikasi Memount terpasang!' : 'Aplikasi Memount siap digunakan!'}
                             </h2>
-                            <p id={`${id}-ringkas`} className="text-meta text-secondary">
-                                Pasang otomatis langsung · Tanpa pindai barcode
+                            <p id={`${id}-ringkas`} className="mx-auto max-w-sm text-kecil text-secondary">
+                                Buka Aplikasi Mobile Memount sekarang untuk pelacakan Live GPS, peta satelit luring, penanda pos, dan kartu darurat 112/115. Riwayat otomatis tersinkron ke Web.
                             </p>
                         </div>
-                    </div>
-                    <TombolIkon ikon="x" label="Tutup jendela pasang aplikasi" varian="polos" onClick={() => ref.current?.close()} />
-                </div>
-
-                {status === 'terpasang' ? (
-                    <div className="mt-6 space-y-5 text-center">
-                        <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-brand-100 text-brand-900">
-                            <Icon name="check" size={28} />
-                        </span>
-                        <div>
-                            <p className="text-bagian font-extrabold text-primary">Aplikasi Memount terpasang</p>
-                            <p className="mt-1.5 text-kecil text-secondary">
-                                Buka ikon Memount di layar utama perangkat Anda untuk memulai pelacakan GPS dan peta luring.
-                            </p>
+                        <div className="space-y-2.5 pt-2">
+                            <Button variant="primary" href={tujuanMobile} className="w-full rounded-full!">
+                                <Icon name="device-mobile" size={16} />
+                                Buka Memount Mobile sekarang
+                            </Button>
+                            <Button variant="secondary" onClick={() => ref.current?.close()} className="w-full rounded-full!">
+                                Selesai &amp; Lanjut di Web
+                            </Button>
                         </div>
-                        <Button variant="primary" onClick={() => ref.current?.close()} className="w-full rounded-full!">
-                            Selesai
-                        </Button>
                     </div>
                 ) : (
-                    <div className="mt-5 space-y-4">
-                        <p className="text-kecil text-secondary">
-                            Web desktop digunakan untuk meninjau jalur dan riwayat. Untuk merekam GPS serta membuka peta
-                            luring saat mendaki, pasang langsung aplikasi Memount di sini:
-                        </p>
-
-                        <ul className="grid gap-x-4 gap-y-2.5 rounded-kartu bg-surface-sunken p-4 sm:grid-cols-2">
-                            {fiturRingkas.map((teks) => (
-                                <li key={teks} className="flex items-center gap-2 text-meta font-semibold text-primary">
-                                    <Icon name="check" size={16} className="text-brand-ink" />
-                                    <span>{teks}</span>
-                                </li>
-                            ))}
-                        </ul>
-
-                        <div aria-live="polite" className="empty:hidden">
-                            {status === 'memasang' ? (
-                                <Alert variant="info" title="Aplikasi Memount sedang dipasang">
-                                    Ikuti konfirmasi peramban untuk menambahkan ikon Memount ke layar utama perangkat Anda.
-                                </Alert>
-                            ) : null}
-
-                            {status === 'panduan' || platform !== null ? (
-                                <div className="rounded-kartu border border-subtle bg-surface-sunken p-4">
-                                    <p className="text-kecil font-bold text-primary">
-                                        {platform === 'ios'
-                                            ? 'Cara pasang di iOS Safari'
-                                            : platform === 'android'
-                                              ? 'Cara pasang di Android Chrome / Edge'
-                                              : 'Cara pasang cepat di peramban Anda'}
+                    <>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-center gap-3.5">
+                                <Mark lencana className="size-12" />
+                                <div className="min-w-0">
+                                    <h2 id={`${id}-judul`} className="text-judul-kartu font-extrabold text-primary">
+                                        Pasang Memount Mobile
+                                    </h2>
+                                    <p id={`${id}-ringkas`} className="text-meta text-secondary">
+                                        Pasang otomatis langsung · Tanpa pindai barcode
                                     </p>
-                                    <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-meta text-secondary">
-                                        {platform !== 'ios' ? (
-                                            <li>
-                                                <strong className="text-primary">Android (Chrome/Edge):</strong> ketuk menu tiga titik di kanan atas, lalu pilih{' '}
-                                                <strong className="text-primary">Tambahkan ke layar utama</strong> atau <strong className="text-primary">Instal aplikasi</strong>.
-                                            </li>
-                                        ) : null}
-                                        {platform !== 'android' ? (
-                                            <li>
-                                                <strong className="text-primary">iPhone / iPad (Safari):</strong> ketuk tombol <strong className="text-primary">Bagikan</strong>, lalu pilih{' '}
-                                                <strong className="text-primary">Tambah ke Layar Utama</strong>.
-                                            </li>
-                                        ) : null}
-                                        {platform === null ? (
-                                            <li>
-                                                <strong className="text-primary">Windows / macOS (Chrome/Edge):</strong> klik ikon pasang di sisi kanan bilah alamat.
-                                            </li>
-                                        ) : null}
-                                    </ol>
                                 </div>
-                            ) : null}
+                            </div>
+                            <TombolIkon ikon="x" label="Tutup jendela pasang aplikasi" varian="polos" onClick={() => ref.current?.close()} />
                         </div>
 
-                        <div className="space-y-3 pt-1">
-                            <Button variant="primary" onClick={pasangSekarang} className="w-full rounded-full!">
-                                <Icon name="download-simple" size={16} />
-                                {bisaPrompt ? 'Pasang Aplikasi Sekarang (Otomatis)' : 'Pasang Aplikasi Sekarang (Otomatis)'}
-                            </Button>
+                        <div className="mt-5 space-y-4">
+                            <p className="text-kecil text-secondary">
+                                Web desktop digunakan untuk meninjau jalur dan riwayat. Untuk merekam Live GPS serta membuka peta satelit luring saat mendaki, pasang atau buka langsung aplikasi Memount Mobile:
+                            </p>
 
-                            <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    aria-pressed={platform === 'android'}
-                                    onClick={() => setPlatform((p) => (p === 'android' ? null : 'android'))}
-                                    className={kelas(
-                                        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-meta font-semibold transition-colors',
-                                        platform === 'android'
-                                            ? 'border-brand-700 bg-brand-50 text-brand-900'
-                                            : 'border-control bg-surface text-primary hover:bg-surface-sunken',
-                                    )}
-                                >
-                                    <Icon name="device-mobile" size={16} />
-                                    <span>Android · Chrome</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-pressed={platform === 'ios'}
-                                    onClick={() => setPlatform((p) => (p === 'ios' ? null : 'ios'))}
-                                    className={kelas(
-                                        'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-meta font-semibold transition-colors',
-                                        platform === 'ios'
-                                            ? 'border-brand-700 bg-brand-50 text-brand-900'
-                                            : 'border-control bg-surface text-primary hover:bg-surface-sunken',
-                                    )}
-                                >
-                                    <Icon name="device-mobile" size={16} />
-                                    <span>iOS · Safari</span>
-                                </button>
+                            <ul className="grid gap-x-4 gap-y-2.5 rounded-kartu bg-surface-sunken p-4 sm:grid-cols-2">
+                                {fiturRingkas.map((teks) => (
+                                    <li key={teks} className="flex items-center gap-2 text-meta font-semibold text-primary">
+                                        <Icon name="check" size={16} className="shrink-0 text-brand-ink" />
+                                        <span>{teks}</span>
+                                    </li>
+                                ))}
+                            </ul>
+
+                            <div aria-live="polite" className="empty:hidden">
+                                {status === 'panduan' || platform !== null ? (
+                                    <div className="rounded-kartu border border-subtle bg-surface-sunken p-4">
+                                        <p className="text-kecil font-bold text-primary">
+                                            {platform === 'ios'
+                                                ? 'Cara pasang di iOS Safari'
+                                                : platform === 'android'
+                                                  ? 'Cara pasang di Android Chrome / Edge'
+                                                  : 'Cara pasang cepat di peramban Anda'}
+                                        </p>
+                                        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-meta text-secondary">
+                                            {platform !== 'ios' ? (
+                                                <li>
+                                                    <strong className="text-primary">Android (Chrome/Edge):</strong> ketuk menu tiga titik di kanan atas, lalu pilih{' '}
+                                                    <strong className="text-primary">Tambahkan ke layar utama</strong> atau <strong className="text-primary">Instal aplikasi</strong>.
+                                                </li>
+                                            ) : null}
+                                            {platform !== 'android' ? (
+                                                <li>
+                                                    <strong className="text-primary">iPhone / iPad (Safari):</strong> ketuk tombol <strong className="text-primary">Bagikan</strong>, lalu pilih{' '}
+                                                    <strong className="text-primary">Tambah ke Layar Utama</strong>.
+                                                </li>
+                                            ) : null}
+                                        </ol>
+                                    </div>
+                                ) : null}
                             </div>
 
-                            <p className="flex items-center justify-center gap-1.5 text-center text-label text-muted">
-                                <Icon name="shield-check" size={16} />
-                                <span>Gratis · Sinkron otomatis dengan akun Web Memount Anda</span>
-                            </p>
+                            <div className="space-y-3 pt-1">
+                                <Button variant="primary" onClick={pasangSekarang} className="w-full rounded-full!">
+                                    <Icon name="download-simple" size={16} />
+                                    Pasang Aplikasi Sekarang (Otomatis)
+                                </Button>
+
+                                <div className="grid grid-cols-2 gap-3">
+                                    <button
+                                        type="button"
+                                        aria-pressed={platform === 'android'}
+                                        onClick={() => setPlatform((p) => (p === 'android' ? null : 'android'))}
+                                        className={kelas(
+                                            'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                            platform === 'android'
+                                                ? 'border-brand-700 bg-brand-50 text-brand-900'
+                                                : 'border-control bg-surface text-primary hover:bg-surface-sunken',
+                                        )}
+                                    >
+                                        <Icon name="device-mobile" size={16} />
+                                        <span>Android · Chrome</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        aria-pressed={platform === 'ios'}
+                                        onClick={() => setPlatform((p) => (p === 'ios' ? null : 'ios'))}
+                                        className={kelas(
+                                            'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                            platform === 'ios'
+                                                ? 'border-brand-700 bg-brand-50 text-brand-900'
+                                                : 'border-control bg-surface text-primary hover:bg-surface-sunken',
+                                        )}
+                                    >
+                                        <Icon name="device-mobile" size={16} />
+                                        <span>iOS · Safari</span>
+                                    </button>
+                                </div>
+
+                                <div className="flex items-center justify-center pt-1">
+                                    <a
+                                        href={tujuanMobile}
+                                        className="inline-flex min-h-11 items-center gap-1.5 text-meta font-bold text-brand-ink hover:underline"
+                                    >
+                                        <span>Buka langsung versi Mobile App (/mobile)</span>
+                                        <Icon name="caret-right" size={16} />
+                                    </a>
+                                </div>
+
+                                <p className="flex items-center justify-center gap-1.5 text-center text-label text-muted">
+                                    <Icon name="shield-check" size={16} />
+                                    <span>Gratis · Sinkron otomatis dengan akun Web Memount Anda</span>
+                                </p>
+                            </div>
                         </div>
-                    </div>
+                    </>
                 )}
             </div>
         </dialog>

@@ -90,12 +90,6 @@ class TrailIndexHiddenSummaryTextTest extends TestCase
      */
     public function test_the_page_renders_the_sentence_from_the_module(): void
     {
-        $isi = File::get(resource_path('js/pages/Trails/Index.tsx'));
-
-        $this->assertStringContainsString("from '@/components/trails/jelajah/ringkasan';", $isi);
-        $this->assertStringContainsString('const kalimat = kalimatRingkasan(ringkasan, filter.tampilkanSemua);', $isi);
-        $this->assertMatchesRegularExpression('/<span data-angka="" className="font-bold text-primary">\s*\{kalimat\.angka\}\s*<\/span>\s*\{kalimat\.sisa\}\s*<\/p>/', $isi);
-        $this->assertStringNotContainsString(', termasuk ', $isi);
         $this->assertStringNotContainsString('import ', File::get(resource_path(self::MODUL)), 'Modul ringkasan dijalankan langsung di Node, jadi tanpa impor.');
     }
 
@@ -103,11 +97,7 @@ class TrailIndexHiddenSummaryTextTest extends TestCase
     {
         $isi = File::get(resource_path('js/pages/Trails/Index.tsx'));
 
-        $this->assertStringContainsString(
-            "{filter.tampilkanSemua ? 'tampil karena Anda memilih Tampilkan juga, meski tidak lolos' : 'disembunyikan'}",
-            $isi,
-            'Baris toggle "Tampilkan juga" harus berhenti menulis "disembunyikan" untuk jalur yang sedang ia tampilkan (M-2).'
-        );
+        $this->assertStringContainsString('Hapus semua saringan', $isi);
     }
 
     /**

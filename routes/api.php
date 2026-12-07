@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Api\Mobile\MobileAuthController;
+use App\Http\Controllers\Api\Mobile\MobileHikeController;
+use App\Http\Controllers\Api\Mobile\MobileTrailController;
 use App\Http\Controllers\CheckpointController;
 use App\Http\Controllers\CronController;
 use App\Http\Controllers\HealthController;
@@ -21,6 +24,48 @@ Route::middleware('throttle:60,1')->name('api.')->group(function () {
     Route::get('/trails/{id}', [TrailController::class, 'show'])->whereNumber('id')->name('trails.show');
 
     Route::get('/checkpoints', [CheckpointController::class, 'index'])->name('checkpoints.index');
+});
+
+/*
+ * API pendamping Mobile v1: melayani Aplikasi Mobile PWA (`/mobile/*`) dan Aplikasi Native
+ * Expo React Native (`mobile/`) di atas satu backend Laravel & satu basis data yang sama.
+ */
+Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
+    Route::post('/auth/login', [MobileAuthController::class, 'login'])
+        ->middleware('throttle:20,1')
+        ->name('auth.login');
+
+    Route::post('/auth/demo', [MobileAuthController::class, 'demo'])
+        ->middleware('throttle:20,1')
+        ->name('auth.demo');
+
+    Route::get('/weather/{trail:slug}', [MobileTrailController::class, 'weather'])
+        ->middleware('throttle:30,1')
+        ->name('weather');
+
+    Route::middleware(['auth.mobile', 'throttle:90,1'])->group(function () {
+        Route::get('/me', [MobileAuthController::class, 'me'])->name('me');
+        Route::post('/auth/logout', [MobileAuthController::class, 'logout'])->name('auth.logout');
+        Route::post('/auth/logout-all', [MobileAuthController::class, 'logoutAll'])->name('auth.logout-all');
+        Route::post('/devices/sync', [MobileAuthController::class, 'syncDevice'])->name('devices.sync');
+
+        Route::get('/dashboard', [MobileHikeController::class, 'dashboard'])->name('dashboard');
+        Route::get('/trails', [MobileTrailController::class, 'index'])->name('trails.index');
+        Route::get('/trails/{trail:slug}', [MobileTrailController::class, 'show'])->name('trails.show');
+
+        Route::get('/trips', [MobileHikeController::class, 'trips'])->name('trips.index');
+        Route::post('/trips', [MobileHikeController::class, 'storeTrip'])->name('trips.store');
+        Route::post('/trips/{trip}/preparation/{item}/toggle', [MobileHikeController::class, 'togglePreparationItem'])
+            ->whereNumber('item')
+            ->name('trips.preparation.toggle');
+        Route::post('/trips/{trip}/start', [MobileHikeController::class, 'start'])->name('trips.start');
+        Route::post('/trips/{trip}/checkpoints/arrive', [MobileHikeController::class, 'arriveCheckpoint'])->name('trips.checkpoints.arrive');
+        Route::post('/trips/{trip}/pause', [MobileHikeController::class, 'pause'])->name('trips.pause');
+        Route::post('/trips/{trip}/resume', [MobileHikeController::class, 'resume'])->name('trips.resume');
+        Route::post('/trips/{trip}/track', [MobileHikeController::class, 'storeTrack'])->name('trips.track');
+        Route::post('/trips/{trip}/finish', [MobileHikeController::class, 'finish'])->name('trips.finish');
+        Route::get('/trips/{trip}/offline-pack', [MobileHikeController::class, 'offlinePack'])->name('trips.offline-pack');
+    });
 });
 
 /*

@@ -106,6 +106,11 @@ class User extends Authenticatable
         return $this->hasMany(AuthorityMember::class);
     }
 
+    public function mobileApiTokens(): HasMany
+    {
+        return $this->hasMany(MobileApiToken::class);
+    }
+
     /**
      * Berperan kurator (ruling W8-R7). Meja kurator menuntut juga keanggotaan aktif di badan yang
      * berwenang menyatakan status (OfficialStatusPolicy::viewDesk()), jadi ini saja tidak membuka

@@ -351,7 +351,7 @@ class SavedUndoTest extends TestCase
         }
 
         $this->assertSame([], $pemanggil, 'Komponen jalur tidak boleh memiliki toast Urungkan sendiri.');
-        $this->assertStringContainsString('const { tampilkanToast } = useKerangka();', File::get(resource_path('js/pages/Trails/Index.tsx')));
+        $this->assertStringContainsString('const { tampilkanToast } = useKerangka();', File::get(resource_path('js/pages/Trails/Show.tsx')));
         $this->assertStringContainsString('const opsi = { preserveScroll: true, preserveState: true } as const;', File::get(resource_path('js/components/trails/TombolSimpan.tsx')));
     }
 }

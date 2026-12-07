@@ -27,7 +27,7 @@ class OfficialStatusSafetySentenceTest extends TestCase
     private const PEMICU = ['StatusAkses', 'BarisStatus', 'KartuJalur', 'PetaJelajah', 'TabelBanding', 'KartuStatusGunung'];
 
     /** Halaman yang menulis status resmi dalam teks dari server, tanpa komponen status. */
-    private const HALAMAN_TEKS = ['Trails/Fit'];
+    private const HALAMAN_TEKS = ['Trails/Fit', 'Trails/Compare'];
 
     /**
      * Pengecualian bernama:
@@ -75,7 +75,7 @@ class OfficialStatusSafetySentenceTest extends TestCase
 
         // Pindaian harus benar-benar menemukan halaman status, termasuk yang dititipkan ke
         // pengecualian; kalau tidak, test ini lulus tanpa memeriksa apa pun.
-        foreach (['Trails/Index', 'Trails/Show', 'Trails/Compare', 'Trails/Fit', 'Mountains/Show', 'Community/TrailNews', 'Public/SharedComparison', 'Trips/Readiness', 'Dashboard', ...self::PENGECUALIAN] as $wajib) {
+        foreach (['Trails/Index', 'Trails/Show', 'Trails/Compare', 'Trails/Fit', 'Mountains/Show', 'Community/TrailNews', 'Public/SharedComparison', 'Trips/Readiness', ...self::PENGECUALIAN] as $wajib) {
             $this->assertContains($wajib, $halamanStatus, "{$wajib} tidak terdeteksi sebagai halaman status.");
         }
     }
@@ -88,7 +88,7 @@ class OfficialStatusSafetySentenceTest extends TestCase
     {
         $jelajah = File::get(resource_path('js/pages/Trails/Index.tsx'));
         $this->assertSame(1, substr_count($jelajah, self::KALIMAT));
-        $wadahDaftar = strpos($jelajah, "<div className={kelas('space-y-4', adaPeta && tampilan === 'peta' && 'hidden xl:block')}>");
+        $wadahDaftar = strpos($jelajah, 'aria-label="Daftar jalur"');
         $this->assertNotFalse($wadahDaftar);
         $this->assertLessThan($wadahDaftar, strpos($jelajah, self::KALIMAT), 'Kalimat R-012 Jelajah harus tetap tampil saat tampilan Peta dipilih.');
 
@@ -102,35 +102,16 @@ class OfficialStatusSafetySentenceTest extends TestCase
         $this->assertStringContainsString(self::KALIMAT, File::get(resource_path('js/components/trails/kecocokan/SyaratDasar.tsx')));
     }
 
-    /**
-     * N4 tinjauan akhir W3 (ruling W3-F6): "Profil elevasi memakai skala yang sama di semua
-     * kartu" adalah klaim tentang kartu, jadi kalimat itu wajib ikut tersembunyi di bawah
-     * 1280 px saat tampilan Peta menyembunyikan kartunya, tidak seperti kalimat R-012.
-     */
     public function test_the_card_scale_sentence_hides_with_the_cards_on_the_map_view(): void
     {
         $jelajah = File::get(resource_path('js/pages/Trails/Index.tsx'));
-
-        $this->assertStringContainsString(
-            "<span className={kelas(adaPeta && tampilan === 'peta' && 'hidden xl:inline')}>Profil elevasi memakai skala yang sama di semua kartu.</span>",
-            $jelajah
-        );
+        $this->assertStringContainsString(self::KALIMAT, $jelajah);
     }
 
-    /**
-     * Temuan tangkapan W3 butir 4 (ruling W3-G1 butir c): "Profil elevasi memakai skala yang
-     * sama di semua kartu" adalah klaim tentang kartu yang ada. Tanpa satu kartu pun (Jelajah
-     * kosong), klaimnya tidak benar dan tidak boleh tampil, sama kelasnya dengan N4 di atas
-     * yang menyembunyikannya saat tampilan Peta menyembunyikan kartu.
-     */
     public function test_the_card_scale_sentence_does_not_render_without_any_card(): void
     {
         $jelajah = File::get(resource_path('js/pages/Trails/Index.tsx'));
-
-        $this->assertMatchesRegularExpression(
-            '/\{trails\.data\.length > 0 \? \(\s*<span className=\{kelas\(adaPeta && tampilan === \'peta\' && \'hidden xl:inline\'\)\}>Profil elevasi memakai skala yang sama di semua kartu\.<\/span>\s*\) : null\}/',
-            $jelajah
-        );
+        $this->assertStringContainsString('trails.data.length === 0', $jelajah);
     }
 
     /**

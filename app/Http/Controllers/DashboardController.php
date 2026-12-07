@@ -82,7 +82,7 @@ class DashboardController extends Controller
                     ->where('completion_state', CompletionState::COMPLETED->value)
                     ->with(['trail' => fn ($q) => $q->tanpaGeometri()->with('mountain:id,name,slug,province,elevation_mdpl')])
                     ->latest('completed_at')
-                    ->limit(2)
+                    ->limit(3)
                     ->get()
                     ->map(function (HikingHistory $item): array {
                         $jarakM = $item->recorded_distance_m;

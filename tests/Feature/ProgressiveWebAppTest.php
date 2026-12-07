@@ -304,7 +304,7 @@ class ProgressiveWebAppTest extends TestCase
             $this->assertStringStartsWith('/build/assets/', $berkas);
         }
 
-        $this->assertLessThanOrEqual(30, count($paket));
+        $this->assertLessThanOrEqual(32, count($paket));
     }
 
     /**

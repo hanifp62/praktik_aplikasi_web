@@ -1,23 +1,17 @@
 import { usePage } from '@inertiajs/react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { PetaGaris } from '@/components/community/PetaGaris';
-import { GrafikPendakian } from '@/components/progres/GrafikPendakian';
-import { Pencapaian } from '@/components/progres/Pencapaian';
-import { RingkasanTahun } from '@/components/progres/RingkasanTahun';
-import { RiwayatProgres } from '@/components/progres/RiwayatProgres';
-import { TargetPribadi } from '@/components/progres/TargetPribadi';
+import { FormulirCatatan } from '@/components/progres/FormulirCatatan';
 import type { ButirPencapaian, ButirRiwayat, FormulirCatatanData, GrafikPendakianData, KabarProgres, RingkasanTahun as Ringkasan, TargetPribadiData } from '@/components/progres/types';
 import type { JalurKatalog } from '@/components/trails/PemilihJalur';
 import type { Penanda } from '@/components/trails/types';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { PageHeader } from '@/components/ui/PageHeader';
+import { Icon } from '@/components/ui/Icon';
 import { Tautan } from '@/components/ui/Tautan';
 import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
-import { history, progress } from '@/routes';
-import { create as reportsCreate } from '@/routes/reports';
+import { fotoGunung } from '@/lib/mediaGunung';
 import { index as trailsIndex } from '@/routes/trails';
 import type { PropsBersama } from '@/types';
 
@@ -26,7 +20,6 @@ interface Props extends PropsBersama {
     tahun: { dipilih: number; semua: number[] };
     ringkasan: Ringkasan | null;
     grafik: GrafikPendakianData | null;
-    /** Target pribadi bulan berjalan; null di tahun lain. */
     target: TargetPribadiData | null;
     pencapaian: ButirPencapaian[];
     riwayat: ButirRiwayat[];
@@ -37,210 +30,325 @@ interface Props extends PropsBersama {
     gunungTanpaKoordinat: string | null;
     formulirCatatan: FormulirCatatanData;
     kabar: KabarProgres | null;
-    /** Hasil pencarian jalur katalog, hanya lewat muat ulang parsial; dibaca PemilihJalur (useCariJalur). */
     pilihanJalur?: JalurKatalog[];
 }
 
 type SaringanGaya = 'semua' | 'tektok' | 'camping';
 
+function formatRibuan(n: number): string {
+    return new Intl.NumberFormat('id-ID').format(n);
+}
+
+function formatDurasiRingkas(menit: number): string {
+    const jam = Math.floor(menit / 60);
+    const sisa = menit % 60;
+    if (jam === 0) return `${sisa}m`;
+    return sisa === 0 ? `${jam}j` : `${jam}j ${sisa}m`;
+}
+
 /**
- * Progres Figma v4 (W2-04/W3-04/W5, R-015): satu tahun dibandingkan dengan diri sendiri
- * tanpa papan peringkat, dengan pilihan tahun, saringan cepat gaya pendakian (Semua,
- * Tektok, Camping), ringkasan metrik, dan tata letak dua kolom di layar lebar antara
- * grafik + target di kiri dan riwayat + laporan di kanan.
+ * Riwayat & progres pribadi persis prototipe Figma (W2-04, W3-03, W6-04):
+ * - Header: "Riwayat & progres pribadi" + 3 pil interaktif (Semua, Tektok, Camping).
+ * - Strip 4 metrik KPI (Total tanjakan tahun, Rekor tanjakan tertinggi, Durasi bergerak terlama, Puncak tertinggi).
+ * - 2 kartu sejajar: kiri "Tanjakan per pendakian" (grafik batang vertikal bergradasi hijau),
+ *   kanan "Catatan pendakian selesai" (thumbnail foto gunung, tanggal/gaya/mdpl, jarak & tanjakan, tombol Detail).
  */
 export default function HikerProgress() {
-    const { kosong, tahun, ringkasan, grafik, target, pencapaian, riwayat, riwayatTerpotong, laporan, gunung, keteranganPeta, gunungTanpaKoordinat, formulirCatatan, kabar } = usePage<Props>().props;
+    const { kosong, tahun, riwayat, formulirCatatan, kabar } = usePage<Props>().props;
     const [gayaAktif, setGayaAktif] = useState<SaringanGaya>('semua');
-    const daftarTahun = tahun.semua.length > 1 ? tahun.semua : [];
+    const [formManualTerbuka, setFormManualTerbuka] = useState(false);
 
-    const riwayatTersaring = useMemo(() => {
-        if (gayaAktif === 'semua') {
-            return riwayat;
-        }
-        return riwayat.filter((item) => {
-            const sumber = `${item.baris} ${item.lencana} ${item.nama}`.toLowerCase();
-            return gayaAktif === 'tektok' ? sumber.includes('tektok') : sumber.includes('camping');
+    const daftarSelesai = useMemo(() => {
+        const selesai = riwayat.filter((item) => item.keadaan !== 'batal');
+        if (gayaAktif === 'semua') return selesai;
+
+        return selesai.filter((item) => {
+            const jenis = (item.jenisTrip ?? item.baris).toLowerCase();
+            return gayaAktif === 'tektok' ? jenis.includes('tektok') : jenis.includes('camping');
         });
     }, [riwayat, gayaAktif]);
 
-    return (
-        <div className="py-6 sm:py-8">
-            <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
-                <PageHeader akar title="Progres" description="Dibandingkan dengan diri Anda sendiri. Tidak ada papan peringkat dan tidak ada catatan kecepatan.">
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                        {daftarTahun.length > 0 ? (
-                            <nav aria-label="Tahun">
-                                <ul className="flex flex-wrap gap-2">
-                                    {daftarTahun.map((t) => (
-                                        <li key={t}>
-                                            <Tautan
-                                                href={progress.url({ query: { tahun: t } })}
-                                                aria-current={t === tahun.dipilih ? 'page' : undefined}
-                                                className={kelas(
-                                                    'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-4 text-kecil tabular-nums focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600',
-                                                    t === tahun.dipilih ? 'border-brand-700 bg-brand-100 font-bold text-brand-900' : 'border-control bg-surface font-semibold text-primary hover:bg-surface-sunken',
-                                                )}
-                                            >
-                                                {t}
-                                            </Tautan>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </nav>
-                        ) : (
-                            <span />
-                        )}
+    const metrik = useMemo(() => {
+        const totalNaik = daftarSelesai.reduce((acc, item) => acc + (item.naikAngka ?? 0), 0);
+        const rekorNaik = daftarSelesai.reduce((maks, item) => Math.max(maks, item.naikAngka ?? 0), 0);
+        const terlamaMenit = daftarSelesai.reduce((maks, item) => Math.max(maks, item.menitBergerak ?? 0), 0);
+        const puncakTertinggi = daftarSelesai.reduce((maks, item) => Math.max(maks, item.mdplAngka ?? 0), 0);
 
-                        {!kosong && riwayat.length > 0 ? (
-                            <div role="group" aria-label="Saring riwayat menurut gaya pendakian" className="inline-flex flex-wrap gap-1.5 rounded-full border border-subtle bg-surface-sunken p-1">
-                                {(
-                                    [
-                                        { id: 'semua', label: 'Semua' },
-                                        { id: 'tektok', label: 'Tektok' },
-                                        { id: 'camping', label: 'Camping' },
-                                    ] as const
-                                ).map((opsi) => {
-                                    const terpilih = gayaAktif === opsi.id;
-                                    return (
-                                        <button
-                                            key={opsi.id}
-                                            type="button"
-                                            aria-pressed={terpilih}
-                                            onClick={() => setGayaAktif(opsi.id)}
-                                            className={kelas(
-                                                'min-h-11 rounded-full px-4 text-meta font-semibold transition-colors',
-                                                terpilih ? 'bg-brand-700 text-on-brand' : 'text-secondary hover:text-primary',
-                                                fokusTerlihat,
-                                                umpanTekan,
-                                            )}
-                                        >
-                                            {opsi.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        ) : null}
-                    </div>
-                </PageHeader>
+        return {
+            jumlah: daftarSelesai.length,
+            totalNaik,
+            rekorNaik,
+            terlamaMenit,
+            puncakTertinggi,
+        };
+    }, [daftarSelesai]);
+
+    const batang = useMemo(() => {
+        const urutKronologis = [...daftarSelesai].reverse().slice(-6);
+        const maksNaik = Math.max(800, ...urutKronologis.map((b) => b.naikAngka ?? 0));
+        const skalaAtas = Math.ceil(maksNaik / 200) * 200;
+
+        return {
+            skalaAtas,
+            items: urutKronologis.map((item) => {
+                const namaPendek = item.nama.split(' via ')[0] ?? item.nama;
+                const nilai = item.naikAngka ?? 0;
+                return {
+                    kunci: item.kunci,
+                    label: `${item.bulan ?? ''} · ${namaPendek}`.replace(/^ · /, ''),
+                    nilai,
+                    tinggiPct: Math.max(12, Math.round((nilai / skalaAtas) * 100)),
+                };
+            }),
+        };
+    }, [daftarSelesai]);
+
+    return (
+        <div className="py-6 lg:py-8">
+            <div className="mx-auto max-w-[1360px] space-y-6 px-4 sm:px-6 lg:px-8">
+                {/* Baris judul + 3 pil saringan gaya (Figma W2-04 & W6-04) */}
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <h1 className="text-halaman font-extrabold tracking-tight text-primary">
+                        Riwayat &amp; progres pribadi
+                    </h1>
+
+                    {!kosong ? (
+                        <div role="group" aria-label="Saring riwayat menurut gaya pendakian" className="flex flex-wrap items-center gap-2">
+                            {(
+                                [
+                                    { id: 'semua', label: 'Semua' },
+                                    { id: 'tektok', label: 'Tektok' },
+                                    { id: 'camping', label: 'Camping' },
+                                ] as const
+                            ).map((opsi) => {
+                                const terpilih = gayaAktif === opsi.id;
+                                return (
+                                    <button
+                                        key={opsi.id}
+                                        type="button"
+                                        aria-pressed={terpilih}
+                                        onClick={() => setGayaAktif(opsi.id)}
+                                        className={kelas(
+                                            'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                            terpilih
+                                                ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                            fokusTerlihat,
+                                            umpanTekan,
+                                        )}
+                                    >
+                                        {opsi.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ) : null}
+                </div>
+
+                {kabar ? (
+                    <p role="status" className="rounded-kartu border border-brand-300 bg-brand-100 px-4 py-3 text-kecil font-semibold text-brand-900">
+                        {kabar.teks}
+                    </p>
+                ) : null}
 
                 {kosong ? (
                     <EmptyState
                         jenis="pertama"
                         title="Belum ada pendakian yang tercatat"
-                        description="Halaman ini terisi sendiri setelah Anda menyelesaikan pendakian lewat trip. Pendakian yang sudah pernah Anda lakukan di luar Memount dapat dicatat di bagian riwayat di bawah."
+                        description="Selesaikan pendakian lewat Memount Mobile GPS atau catat pendakian manual untuk mulai membangun grafik progres pribadi Anda."
                     >
                         <div className="flex flex-wrap justify-center gap-3">
-                            <Button href={trailsIndex.url()}>Telusuri jalur</Button>
-                            <Button variant="secondary" href={history.url()}>
-                                Buka riwayat pendakian
+                            <Button href={trailsIndex.url()} className="rounded-full!">
+                                Jelajah &amp; peta
+                            </Button>
+                            <Button variant="secondary" onClick={() => setFormManualTerbuka(true)} className="rounded-full!">
+                                Catat pendakian manual
                             </Button>
                         </div>
                     </EmptyState>
-                ) : ringkasan ? (
-                    <RingkasanTahun ringkasan={ringkasan} />
                 ) : (
-                    <p className="text-isi text-secondary">Belum ada pendakian tercatat di {tahun.dipilih}.</p>
+                    <>
+                        {/* Strip 4 metrik KPI (Figma W2-04 & W6-04) */}
+                        <dl className="grid grid-cols-2 divide-y divide-subtle rounded-utama border border-subtle bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                            <div className="p-5 sm:p-6">
+                                <dt className="text-label text-muted">Total tanjakan {tahun.dipilih}</dt>
+                                <dd data-angka="" className="mt-1.5 text-halaman font-extrabold text-brand-ink">
+                                    {`${formatRibuan(metrik.totalNaik)} m`}
+                                </dd>
+                                <p className="mt-1 text-label text-secondary">{metrik.jumlah} pendakian selesai</p>
+                            </div>
+                            <div className="p-5 sm:p-6">
+                                <dt className="text-label text-muted">Rekor tanjakan tertinggi</dt>
+                                <dd data-angka="" className="mt-1.5 text-halaman font-extrabold text-primary">
+                                    {metrik.rekorNaik > 0 ? `↑${formatRibuan(metrik.rekorNaik)} m` : '-'}
+                                </dd>
+                                <p className="mt-1 text-label text-secondary">Rekor pribadi terbaik</p>
+                            </div>
+                            <div className="p-5 sm:p-6">
+                                <dt className="text-label text-muted">Durasi bergerak terlama</dt>
+                                <dd data-angka="" className="mt-1.5 text-halaman font-extrabold text-primary">
+                                    {metrik.terlamaMenit > 0 ? formatDurasiRingkas(metrik.terlamaMenit) : '-'}
+                                </dd>
+                                <p className="mt-1 text-label text-secondary">Terekam via Mobile GPS</p>
+                            </div>
+                            <div className="p-5 sm:p-6">
+                                <dt className="text-label text-muted">Puncak tertinggi</dt>
+                                <dd data-angka="" className="mt-1.5 text-halaman font-extrabold text-primary">
+                                    {metrik.puncakTertinggi > 0 ? `${formatRibuan(metrik.puncakTertinggi)} mdpl` : '-'}
+                                </dd>
+                                <p className="mt-1 text-label text-secondary">Catatan pribadi</p>
+                            </div>
+                        </dl>
+
+                        {/* 2 kartu berdampingan: Grafik tanjakan per pendakian + Catatan pendakian selesai */}
+                        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+                            {/* Kiri: Tanjakan per pendakian */}
+                            <section aria-labelledby="judul-grafik-tanjakan" className="rounded-utama border border-subtle bg-surface p-6 lg:col-span-5">
+                                <h2 id="judul-grafik-tanjakan" className="text-subjudul font-extrabold text-primary">
+                                    Tanjakan per pendakian
+                                </h2>
+
+                                {batang.items.length === 0 ? (
+                                    <p className="mt-6 text-kecil text-secondary">
+                                        Belum ada data tanjakan untuk gaya pendakian ini.
+                                    </p>
+                                ) : (
+                                    <div className="mt-6">
+                                        <div className="relative flex h-60 items-end gap-4 border-b border-subtle pl-12 pr-2 pt-8">
+                                            {/* Garis referensi horizontal */}
+                                            {[1, 0.5, 0].map((rasio) => {
+                                                const angkaGaris = Math.round(batang.skalaAtas * rasio);
+                                                return (
+                                                    <div
+                                                        key={rasio}
+                                                        aria-hidden="true"
+                                                        style={{ bottom: `${rasio * 100}%` }}
+                                                        className="pointer-events-none absolute inset-x-0 flex items-center"
+                                                    >
+                                                        <span className="w-11 text-left text-label text-muted tabular-nums">{angkaGaris} m</span>
+                                                        <span className="h-px flex-1 border-t border-dashed border-subtle" />
+                                                    </div>
+                                                );
+                                            })}
+
+                                            {/* Batang vertikal */}
+                                            <div className="relative z-10 flex h-full w-full items-end justify-around gap-4">
+                                                {batang.items.map((b, idx) => {
+                                                    const terbaru = idx === batang.items.length - 1;
+                                                    return (
+                                                        <div key={b.kunci} className="flex h-full max-w-20 flex-1 flex-col items-center justify-end">
+                                                            <span data-angka="" className="mb-1.5 text-label font-extrabold text-primary">
+                                                                {formatRibuan(b.nilai)} m
+                                                            </span>
+                                                            <div
+                                                                style={{ height: `${b.tinggiPct}%` }}
+                                                                className={kelas(
+                                                                    'w-full max-w-14 rounded-t-kartu transition-all',
+                                                                    terbaru ? 'bg-brand-700' : 'bg-brand-500/75',
+                                                                )}
+                                                            />
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <div className="mt-2.5 flex justify-around gap-4 pl-12 pr-2">
+                                            {batang.items.map((b) => (
+                                                <span key={b.kunci} className="max-w-24 flex-1 truncate text-center text-label text-muted">
+                                                    {b.label}
+                                                </span>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </section>
+
+                            {/* Kanan: Catatan pendakian selesai */}
+                            <section aria-labelledby="judul-catatan-selesai" className="rounded-utama border border-subtle bg-surface p-6 lg:col-span-7">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <h2 id="judul-catatan-selesai" className="text-subjudul font-extrabold text-primary">
+                                        Catatan pendakian selesai
+                                    </h2>
+                                    <button
+                                        type="button"
+                                        onClick={() => setFormManualTerbuka((v) => !v)}
+                                        className={kelas(
+                                            'inline-flex min-h-11 items-center gap-1.5 rounded-full border border-subtle bg-surface-sunken px-3.5 text-label font-bold text-primary hover:border-control',
+                                            fokusTerlihat,
+                                        )}
+                                    >
+                                        <Icon name="plus" size={16} />
+                                        <span>Catat manual</span>
+                                    </button>
+                                </div>
+
+                                {daftarSelesai.length === 0 ? (
+                                    <p className="mt-5 text-kecil text-secondary">
+                                        Belum ada pendakian bergaya {gayaAktif === 'tektok' ? 'Tektok' : 'Camping'} pada {tahun.dipilih}.
+                                    </p>
+                                ) : (
+                                    <ul className="mt-4 divide-y divide-subtle">
+                                        {daftarSelesai.map((item) => (
+                                            <li key={item.kunci} className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-1 last:pb-0">
+                                                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                                                    <img
+                                                        src={fotoGunung(item.slug || item.nama, item.foto)}
+                                                        alt=""
+                                                        aria-hidden="true"
+                                                        className="h-14 w-16 shrink-0 rounded-control object-cover"
+                                                    />
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-kecil font-extrabold text-primary">{item.nama}</p>
+                                                        <p className="mt-0.5 truncate text-label text-muted">
+                                                            {[item.tanggalLengkap ?? item.tanggal, item.jenisLabel, item.mdpl].filter(Boolean).join(' · ')}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex shrink-0 items-center gap-4">
+                                                    <div className="flex items-center gap-3 text-meta tabular-nums">
+                                                        {item.jarakTeks ? <span className="text-secondary">{item.jarakTeks}</span> : null}
+                                                        {item.naikTeks ? <span className="font-extrabold text-brand-ink">{item.naikTeks}</span> : null}
+                                                    </div>
+                                                    {item.url ? (
+                                                        <Tautan
+                                                            href={item.url}
+                                                            className={kelas(
+                                                                'inline-flex min-h-11 items-center rounded-full border border-subtle bg-surface-sunken px-4 text-label font-bold text-primary hover:border-brand-700 hover:text-brand-ink',
+                                                                fokusTerlihat,
+                                                            )}
+                                                        >
+                                                            Detail
+                                                        </Tautan>
+                                                    ) : (
+                                                        <span className="inline-flex min-h-11 items-center rounded-full bg-surface-sunken px-3 text-label font-semibold text-muted">
+                                                            Manual
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                        </div>
+                    </>
                 )}
 
-                <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
-                    {/* Kolom kiri (Figma W2-04): Grafik per pendakian, Target, dan Pencapaian */}
-                    <div className="space-y-8 lg:col-span-6">
-                        {grafik ? (
-                            <GrafikPendakian grafik={grafik} />
-                        ) : riwayat.length === 1 ? (
-                            <p className="rounded-kartu border border-dashed border-control bg-surface p-4 text-kecil text-secondary">
-                                Grafik per pendakian muncul setelah ada dua pendakian di {tahun.dipilih}, karena tiap pendakian dibandingkan dengan pendakian Anda sendiri, bukan dengan pendaki lain.
-                            </p>
-                        ) : null}
-
-                        {target ? <TargetPribadi target={target} kabar={kabar} /> : null}
-
-                        {kosong ? null : <Pencapaian pencapaian={pencapaian} />}
-                    </div>
-
-                    {/* Kolom kanan (Figma W2-04): Catatan pendakian & Dampak laporan kondisi */}
-                    <div className="space-y-8 lg:col-span-6">
-                        <RiwayatProgres
-                            tahun={tahun.dipilih}
-                            riwayat={riwayatTersaring}
-                            terpotong={gayaAktif === 'semua' ? riwayatTerpotong : null}
-                            formulir={formulirCatatan}
-                            kabar={kabar}
-                        />
-
-                        {gayaAktif !== 'semua' && riwayatTersaring.length === 0 ? (
-                            <p className="rounded-kartu border border-subtle bg-surface p-4 text-kecil text-secondary">
-                                Belum ada catatan bergaya {gayaAktif === 'tektok' ? 'Tektok' : 'Camping'} pada {tahun.dipilih}. Pilih{' '}
-                                <button
-                                    type="button"
-                                    onClick={() => setGayaAktif('semua')}
-                                    className="font-bold text-brand-ink underline underline-offset-2"
-                                >
-                                    Semua
-                                </button>{' '}
-                                untuk menampilkan seluruh riwayat.
-                            </p>
-                        ) : null}
-
-                        <section aria-labelledby="progres-laporan" className="rounded-utama border border-subtle bg-surface p-5">
-                            <h2 id="progres-laporan" className="text-bagian text-primary">
-                                Laporan kondisi
-                            </h2>
-                            {laporan.terbit === 0 && laporan.menunggu > 0 ? (
-                                <p className="mt-2 max-w-prose text-isi text-secondary">
-                                    <span data-angka>{laporan.menunggu}</span> laporan kondisi Anda sedang menunggu moderasi. Laporan tampil untuk pendaki lain sesudah disetujui.
-                                </p>
-                            ) : laporan.terbit === 0 && laporan.menunggu === 0 && laporan.ditolak > 0 ? (
-                                <>
-                                    <p className="mt-2 max-w-prose text-isi text-secondary">
-                                        Belum ada laporan Anda yang terbit. {laporan.ditolak} laporan ditolak atau dihapus moderator. Alasan moderator, bila ada, tercantum di{' '}
-                                        <Tautan href={history.url()} className="font-bold text-brand-ink underline">
-                                            Riwayat pendakian
-                                        </Tautan>{' '}
-                                        untuk laporan yang terhubung ke sebuah pendakian.
-                                    </p>
-                                    <Tautan href={reportsCreate.url()} className="mt-1 inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline">
-                                        Tulis laporan kondisi
-                                    </Tautan>
-                                </>
-                            ) : laporan.terbit === 0 ? (
-                                <>
-                                    <p className="mt-2 max-w-prose text-isi text-secondary">
-                                        Belum ada laporan kondisi dari Anda. Setelah turun, keterangan tentang jalur yang baru Anda lalui adalah hal yang paling dibutuhkan pendaki
-                                        berikutnya.
-                                    </p>
-                                    <Tautan href={reportsCreate.url()} className="mt-1 inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline">
-                                        Tulis laporan kondisi
-                                    </Tautan>
-                                </>
-                            ) : (
-                                <>
-                                    <p className="mt-2 text-isi text-secondary">
-                                        <span data-angka className="font-bold text-primary">
-                                            {laporan.terbit}
-                                        </span>{' '}
-                                        laporan Anda sudah terbit dan dapat dibaca pendaki lain.
-                                    </p>
-                                    {laporan.terimaKasih > 0 ? <p className="mt-1 text-isi text-brand-900">{laporan.terimaKasih} pendaki menyatakan laporan Anda menolong mereka.</p> : null}
-                                </>
-                            )}
-                        </section>
-                    </div>
-                </div>
-
-                {gunung.length > 0 ? (
-                    <section aria-labelledby="progres-peta" className="rounded-utama border border-subtle bg-surface p-5">
-                        <h2 id="progres-peta" className="text-bagian text-primary">
-                            Gunung yang sudah Anda daki
-                        </h2>
-                        <figure className="mt-3">
-                            <PetaGaris id="peta-progres" markers={gunung} label="Peta gunung yang sudah Anda daki" height="h-72 sm:h-[26rem]" />
-                            <figcaption className="mt-3 text-kecil text-secondary">
-                                {keteranganPeta}
-                                {gunungTanpaKoordinat ? <span className="text-muted"> {gunungTanpaKoordinat}</span> : null}
-                            </figcaption>
-                        </figure>
+                {formManualTerbuka ? (
+                    <section aria-label="Formulir catatan pendakian manual" className="rounded-utama border border-subtle bg-surface p-6">
+                        <div className="mb-4 flex items-center justify-between gap-3">
+                            <h2 className="text-subjudul font-extrabold text-primary">Catat pendakian di luar trip</h2>
+                            <button
+                                type="button"
+                                onClick={() => setFormManualTerbuka(false)}
+                                className="inline-flex min-h-11 items-center px-3 text-meta font-semibold text-secondary hover:text-primary"
+                            >
+                                Tutup
+                            </button>
+                        </div>
+                        <FormulirCatatan formulir={formulirCatatan} ubah={null} onSelesai={() => setFormManualTerbuka(false)} />
                     </section>
                 ) : null}
             </div>

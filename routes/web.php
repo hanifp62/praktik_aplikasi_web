@@ -35,6 +35,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DisplayPreferenceController;
 use App\Http\Controllers\Goals\GoalController;
 use App\Http\Controllers\HikeTrackController;
+use App\Http\Controllers\MobileAppController;
 use App\Http\Controllers\Moderation\ModerationQueueController;
 use App\Http\Controllers\Onboarding\ProfileSetupController;
 use App\Http\Controllers\Profile\OwnedItemController;
@@ -133,6 +134,7 @@ Route::middleware(['auth'])->group(function () {
     // jadi menyunting profil tidak menghabiskan jatah keduanya.
     Route::patch('profile', [ProfileController::class, 'update'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,profil')->name('profile.update');
     Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,sandi')->name('profile.password');
+    Route::post('profile/logout-all', [ProfileController::class, 'logoutAll'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,keluar-semua')->name('profile.logout-all');
     Route::put('profile/preference', [ProfileController::class, 'preference'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,profil')->name('profile.preference');
     Route::delete('profile', [ProfileController::class, 'destroy'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,hapus-akun')->name('profile.destroy');
     // Foto profil (W7): tanpa id pengguna di rute; berkasnya hanya untuk pemilik sesi.
@@ -394,8 +396,17 @@ require __DIR__.'/auth.php';
  */
 $tanpaSesi = [StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class];
 
+// Aplikasi Mobile PWA terpisah (`/mobile/*`) yang memakai API `/api/v1/mobile/*` yang sama dengan aplikasi Native Expo.
+Route::get('mobile', [MobileAppController::class, 'show'])->defaults('tab', 'beranda')->name('mobile.home');
+Route::get('mobile/jelajah', [MobileAppController::class, 'show'])->defaults('tab', 'jelajah')->name('mobile.explore');
+Route::get('mobile/jalur/{slug}', [MobileAppController::class, 'show'])->defaults('tab', 'jelajah')->name('mobile.trail');
+Route::get('mobile/mendaki', [MobileAppController::class, 'show'])->defaults('tab', 'mendaki')->name('mobile.hike');
+Route::get('mobile/darurat', [MobileAppController::class, 'show'])->defaults('tab', 'darurat')->name('mobile.emergency');
+Route::get('mobile/profil', [MobileAppController::class, 'show'])->defaults('tab', 'profil')->name('mobile.profile');
+
 Route::get('robots.txt', [PublicTrailController::class, 'robots'])->withoutMiddleware($tanpaSesi)->name('public.robots');
 Route::get('manifest.webmanifest', [ProgressiveWebAppController::class, 'manifest'])->withoutMiddleware($tanpaSesi)->name('pwa.manifest');
+Route::get('mobile/manifest.webmanifest', [ProgressiveWebAppController::class, 'mobileManifest'])->withoutMiddleware($tanpaSesi)->name('pwa.mobile-manifest');
 Route::get('sw.js', [ProgressiveWebAppController::class, 'serviceWorker'])->withoutMiddleware($tanpaSesi)->name('pwa.sw');
 Route::view('offline', 'offline')->withoutMiddleware($tanpaSesi)->name('pwa.offline');
 

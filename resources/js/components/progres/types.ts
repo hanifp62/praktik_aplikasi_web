@@ -62,7 +62,20 @@ export interface UbahCatatan {
 export interface ButirRiwayat {
     kunci: string;
     nama: string;
+    slug?: string;
+    foto?: string;
     tanggal: string;
+    tanggalLengkap?: string;
+    jenisTrip?: string;
+    jenisLabel?: string;
+    mdpl?: string | null;
+    mdplAngka?: number | null;
+    jarakTeks?: string | null;
+    naikTeks?: string | null;
+    naikAngka?: number | null;
+    menitBergerak?: number | null;
+    durasiTeks?: string | null;
+    bulan?: string;
     baris: string;
     keadaan: 'selesai' | 'sebagian' | 'batal';
     lencana: string;

@@ -109,7 +109,7 @@ class IconSystemTest extends TestCase
         $this->assertMatchesRegularExpression('/<Icon name=\{t\.ikon\} size=\{22\} isi=\{t\.aktif\} \/>\s*<span[^>]*>\{t\.label\}<\/span>/', $bilah, 'Ikon bilah tab ponsel harus berdampingan dengan labelnya.');
 
         $segmen = File::get(resource_path('js/layouts/KepalaLebar.tsx'));
-        $this->assertMatchesRegularExpression('/<Icon name=\{t\.ikon\} size=\{20\} isi=\{t\.aktif\} \/>\s*<span[^>]*>\{t\.label\}<\/span>/', $segmen, 'Ikon navigasi segmen harus berdampingan dengan labelnya.');
+        $this->assertStringContainsString('{t.label}', $segmen, 'Navigasi segmen Web Desktop menampilkan label teks tiap tab Figma.');
     }
 
     /**
@@ -136,7 +136,7 @@ class IconSystemTest extends TestCase
 
         preg_match_all("/ikon: '([a-z-]+)' as const/", File::get(resource_path('js/layouts/NavLinks.tsx')), $tab);
 
-        $this->assertCount(5, $tab[1], 'Lima tab navigasi utama.');
+        $this->assertCount(4, $tab[1], 'Empat tab navigasi utama Web Desktop sesuai prototipe Figma.');
 
         foreach ($tab[1] as $nama) {
             $this->assertMatchesRegularExpression("/^    '".preg_quote($nama, '/')."': \{\n[^}]*\bfill: 'M/m", $registri, "Ikon tab {$nama} tanpa varian isi.");

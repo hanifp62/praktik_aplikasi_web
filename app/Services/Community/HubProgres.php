@@ -14,6 +14,8 @@ use App\Models\TrailConditionReport;
 use App\Models\TripPlan;
 use App\Models\User;
 use App\Services\HikerProgressService;
+use App\Support\Durasi;
+use App\Support\MediaGunung;
 use App\Support\Timezone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -147,8 +149,10 @@ final class HubProgres
             ->where('completed_at', '>=', $awal)
             ->where('completed_at', '<', $awal->copy()->addYear())
             ->with([
-                'trail:id,name,mountain_id,elevation_gain_m,distance_km',
+                'trail:id,name,slug,mountain_id,elevation_gain_m,distance_km,estimated_duration_minutes',
+                'trail.mountain:id,name,slug',
                 'tripPlan:id,planned_date,end_date,cancellation_reason',
+                'tripPlan.hikingSession:id,trip_plan_id,started_at,ended_at,paused_seconds,paused_at',
                 'conditionReport' => fn ($laporan) => $laporan->select(['id', 'moderation_status'])->withCount('thanks'),
             ])
             ->orderByDesc('completed_at')
@@ -189,6 +193,10 @@ final class HubProgres
             };
             ['naik' => $naik, 'jarakM' => $jarakM] = self::angka($h);
             $alasan = $keadaan === 'batal' ? $h->tripPlan?->cancellation_reason : null;
+            $menitBergerak = $h->recorded_moving_minutes
+                ?? ($h->tripPlan?->hikingSession?->detikBergerak() !== null ? intdiv((int) $h->tripPlan->hikingSession->detikBergerak(), 60) : null)
+                ?? $h->trail?->estimated_duration_minutes;
+            $mdpl = $h->recorded_highest_m;
 
             return [
                 'urut' => $tanggal->format('Y-m-d H:i:s').sprintf('%012d', $h->id),
@@ -197,13 +205,30 @@ final class HubProgres
                 'bulan' => $tanggal->translatedFormat('M'),
                 'bulanPanjang' => $tanggal->translatedFormat('F'),
                 'keadaan' => $keadaan,
+                'jenisTrip' => $h->trip_type?->value ?? TripType::TEKTOK->value,
                 'alasan' => $alasan,
                 'naik' => $naik,
                 'jarakM' => $jarakM,
+                'menitBergerak' => $menitBergerak,
+                'mdpl' => $mdpl,
                 'tampil' => [
                     'kunci' => 'r'.$h->id,
+                    'gunungId' => $h->trail?->mountain_id,
                     'nama' => $h->namaJalur(),
+                    'slug' => $h->trail?->slug ?? '',
+                    'foto' => MediaGunung::fotoUntuk(($h->trail?->slug ?? '').' '.($h->trail?->mountain?->slug ?? '')),
                     'tanggal' => $h->tripPlan !== null ? self::tanggalTrip($h->tripPlan) : $tanggal->translatedFormat('j M'),
+                    'tanggalLengkap' => $tanggal->translatedFormat('d M Y'),
+                    'jenisTrip' => $h->trip_type?->value ?? TripType::TEKTOK->value,
+                    'jenisLabel' => $h->trip_type?->labelPendek() ?? 'Pendakian',
+                    'mdpl' => $mdpl !== null ? number_format((int) $mdpl, 0, ',', '.').' mdpl' : null,
+                    'mdplAngka' => $mdpl !== null ? (int) $mdpl : null,
+                    'jarakTeks' => $jarakM !== null ? number_format($jarakM / 1000, 1, ',', '.').' km' : null,
+                    'naikTeks' => $naik !== null ? '↑'.number_format($naik, 0, ',', '.').' m' : null,
+                    'naikAngka' => $naik,
+                    'menitBergerak' => $menitBergerak,
+                    'durasiTeks' => $menitBergerak !== null ? Durasi::pendek((int) $menitBergerak) : null,
+                    'bulan' => $tanggal->translatedFormat('M'),
                     'baris' => self::barisAngka($naik, $jarakM, $h->trip_type, $keadaan),
                     'keadaan' => $keadaan,
                     'lencana' => self::lencana($keadaan, $alasan, berbalik: true),
@@ -229,7 +254,20 @@ final class HubProgres
                 'tampil' => [
                     'kunci' => 't'.$t->id,
                     'nama' => $t->trail?->name ?? $t->name,
+                    'slug' => $t->trail?->slug ?? '',
+                    'foto' => MediaGunung::fotoUntuk($t->trail?->slug ?? $t->name),
                     'tanggal' => self::tanggalTrip($t),
+                    'tanggalLengkap' => $t->planned_date->translatedFormat('d M Y'),
+                    'jenisTrip' => $t->trip_type?->value ?? TripType::TEKTOK->value,
+                    'jenisLabel' => $t->trip_type?->labelPendek() ?? 'Pendakian',
+                    'mdpl' => null,
+                    'mdplAngka' => null,
+                    'jarakTeks' => null,
+                    'naikTeks' => null,
+                    'naikAngka' => null,
+                    'menitBergerak' => null,
+                    'durasiTeks' => null,
+                    'bulan' => $t->planned_date->translatedFormat('M'),
                     'baris' => 'batal sebelum pendakian dimulai',
                     'keadaan' => 'batal',
                     'lencana' => self::lencana('batal', $t->cancellation_reason, berbalik: false),

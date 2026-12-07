@@ -34,7 +34,7 @@ class RepoHygieneTest extends TestCase
         'CONTRIBUTING.md', 'DESIGN.md', 'Dockerfile', 'HANDOVER.md', 'PRODUCT.md', 'README.md',
         'SECURITY.md',
         'app', 'artisan', 'boost.json', 'bootstrap', 'composer.json', 'composer.lock',
-        'config', 'database', 'docker', 'docker-compose.yml', 'docs', 'lang', 'package-lock.json', 'package.json',
+        'config', 'database', 'docker', 'docker-compose.yml', 'docs', 'lang', 'mobile', 'package-lock.json', 'package.json',
         'phpunit.xml', 'public', 'resources', 'routes',
         'skills-lock.json', 'storage', 'tests', 'tsconfig.json',
         'vercel.json', 'vite.config.js',

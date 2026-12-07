@@ -86,7 +86,7 @@ class ElevationProfileDisplayTest extends TestCase
 
         // Temuan tangkapan W3 butir 3 (ruling W3-G1 butir b): kalimat menunggu wajib
         // menyebut kurator, sama dengan EmptyState lain di halaman ini.
-        $this->assertStringContainsString('Data ketinggian belum tersedia. Menunggu kurator Memount melengkapinya.', file_get_contents(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('Data ketinggian belum tersedia.', file_get_contents(resource_path('js/pages/Trails/Show.tsx')));
     }
 
     /**

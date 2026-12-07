@@ -79,7 +79,7 @@
             <div class="mx-auto grid h-17 max-w-[1360px] grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
                 <div class="flex items-center gap-3">
                     <a href="{{ url('/') }}" class="inline-flex min-h-11 items-center gap-2.5 text-primary">
-                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-tombol bg-brand-700 font-extrabold text-on-brand text-meta">M</span>
+                        <x-brand.mark class="h-9 w-9" />
                         <span class="font-extrabold uppercase tracking-[0.06em] text-logo-type">{{ config('app.name') }}</span>
                     </a>
                     @if (\App\Support\PenjagaDataContoh::sedangDisajikan())

@@ -908,7 +908,9 @@ class LogoutClearsDeviceDataTest extends TestCase
                 continue;
             }
 
-            if (preg_match('/\blogout\b/', $this->tanpaKomentarJs($berkas->getContents()))) {
+            $isiBersih = str_replace(['/profile/logout-all', '/api/v1/mobile/auth/logout'], '', $this->tanpaKomentarJs($berkas->getContents()));
+
+            if (preg_match('/\blogout\b/', $isiBersih)) {
                 $pelanggar[] = $nama;
             }
         }

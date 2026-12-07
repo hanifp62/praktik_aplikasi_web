@@ -21,9 +21,7 @@ export function GuestLayout({ children }: { children: ReactNode }) {
             <main id="konten" tabIndex={-1} className="flex-1 focus:outline-hidden">
                 <div className="mx-auto grid min-h-[calc(100dvh-4.25rem)] max-w-[1360px] items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
                 <div className="mx-auto w-full max-w-sm lg:col-span-5">
-                    <span className="inline-flex size-10 items-center justify-center rounded-control bg-brand-700 text-on-brand">
-                        <Mark className="size-6" />
-                    </span>
+                    <Mark lencana className="size-10" />
 
                     <div className="mt-5">{children}</div>
 

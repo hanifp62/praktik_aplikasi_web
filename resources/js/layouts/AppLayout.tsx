@@ -58,7 +58,7 @@ interface AppLayoutProps {
 export function AppLayout({ bilahTab = true, children }: AppLayoutProps) {
     const { url, props } = usePage<PropsBersama>();
     const jalur = url.split('?')[0] ?? '';
-    const tab = itemTab(jalur);
+    const tab = itemTab(jalur, props.jumlahSimpanan);
     const { toast, tutup, tampilkanMilik, tutupMilik } = useToastUrungkan();
     const [pengingatTerbuka, setPengingatTerbuka] = useState(false);
     const pemicuPengingat = useRef<HTMLElement | null>(null);

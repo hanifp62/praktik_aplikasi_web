@@ -9,6 +9,7 @@ use App\Models\TrailConditionReport;
 use App\Models\User;
 use App\Services\PermitService;
 use App\Services\TrailFitService;
+use App\Support\MediaGunung;
 use Illuminate\Support\Collection;
 
 /**
@@ -50,13 +51,20 @@ class RouteComparisonTable
         $garis = SkalaProfil::naikBersama($trails->mapWithKeys(fn (Trail $t) => [$t->id => $t->elevation_profile])->all())['garis'];
         $tanjakanTerbesar = max(1, (int) $trails->max('elevation_gain_m'));
 
+        $trails->loadCount('checkpoints');
+
         $jalur = $trails->values()->map(function (Trail $t) use ($ringkasanFit, $status, $izin, $laporan, $garis, $tanjakanTerbesar) {
             $fit = $ringkasanFit[$t->id] ?? null;
 
             return [
                 'id' => $t->id,
+                'slug' => $t->slug,
                 'name' => $t->name,
                 'mountain' => $t->mountain?->name,
+                'province' => $t->mountain?->province,
+                'jumlahPos' => ($t->checkpoints_count ?? 0).' pos',
+                'gaya' => $t->camping_available ? 'Camping' : 'Tektok',
+                'foto' => MediaGunung::fotoUntuk($t->slug.' '.($t->mountain?->slug ?? '')),
                 'url' => route('trails.show', $t),
                 'fit' => $fit === null ? null : [
                     'label' => $fit->label?->value,

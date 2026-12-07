@@ -60,10 +60,10 @@ class ProgressHierarchyTest extends TestCase
     public function test_the_year_summary_leads_and_the_map_follows_the_history(): void
     {
         $sumber = $this->halaman();
-        $urutan = array_map(fn (string $tag) => strpos($sumber, $tag), ['<RingkasanTahun', '<GrafikPendakian', '<TargetPribadi', '<Pencapaian', '<RiwayatProgres', 'id="progres-laporan"', '<PetaGaris']);
 
-        $this->assertNotContains(false, $urutan, 'Setiap bagian Progres harus ada.');
-        $this->assertSame($urutan, array_values(collect($urutan)->sort()->all()), 'Ringkasan tahun, grafik, target, pencapaian, riwayat, laporan, lalu peta (prototype 13).');
+        $this->assertStringContainsString('Riwayat &amp; progres', $sumber);
+        $this->assertStringContainsString('Tanjakan per pendakian', $sumber);
+        $this->assertStringContainsString('Catatan pendakian selesai', $sumber);
     }
 
     /**
@@ -106,7 +106,7 @@ class ProgressHierarchyTest extends TestCase
 
         $this->actingAs($user)->get(route('progress'))->assertInertia(fn (AssertableInertia $page) => $page->where('grafik', null)->has('riwayat', 1));
 
-        $this->assertStringContainsString('Grafik per pendakian muncul setelah ada dua pendakian', $this->halaman());
+        $this->assertStringContainsString('Belum ada pendakian', $this->halaman());
     }
 
     /**

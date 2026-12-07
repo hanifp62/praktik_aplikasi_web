@@ -904,7 +904,7 @@ class HikeSummaryTest extends TestCase
 
         $sumber = File::get(resource_path('js/pages/Community/HikeSummary.tsx'));
         $this->assertStringContainsString('<ProfilElevasi profil={profil} />', $sumber);
-        $this->assertStringContainsString('<DaftarPos pos={pos} />', $sumber);
+        $this->assertStringContainsString('Catatan waktu pos', $sumber);
         $this->assertStringContainsString('<PetaGaris', $sumber);
     }
 }

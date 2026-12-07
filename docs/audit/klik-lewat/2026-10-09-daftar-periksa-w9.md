@@ -79,6 +79,7 @@ Rendering DevTools. Hentikan server `php -S` sesudah selesai.
 | `Trips/Print` | `cetak` | pendaki | terang, gelap | Ringkasan cetak rencana, pos, dan kontak darurat; tombol cetak |
 | `Trips/Hike` | `mode-lapangan`, `kartu-darurat` | pendaki | lapangan terang, lapangan gelap | Tombol pos tercapai, selisih jarak dan elevasi ke pos berikutnya, jeda/lanjut, lembar kartu darurat, akhiri atau batalkan pendakian |
 | `Track/Index` | `mendaki`, `mendaki-paket` | pendaki | terang, gelap, lapangan | Pilihan mulai dari trip, unduh/perbarui/hapus paket lapangan bila sakelar nyala |
+| `Mobile/App` | `mobile-app` | pendaki, tamu | terang, gelap AAA | Cangkang Mobile PWA terpisah (`/mobile/*`): 5 tab bawah, checklist kritis, paket luring, peta/BMKG, rekam GPS, darurat 112/115, sinkron langsung ke Web Desktop |
 | `Community/HikeSummary` | `ringkasan`, `ringkasan-batal` | pendaki | terang, gelap | Angka pendakian selesai atau dibatalkan tanpa nada gagal, ajakan kirim laporan kondisi |
 | `Community/HikerProgress` | `progres`, `progres-kosong` | pendaki | terang, gelap | Grafik per pendakian dengan rangkuman teks, target bulanan, tambah catatan manual, peta gunung |
 | `Community/HikingHistory` | `riwayat` | pendaki | terang, gelap | Daftar riwayat pendakian dari trip dan catatan manual, tautan ringkasan dan laporan |

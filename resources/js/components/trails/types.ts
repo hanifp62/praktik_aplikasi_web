@@ -67,6 +67,7 @@ export interface FitKartu extends FitRingkas {
 export interface KartuJalur extends Omit<BarisJalur, 'fit'> {
     fit: FitKartu | null;
     gunungUrl: string | null;
+    mdpl?: string | null;
     status: StatusRingkas;
     /** Titik 0..1 pada skala naik yang sama dengan kartu lain di halaman ini; null bila tanpa profil. */
     garis: Array<[number, number]> | null;

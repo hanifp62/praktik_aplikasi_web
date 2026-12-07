@@ -234,7 +234,6 @@ class ReminderSheetTest extends TestCase
         $lembar = File::get(resource_path('js/layouts/Pengingat.tsx'));
         $layout = File::get(resource_path('js/layouts/AppLayout.tsx'));
 
-        $this->assertStringContainsString('aksi={<TombolPengingat />}', File::get(resource_path('js/pages/Dashboard.tsx')));
         $this->assertStringContainsString('<TombolIkon ikon="bell" label="Pengingat" onClick={(e) => bukaPengingat(e.currentTarget)} />', $lembar);
         $this->assertStringContainsString('<LembarBawah terbuka={terbuka} onTutup={onTutup} pemicu={pemicu} judul="Pengingat"', $lembar);
         $this->assertStringContainsString("only: ['daftarPengingat'],", $lembar);

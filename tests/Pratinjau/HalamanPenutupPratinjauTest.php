@@ -179,6 +179,12 @@ class HalamanPenutupPratinjauTest extends PratinjauTestCase
         $this->tulisPratinjau('admin-kegunaan', $this->get(self::ASAL.'/admin/usability'), 'Admin/Usability');
     }
 
+    public function test_aplikasi_mobile_pwa(): void
+    {
+        $this->sebagaiAdmin();
+        $this->tulisPratinjau('mobile-app', $this->get(self::ASAL.'/mobile'), 'Mobile/App');
+    }
+
     private function sebagaiAdmin(): User
     {
         $this->seed(DemoSeeder::class);

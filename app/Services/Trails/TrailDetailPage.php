@@ -31,6 +31,8 @@ use App\Services\RouteFit\RouteFitResult;
 use App\Services\RouteFitService;
 use App\Services\TrailFitService;
 use App\Services\TrailNewsService;
+use App\Services\WeatherService;
+use App\Support\KatalogGeometriJalur;
 use App\Support\Timezone;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
@@ -61,6 +63,7 @@ class TrailDetailPage
         private readonly PosSepanjangJalur $posKm,
         private readonly DataFreshnessService $kesegaran,
         private readonly StatusGunungApi $gunungApi,
+        private readonly WeatherService $weather,
     ) {}
 
     /**
@@ -103,6 +106,7 @@ class TrailDetailPage
         $izin = $this->permits->requirementFor($trail);
         $fit = $profilLengkap ? $this->routeFit->evaluate($user, $trip?->tujuanPenilaian(), $trail, permit: $izin) : null;
 
+        $this->weather->pastikanSegar($trail);
         $kondisi = $this->conditions->forTrail($trail);
         $laporan = $kondisi['community_context']['reports'] ?? [];
         $tersimpan = $this->consideration->simpanan($user);
@@ -126,7 +130,7 @@ class TrailDetailPage
             'profilElevasi' => ProfilElevasiJalur::untuk($trail->elevation_profile, $trail->checkpoints, $posKm),
             // Bukan 'peta': nama itu milik props bersama (konfigurasi basemap).
             'petaJalur' => [
-                'geometry' => $trail->readGeoJson('geometry'),
+                'geometry' => $trail->readGeoJson('geometry') ?? KatalogGeometriJalur::geoJsonUntukSlug($trail->slug),
                 'penanda' => $this->penandaPos($trail),
             ],
             'pos' => CheckpointJourney::daftar($trail->checkpoints, $paces, $posKm),
@@ -460,16 +464,32 @@ class TrailDetailPage
     {
         $pos = $trail->checkpoints->sortBy('sequence')->values();
         $terakhir = $pos->last();
+        $total = $pos->count();
 
         return $pos
-            ->filter(fn ($p) => $p->latitude !== null && $p->longitude !== null)
-            ->map(fn ($p) => [
-                'lng' => (float) $p->longitude,
-                'lat' => (float) $p->latitude,
-                'label' => $p->sequence.'. '.$p->name,
-                'urutan' => $p->sequence,
-                'aksen' => CheckpointJourney::aksen($p, $terakhir),
-            ])
+            ->map(function ($p, int $indeks) use ($trail, $terakhir, $total): ?array {
+                $lng = $p->longitude !== null ? (float) $p->longitude : null;
+                $lat = $p->latitude !== null ? (float) $p->latitude : null;
+
+                if ($lng === null || $lat === null) {
+                    $katalog = KatalogGeometriJalur::koordinatPos($trail->slug, $indeks, $total);
+
+                    if ($katalog === null) {
+                        return null;
+                    }
+
+                    [$lng, $lat] = $katalog;
+                }
+
+                return [
+                    'lng' => $lng,
+                    'lat' => $lat,
+                    'label' => $p->sequence.'. '.$p->name,
+                    'urutan' => $p->sequence,
+                    'aksen' => CheckpointJourney::aksen($p, $terakhir),
+                ];
+            })
+            ->filter()
             ->values()
             ->all();
     }
