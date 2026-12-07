@@ -27,6 +27,7 @@ class WriteRouteGuardTest extends TestCase
         'password.store' => 'mengatur ulang sandi dengan token',
         'tema.simpan' => 'cookie tema, bukan data akun',
         'tampilan.simpan' => 'cookie tampilan, bukan data akun',
+        'preview.demo-login' => 'masuk akun contoh khusus pratinjau SQLite di luar produksi (404 di produksi)',
     ];
 
     /**

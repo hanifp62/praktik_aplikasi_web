@@ -10,9 +10,9 @@ import { simpan as simpanTema } from '@/routes/tema';
 import type { PropsBersama } from '@/types';
 
 /**
- * Tampilan di Profil Figma v4 (W4-01 & spec v3 bagian 6.15): kartu pratinjau visual
- * Mode Terang vs Mode Gelap AAA plus ThemePicker lengkap (Ikuti sistem, Terang, Gelap),
- * pengurang efek transparan, dan pengurang gerak.
+ * Tema tampilan Web sesuai prototipe Figma (W4-01) dan spec v3 bagian 6.15:
+ * dua kartu pratinjau kontras berdampingan (Mode Terang di kiri vs Mode Gelap AAA
+ * bernuansa hutan gelap di kanan), ditambah ThemePicker lengkap dan sakelar aksesibilitas.
  */
 export function TampilanProfil() {
     const { tema, tampilan } = usePage<PropsBersama>().props;
@@ -31,25 +31,34 @@ export function TampilanProfil() {
     };
 
     return (
-        <Card title="Tema tampilan" subtitle="Berlaku di peramban ini dan langsung diterapkan ke seluruh layar.">
-            {/* Pratinjau visual Mode Terang vs Mode Gelap AAA (Figma W4-01) */}
-            <div className="mb-5 grid gap-3 sm:grid-cols-2" role="group" aria-label="Pilih cepat tema tampilan">
+        <Card title="Tema tampilan Web" subtitle="Berlaku di peramban ini dan langsung diterapkan ke seluruh layar.">
+            {/* Dua kartu pratinjau visual sesuai prototipe Figma W4-01 */}
+            <div className="mb-6 grid gap-4 sm:grid-cols-2" role="group" aria-label="Pilih cepat tema tampilan">
                 <button
                     type="button"
                     aria-pressed={tema === 'light'}
                     onClick={() => pilihTema('light')}
                     className={kelas(
-                        'rounded-kartu border p-4 text-left transition-colors',
-                        tema === 'light' ? 'border-brand-700 bg-brand-50' : 'border-control bg-surface hover:bg-surface-sunken',
+                        'flex min-h-11 flex-col justify-between rounded-utama border-2 p-5 text-left transition-colors',
+                        tema === 'light' ? 'border-brand-700 bg-surface' : 'border-subtle bg-surface hover:border-control',
                         fokusTerlihat,
                         umpanTekan,
                     )}
                 >
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-kecil font-bold text-primary">Mode Terang</span>
-                        {tema === 'light' ? <Icon name="check" size={16} className="text-brand-ink" /> : null}
+                    <div>
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-subjudul font-extrabold text-primary">
+                                Mode Terang{tema === 'light' ? ' · Aktif' : ''}
+                            </span>
+                            {tema === 'light' ? <Icon name="check" size={16} className="text-brand-ink" /> : null}
+                        </div>
+                        <p className="mt-1.5 text-meta text-secondary">
+                            Latar bersih kontras tinggi untuk tinjauan di dalam ruangan.
+                        </p>
                     </div>
-                    <p className="mt-1 text-meta text-secondary">Kanvas bersih #F8F9F7 dengan tinta gelap kontras tinggi untuk membaca siang hari.</p>
+                    <span className="mt-4 inline-flex min-h-9 w-fit items-center rounded-full bg-surface-sunken px-3.5 text-label font-bold text-primary">
+                        {tema === 'light' ? 'Sedang aktif' : 'Gunakan Mode Terang'}
+                    </span>
                 </button>
 
                 <button
@@ -57,17 +66,26 @@ export function TampilanProfil() {
                     aria-pressed={tema === 'dark'}
                     onClick={() => pilihTema('dark')}
                     className={kelas(
-                        'rounded-kartu border p-4 text-left transition-colors',
-                        tema === 'dark' ? 'border-brand-700 bg-brand-50' : 'border-control bg-surface hover:bg-surface-sunken',
+                        'flex min-h-11 flex-col justify-between rounded-utama border-2 bg-surface-forest p-5 text-left text-forest transition-colors',
+                        tema === 'dark' ? 'border-brand-500' : 'border-surface-forest hover:border-brand-300',
                         fokusTerlihat,
                         umpanTekan,
                     )}
                 >
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-kecil font-bold text-primary">Mode Gelap AAA</span>
-                        {tema === 'dark' ? <Icon name="check" size={16} className="text-brand-ink" /> : null}
+                    <div>
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-subjudul font-extrabold text-forest">
+                                Mode Gelap AAA{tema === 'dark' ? ' · Aktif' : ''}
+                            </span>
+                            {tema === 'dark' ? <Icon name="check" size={16} className="text-forest" /> : null}
+                        </div>
+                        <p className="mt-1.5 text-meta text-forest-muted">
+                            Kontras tinggi hemat mata, selaras dengan Mode Lapangan.
+                        </p>
                     </div>
-                    <p className="mt-1 text-meta text-secondary">Kanvas gelap #0F1311 nyaman untuk mata malam dengan aksen hijau muda kontras tinggi.</p>
+                    <span className="mt-4 inline-flex min-h-9 w-fit items-center rounded-full bg-brand-100 px-3.5 text-label font-extrabold text-brand-900">
+                        {tema === 'dark' ? 'Sedang aktif' : 'Gunakan Mode Gelap'}
+                    </span>
                 </button>
             </div>
 

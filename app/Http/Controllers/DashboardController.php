@@ -69,6 +69,7 @@ class DashboardController extends Controller
 
                 return [
                     'level' => $user->profile?->experience_level?->label(),
+                    'provinsi' => $user->profile?->region_preference,
                     'totalPendakian' => $riwayatSelesai->count(),
                     'totalTanjakanM' => $totalTanjakan,
                     'tertinggiM' => $tertinggi,
@@ -79,7 +80,7 @@ class DashboardController extends Controller
                 return HikingHistory::query()
                     ->where('user_id', $user->id)
                     ->where('completion_state', CompletionState::COMPLETED->value)
-                    ->with(['trail' => fn ($q) => $q->tanpaGeometri()->with('mountain:id,name,province')])
+                    ->with(['trail' => fn ($q) => $q->tanpaGeometri()->with('mountain:id,name,slug,province,elevation_mdpl')])
                     ->latest('completed_at')
                     ->limit(2)
                     ->get()
@@ -96,9 +97,13 @@ class DashboardController extends Controller
 
                         return [
                             'id' => $item->id,
+                            'slug' => $item->trail?->slug ?? '',
                             'namaJalur' => $item->namaJalur(),
                             'gunung' => $item->trail?->mountain?->name ?? 'Catatan pribadi',
                             'provinsi' => $item->trail?->mountain?->province ?? '',
+                            'mdpl' => ($item->trail?->mountain?->elevation_mdpl ?? 0) > 0
+                                ? number_format((int) $item->trail->mountain->elevation_mdpl, 0, ',', '.')."\u{00A0}mdpl"
+                                : null,
                             'tanggal' => $item->completed_at ? $item->completed_at->copy()->timezone('Asia/Jakarta')->locale('id')->translatedFormat('j M Y') : 'Tanggal belum dicatat',
                             'jenisTrip' => $item->trip_type?->label() ?? 'Pendakian',
                             'jarakKm' => $jarakKm,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Logout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\PenyiapPratinjauDemo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +19,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'title' => 'Masuk',
             'status' => $request->session()->get('status'),
+            'bolehMasukContoh' => PenyiapPratinjauDemo::bolehMasukContoh(),
         ]);
     }
 

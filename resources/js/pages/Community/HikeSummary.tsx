@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { useFokusSesudahRender } from '@/components/ui/ToastUrungkan';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
+import { fotoGunung, MEDIA_STATIS } from '@/lib/mediaGunung';
 import { hapusJejakPerangkat, hitungJejakPerangkat, PERISTIWA_JEJAK, tandaiJejakDihapus, tungguPengirim, type KabarJejak } from '@/luring/kirimJejak';
 import { hasilHapusJejak, kalimatJejakPerangkat, type HasilHapusJejak } from '@/luring/kirimJejakMurni';
 import { progress } from '@/routes';
@@ -277,6 +278,25 @@ export default function HikeSummary() {
                             ? 'Pendakian ini dihentikan sesudah dimulai lalu dibatalkan, jadi jarak, waktu, dan pos yang dicapai tidak dihitung.'
                             : 'Trip ini dibatalkan sebelum pendakian dimulai.'}
                     </p>
+                ) : null}
+
+                {varian === 'selesai' ? (
+                    <section aria-label="Visual pendakian" className="grid gap-4 sm:grid-cols-12">
+                        <div className="overflow-hidden rounded-utama border border-subtle bg-surface-sunken sm:col-span-7">
+                            <img
+                                src={fotoGunung(`${jalur.slug} ${jalur.nama}`)}
+                                alt={`${jalur.nama}${jalur.wilayah ? `, ${jalur.wilayah}` : ''}`}
+                                className="h-56 w-full object-cover sm:h-68"
+                            />
+                        </div>
+                        <div className="overflow-hidden rounded-utama border border-subtle bg-surface-sunken sm:col-span-5">
+                            <img
+                                src={MEDIA_STATIS.kawahSatelit}
+                                alt={`Citra udara kawasan ${jalur.nama}`}
+                                className="h-56 w-full object-cover sm:h-68"
+                            />
+                        </div>
+                    </section>
                 ) : null}
 
                 {jejak ? (

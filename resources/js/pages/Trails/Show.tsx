@@ -6,6 +6,7 @@ import { ProfilElevasi } from '@/components/trails/ProfilElevasi';
 import { AngkaNaik } from '@/components/trails/rinci/AngkaNaik';
 import { CocokkahUntukSaya } from '@/components/trails/rinci/CocokkahUntukSaya';
 import { DaftarPos } from '@/components/trails/rinci/DaftarPos';
+import { GaleriJalur } from '@/components/trails/rinci/GaleriJalur';
 import { CuacaKartu, PerizinanKartu, StatusResmiKartu } from '@/components/trails/rinci/Kondisi';
 import { LaporanKomunitas } from '@/components/trails/rinci/LaporanKomunitas';
 import { Persiapan } from '@/components/trails/rinci/Persiapan';
@@ -155,35 +156,51 @@ export default function Show() {
                 </PageHeader>
 
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
-                    <div className="min-w-0 space-y-10">
-                        <section aria-labelledby="judul-peta" className="space-y-2">
+                    <div className="min-w-0 space-y-8">
+                        {/* Galeri bento 3 foto sesuai prototipe Figma (W2-03) */}
+                        <GaleriJalur nama={trail.name} gunung={trail.mountain} />
+
+                        <AngkaNaik angka={angkaNaik} ujung={ujung} />
+
+                        {/* Profil elevasi berdampingan dengan Laporan komunitas (Figma W2-03) */}
+                        <div className="grid gap-5 xl:grid-cols-12 xl:items-start">
+                            <section aria-labelledby="judul-profil" className="space-y-3 rounded-utama border border-subtle bg-surface p-5 xl:col-span-7">
+                                <h2 id="judul-profil" className="text-bagian font-extrabold text-primary">
+                                    Profil elevasi
+                                </h2>
+                                {profilElevasi ? <ProfilElevasi profil={profilElevasi} /> : <p className="text-kecil text-secondary">Data ketinggian belum tersedia. Menunggu kurator Memount melengkapinya.</p>}
+                            </section>
+
+                            <section className="space-y-3 xl:col-span-5">
+                                <LaporanKomunitas komunitas={komunitas} />
+                                <Tautan
+                                    href={reportsCreate.url({ query: { trail: trail.id } })}
+                                    className="inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
+                                >
+                                    Laporkan kondisi setelah mendaki
+                                </Tautan>
+                            </section>
+                        </div>
+
+                        <div className="lg:hidden">
+                            <CocokkahUntukSaya kecocokan={kecocokan} idJudul="judul-cocok-ponsel" />
+                        </div>
+
+                        <section id="peta-jalur-bagian" aria-labelledby="judul-peta" className="space-y-2">
                             <h2 id="judul-peta" className="sr-only">
                                 Peta jalur
                             </h2>
                             {adaPeta ? (
                                 <PetaJalur id="peta-jalur" data={petaJalur} label={`Peta jalur ${trail.name} di ${trail.mountain}`} />
                             ) : (
-                                <p data-kosong="menunggu" className="rounded-lg border-2 border-dashed border-control bg-surface px-4 py-3 text-kecil text-secondary">
+                                <p data-kosong="menunggu" className="rounded-utama border-2 border-dashed border-control bg-surface px-4 py-3 text-kecil text-secondary">
                                     <span className="font-bold text-primary">Garis rute belum dimasukkan.</span> Menunggu kurator Memount memasukkannya dari rekaman di jalurnya sendiri;
                                     angka, pos, dan kondisi di bawah tetap dapat dipakai.
                                 </p>
                             )}
                         </section>
 
-                        <AngkaNaik angka={angkaNaik} ujung={ujung} />
-
                         <Tantangan baris={tantangan} segmen={segmen} />
-
-                        <div className="lg:hidden">
-                            <CocokkahUntukSaya kecocokan={kecocokan} idJudul="judul-cocok-ponsel" />
-                        </div>
-
-                        <section aria-labelledby="judul-profil" className="space-y-3">
-                            <h2 id="judul-profil" className="text-bagian text-primary">
-                                Profil elevasi
-                            </h2>
-                            {profilElevasi ? <ProfilElevasi profil={profilElevasi} /> : <p className="text-kecil text-secondary">Data ketinggian belum tersedia. Menunggu kurator Memount melengkapinya.</p>}
-                        </section>
 
                         <section aria-labelledby="judul-pos" className="space-y-3">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -205,16 +222,6 @@ export default function Show() {
                             <CuacaKartu cuaca={cuaca} />
                         </section>
 
-                        <section className="space-y-3">
-                            <LaporanKomunitas komunitas={komunitas} />
-                            <Tautan
-                                href={reportsCreate.url({ query: { trail: trail.id } })}
-                                className="inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
-                            >
-                                Laporkan kondisi setelah mendaki
-                            </Tautan>
-                        </section>
-
                         <Persiapan butir={persiapan} />
 
                         <SumberHalaman sumber={sumber} />
@@ -226,17 +233,17 @@ export default function Show() {
                         <div className="sticky top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] max-h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-3rem)] space-y-4 overflow-y-auto p-1">
                             <div className="grid grid-cols-2 gap-2">{aksiLebar}</div>
                             <CocokkahUntukSaya kecocokan={kecocokan} idJudul="judul-cocok-lebar" />
-                            <section className="rounded-utama border border-subtle bg-surface-inverse p-5 text-inverse">
-                                <p className="inline-flex items-center gap-1.5 text-label font-bold text-brand-300">
-                                    <Icon name="pos" size={16} />
-                                    Pendamping lapangan
+                            <section className="rounded-utama bg-surface-forest p-5 text-forest">
+                                <p className="inline-flex items-center gap-1.5 text-label font-bold text-forest-muted">
+                                    <Icon name="device-mobile" size={16} />
+                                    <span>Pendamping lapangan</span>
                                 </p>
-                                <p className="mt-1.5 text-kecil font-bold text-inverse">Pasang &amp; lacak GPS di ponsel</p>
-                                <p className="mt-1 text-meta text-inverse/85">
+                                <p className="mt-1.5 text-kecil font-bold text-forest">Pasang &amp; lacak GPS di ponsel</p>
+                                <p className="mt-1 text-meta text-forest-muted">
                                     Bawa garis jalur dan daftar pos {trail.name} ke ponsel Anda untuk pemantauan luring.
                                 </p>
                                 <div className="mt-3">
-                                    <Button size="sm" onClick={() => setModalPasang(true)} className="w-full">
+                                    <Button size="sm" onClick={() => setModalPasang(true)} className="w-full rounded-full!">
                                         Pasang Memount Mobile
                                     </Button>
                                 </div>

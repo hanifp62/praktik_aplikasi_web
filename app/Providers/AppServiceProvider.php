@@ -32,6 +32,7 @@ use App\Policies\TripPlanPolicy;
 use App\Policies\UsabilitySessionPolicy;
 use App\Policies\VolcanoStatusPolicy;
 use App\Support\PenjagaDataContoh;
+use App\Support\PenyiapPratinjauDemo;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +55,10 @@ class AppServiceProvider extends ServiceProvider
         // menyajikan data contoh (DB_CONNECTION=demo) memutus saluran itu dari .env sendiri,
         // tanpa bergantung pada baris penyaji yang disalin operator (tinjauan akhir W1, I-3).
         $this->app->make(PenjagaDataContoh::class)->isolasiBilaMenyajikanDemo();
+
+        // Pada deployment pratinjau (Vercel Preview) berbasis SQLite efemeral di /tmp/,
+        // siapkan migrasi dan data contoh satu kali saat wadah dingin (6 lapis pagar).
+        $this->app->make(PenyiapPratinjauDemo::class)->siapkanBilaPerlu();
 
         Model::preventLazyLoading(! $this->app->isProduction());
 
@@ -87,6 +92,6 @@ class AppServiceProvider extends ServiceProvider
 
         // Produksi selalu dilayani lewat https. Skema URL dipaksa supaya aset tidak pernah termuat lewat http,
         // yang diblokir peramban dan membuat halaman kosong, walau proxy platform tidak meneruskan protokolnya.
-        URL::forceHttps($this->app->isProduction());
+        URL::forceHttps($this->app->isProduction() || str_starts_with((string) config('app.url'), 'https://'));
     }
 }

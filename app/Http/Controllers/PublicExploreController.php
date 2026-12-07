@@ -6,6 +6,7 @@ use App\Enums\RouteFitLabel;
 use App\Models\Trail;
 use App\Services\Trails\PetaSebaranJalur;
 use App\Support\Durasi;
+use App\Support\MediaGunung;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -29,9 +30,9 @@ class PublicExploreController extends Controller
             $gaya = '';
         }
 
-        $lapisan = strtolower(trim((string) $request->query('lapisan', 'topografi')));
+        $lapisan = strtolower(trim((string) $request->query('lapisan', 'satelit')));
         if (! in_array($lapisan, ['topografi', 'satelit'], true)) {
-            $lapisan = 'topografi';
+            $lapisan = 'satelit';
         }
 
         $kecocokanMentah = strtoupper(trim((string) $request->query('kecocokan', '')));
@@ -45,7 +46,7 @@ class PublicExploreController extends Controller
                 $kueri = Trail::query()
                     ->published()
                     ->tanpaGeometri()
-                    ->with('mountain:id,name,province,elevation_mdpl')
+                    ->with('mountain:id,name,slug,province,elevation_mdpl')
                     ->withCount('checkpoints')
                     ->orderBy('name');
 
@@ -93,6 +94,7 @@ class PublicExploreController extends Controller
                     'gaya' => $jalur->camping_available ? 'Camping' : 'Tektok',
                     'teknis' => $jalur->technical_demand?->label(),
                     'jumlahPos' => (int) ($jalur->checkpoints_count ?? 0),
+                    'foto' => MediaGunung::fotoUntuk($jalur->slug.' '.($jalur->mountain?->slug ?? '')),
                     'profilElevasi' => is_array($jalur->elevation_profile) ? array_slice($jalur->elevation_profile, 0, 24) : null,
                     'url' => route('public.trail', $jalur, false),
                     'urlMasukDetail' => route('trails.show', $jalur, false),

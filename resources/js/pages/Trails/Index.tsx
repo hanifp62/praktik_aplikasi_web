@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import type { LapisanPeta } from '@/components/peta/usePetaDasar';
 import { KartuBelumDinilai } from '@/components/trails/jelajah/KartuBelumDinilai';
 import { KartuJalur } from '@/components/trails/jelajah/KartuJalur';
 import { KotakCari } from '@/components/trails/jelajah/KotakCari';
@@ -41,7 +42,6 @@ interface Props extends PropsBersama {
     saringan: OpsiSaringan;
     atribut: AtributJalur[];
     dinilai: boolean;
-    /** Ringkasan profil yang menjadi dasar label, misalnya "Pemula, tanjakan tertinggi 700 m". */
     dasarPenilaian: string | null;
     jumlahTerbit: number;
     menunggu: JalurMenunggu[];
@@ -55,13 +55,8 @@ const pilihanTampilan = [
     { nilai: 'peta' as const, label: 'Peta', ikon: 'map-trifold' as const },
 ];
 
-/** Kalimat ringkasan di atas daftar, tujuan fokus sesudah keadaan kosong lepas (sapuan EF-6). */
 const ID_RINGKASAN = 'ringkasan-jelajah';
 
-/**
- * Apakah kueri media cocok, mengikuti perubahan ukuran layar. Dipakai supaya peta Jelajah
- * hanya dipasang saat terlihat (I4 tinjauan akhir W3).
- */
 function useCocokMedia(kueri: string): boolean {
     const [cocok, setCocok] = useState(() => typeof window !== 'undefined' && window.matchMedia(kueri).matches);
 
@@ -77,7 +72,6 @@ function useCocokMedia(kueri: string): boolean {
     return cocok;
 }
 
-/** Jumlah kelompok saringan yang sedang menyempitkan hasil, untuk tombol Saring. */
 function jumlahSaringan(filter: FilterJelajah, teknisAktif: boolean): number {
     return [
         filter.kecocokan !== null,
@@ -89,27 +83,23 @@ function jumlahSaringan(filter: FilterJelajah, teknisAktif: boolean): number {
 }
 
 /**
- * Jelajah (spec v3 bagian 6.2, prototype 02 dan 15). Ponsel: pencarian kalimat dengan
- * tafsirannya, tombol Saring yang membuka lembar bawah berhitungan langsung, lalu daftar atau
- * peta. Layar lebar: saringan di panel kiri, daftar di tengah, dan mulai 1280 px peta di
- * kanan. Saringan hidup di URL (dapat dibagikan, tombol kembali bekerja) dan setiap perubahan
- * memuat ulang data lewat Inertia tanpa memuat ulang halaman.
- *
- * Keadaan kosong diperiksa berurutan (W1-F1): belum ada jalur terbit sama sekali menyebut
- * siapa yang ditunggu apa pun saringannya; baru sesudah itu hasil kosong disebut akibat
- * saringan, beserta yang disembunyikannya dan cara melepasnya.
+ * Jelajah terautentikasi sesuai prototipe Figma (W2-02, W3-02, W5-05..06):
+ * tata letak split 2 kolom lapang (kolom daftar + filter cepat + saringan lanjutan
+ * yang dapat dibuka di kiri, peta Satelit/Topografi penuh lengket di kanan).
+ * Mengikuti R-007 dan keputusan F2: hanya jalur bergeometri yang digambar di PetaJelajah;
+ * bila hasil tidak memiliki garis rute, kolom peta menampilkan status menunggu kurator.
  */
 export default function Index() {
     const { url, props } = usePage<Props>();
     const { filter, tafsiran, trails, ringkasan, saringan, atribut, dinilai, dasarPenilaian, jumlahTerbit, menunggu, petaSebaran, kataBelumDinilai, pengumuman } = props;
-    const lapisanAwal = new URLSearchParams(url.split('?')[1] ?? '').get('lapisan') === 'satelit' ? 'satelit' : 'topografi';
-    // Pemilik toast Urungkan adalah halaman ini, yang bertahan selama saringan dan simpan
-    // berjalan dengan preserveState (ruling W2-5i); kartu dan chip hanya meneruskannya.
+    const lapisanQuery = new URLSearchParams(url.split('?')[1] ?? '').get('lapisan');
+    const lapisanAwal: LapisanPeta = lapisanQuery === 'topografi' ? 'topografi' : 'satelit';
     const { tampilkanToast } = useKerangka();
     const tafsiranTeknis = tafsiran.chip.some((c) => c.kunci === 'teknis');
     const [cari, setCari] = useState(filter.search);
     const [tampilan, setTampilan] = useState<'daftar' | 'peta'>('daftar');
-    const [sorot, setSorot] = useState<number | null>(null);
+    const [sorot, setSorot] = useState<number | null>(trails.data[0]?.id ?? null);
+    const [filterLanjutanTerbuka, setFilterLanjutanTerbuka] = useState(false);
     const [lembarTerbuka, setLembarTerbuka] = useState(false);
     const [draf, setDraf] = useState<DrafSaringan>(() => drafDari(filter, saringan.teknisRendah.aktif));
     const [memuat, setMemuat] = useState(false);
@@ -117,13 +107,8 @@ export default function Index() {
     const pertama = useRef(true);
     const tundaNaik = useRef<ReturnType<typeof setTimeout> | null>(null);
     const adaPeta = petaSebaran.length > 0;
-    // Peta dipasang hanya saat terlihat: tampilan Peta dipilih, atau mulai 1280 px tempat kolom
-    // peta selalu tampil. Di section yang tersembunyi MapLibre dibingkai pada kanvas 0x0 dan
-    // dimuat walau Peta tidak pernah dibuka (I4 tinjauan akhir W3, spec v3 bagian 9.4).
     const layarLebar = useCocokMedia(MULAI_XL);
     const pasangPeta = tampilan === 'peta' || layarLebar;
-    // Kolom ketiga di layar lebar ada selama ada hasil: peta, atau kalimat menunggu bila belum
-    // satu pun jalur di hasil ini bergaris rute (data pemilik hari ini).
     const kolomPeta = trails.data.length > 0;
     const nSaringan = jumlahSaringan(filter, saringan.teknisRendah.aktif);
     const pratinjau = hitungLolos(atribut, draf, dinilai);
@@ -133,8 +118,6 @@ export default function Index() {
 
     const terapkan = (d: DrafSaringan, semua = filter.tampilkanSemua, onSuccess?: () => void) => kunjungi(kueriDari(filter, d, tafsiranTeknis, semua), onSuccess);
 
-    // Tombol di keadaan kosong lepas bersama keadaan kosongnya begitu saringan berubah, jadi fokus
-    // pindah ke kalimat ringkasan yang baru, hanya bila fokus jatuh ke body atau #konten (sapuan EF-6).
     const fokusRingkasan = () => {
         const aktif = document.activeElement;
 
@@ -143,9 +126,6 @@ export default function Index() {
         }
     };
 
-    // Panel layar lebar menerapkan saringan langsung. Isian tanjakan berubah setiap ketukan dan
-    // setiap kunjungan menilai ulang sampai 500 kandidat, jadi perubahan tanjakan ditunda 400 ms
-    // seperti kotak cari; saringan lain berlaku seketika dan membatalkan tundaan (T4-M4).
     const ubahPanel = (d: DrafSaringan) => {
         const tanjakanBerubah = d.naikDari !== draf.naikDari || d.naikSampai !== draf.naikSampai;
         setDraf(d);
@@ -172,10 +152,10 @@ export default function Index() {
     useEffect(() => setDraf(drafDari(filter, saringan.teknisRendah.aktif)), [filter, saringan.teknisRendah.aktif]);
 
     useEffect(() => {
-        // Hanya kunjungan GET yang tidak async menyalakan skeleton: POST/DELETE dari
-        // TombolSimpan (simpan, hapus) memakai preserveState dan tidak boleh melepas
-        // kartu beserta dialog, fokus, dan panel Kenapa? di dalamnya (tinjauan Tugas 4
-        // temuan 1; ruling W3-4a, pola AppLayout.tsx).
+        setSorot((sekarang) => (trails.data.some((t) => t.id === sekarang) ? sekarang : (trails.data[0]?.id ?? null)));
+    }, [trails.data]);
+
+    useEffect(() => {
         const mulai = router.on('start', (event) => {
             if (event.detail.visit.method === 'get' && !event.detail.visit.async) {
                 setMemuat(true);
@@ -189,8 +169,6 @@ export default function Index() {
         };
     }, []);
 
-    // Kalimat baru membaca tafsirannya sendiri, jadi tafsiran yang dilepas dan tuntutan teknis
-    // dari kalimat lama tidak ikut; saringan lain tetap berlaku.
     useEffect(() => {
         if (pertama.current) {
             pertama.current = false;
@@ -218,44 +196,20 @@ export default function Index() {
 
     const olehSaringan = saringanPenyembunyi(ringkasan.tersembunyi);
     const jumlahTersembunyi = hitungTersembunyi(ringkasan.tersembunyi);
-    // Ruling CF-1: angka depan sama dengan jumlah kartu yang tampil (trails.total) di setiap keadaan.
     const kalimat = kalimatRingkasan(ringkasan, filter.tampilkanSemua);
 
     return (
-        <div className="py-6">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="py-5">
+            <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
                 <PageHeader akar title="Jelajah" aksi={<TautanSimpanan className="lg:hidden" />} />
 
-                <div
-                    className={kelas(
-                        'lg:grid lg:gap-8',
-                        adaPeta ? 'lg:grid-cols-[17rem_minmax(0,1fr)]' : 'lg:grid-cols-[17rem_minmax(0,40rem)]',
-                        kolomPeta && 'xl:grid-cols-[18.75rem_32.5rem_minmax(0,1fr)]',
-                    )}
-                >
-                    {/* Pada 1024-1279 px dengan Peta dipilih, grid di atas hanya dua kolom, jadi
-                        auto-placement CSS Grid menjatuhkan tiga anak (saringan, daftar, peta) ke
-                        (baris 1 kolom 1), (1, 2), (2, 1): peta jatuh selebar kolom saringan,
-                        di bawahnya, bukan di sampingnya. Saringan dibuat membentang dua baris
-                        supaya peta (lg:col-start-2 di bawah) duduk tepat di kolom kedua baris
-                        kedua, di samping saringan. Mulai 1280 px grid sudah tiga kolom dalam satu
-                        baris, jadi keduanya dikembalikan ke penempatan otomatis (tinjauan Tugas 5
-                        temuan 1, ruling W3-5b). */}
-                    {/* Panel lengket tidak lebih tinggi dari ruang di antara header dan lapisan bawah
-                        (strip pendakian juga tampil mulai 1024 px), jadi isinya bergulir sendiri. 6rem
-                        menyisakan juga kepala halaman di atas panel pada posisi gulir awal. */}
-                    <aside aria-label="Saringan jalur" className={kelas('hidden lg:block', adaPeta && tampilan === 'peta' && 'lg:row-span-2 xl:row-span-1')}>
-                        <div className="space-y-6 lg:sticky lg:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] lg:-m-1 lg:max-h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-6rem)] lg:overflow-y-auto lg:p-1">
-                            <TafsiranKalimat awalanId="panel" tafsiran={tafsiran} tampilkanToast={tampilkanToast} onAbaikan={(abaikan, onSuccess) => kunjungi(kueriDari({ ...filter, abaikan }, drafDari(filter, filter.teknisRendah), false), onSuccess)} />
-                            <SaringanJelajah opsi={saringan} draf={draf} onUbah={ubahPanel} />
-                        </div>
-                    </aside>
-
+                {/* Tata letak split 2 kolom lapang sesuai Figma W2-02 (kiri daftar & saringan, kanan peta penuh) */}
+                <div className={kelas('lg:grid lg:gap-6', kolomPeta && 'lg:grid-cols-[26rem_minmax(0,1fr)] xl:grid-cols-[29rem_minmax(0,1fr)]')}>
                     <section aria-label="Daftar jalur" className="min-w-0 space-y-4">
                         <KotakCari nilai={cari} onUbah={setCari} />
 
-                        {/* Saringan cepat Figma W2-02 / W5: satu ketuk untuk Semua, Cocok, Tektok, Camping */}
-                        <div role="group" aria-label="Saringan cepat jalur" className="relative flex flex-wrap gap-2">
+                        {/* Pil saringan cepat Figma W2-02 + tombol Filter lanjutan */}
+                        <div role="group" aria-label="Saringan cepat jalur" className="relative flex flex-wrap items-center gap-2">
                             {(() => {
                                 const semuaAktif = filter.kecocokan === null && filter.jenis === null;
                                 const cocokAktif = filter.kecocokan?.length === 1 && filter.kecocokan[0] === 'COCOK';
@@ -299,7 +253,7 @@ export default function Index() {
                                             'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors',
                                             item.aktif
                                                 ? 'border-brand-700 bg-brand-700 text-on-brand'
-                                                : 'border-control bg-surface text-secondary hover:bg-surface-sunken hover:text-primary',
+                                                : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
                                             fokusTerlihat,
                                             umpanTekan,
                                         )}
@@ -308,11 +262,38 @@ export default function Index() {
                                     </button>
                                 ));
                             })()}
+
+                            <button
+                                type="button"
+                                aria-expanded={filterLanjutanTerbuka}
+                                onClick={() => setFilterLanjutanTerbuka((v) => !v)}
+                                className={kelas(
+                                    'hidden min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-meta font-semibold transition-colors lg:inline-flex',
+                                    filterLanjutanTerbuka || nSaringan > 0
+                                        ? 'border-brand-700 bg-brand-50 text-brand-900'
+                                        : 'border-control bg-surface text-secondary hover:text-primary',
+                                    fokusTerlihat,
+                                    umpanTekan,
+                                )}
+                            >
+                                <Icon name="sliders-horizontal" size={16} />
+                                <span>
+                                    Filter{nSaringan > 0 ? <span data-angka=""> ({nSaringan})</span> : null}
+                                </span>
+                            </button>
                         </div>
 
                         <div className="lg:hidden">
                             <TafsiranKalimat awalanId="ponsel" tafsiran={tafsiran} tampilkanToast={tampilkanToast} onAbaikan={(abaikan, onSuccess) => kunjungi(kueriDari({ ...filter, abaikan }, drafDari(filter, filter.teknisRendah), false), onSuccess)} />
                         </div>
+
+                        {/* Saringan lanjutan desktop dapat dibuka tanpa menyempitkan peta */}
+                        <aside aria-label="Saringan jalur" className={kelas('hidden', filterLanjutanTerbuka && 'lg:block', adaPeta && tampilan === 'peta' && 'lg:row-span-2 xl:row-span-1')}>
+                            <div className="space-y-4 rounded-utama border border-subtle bg-surface p-5 lg:max-h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-2rem)] lg:overflow-y-auto">
+                                <TafsiranKalimat awalanId="panel" tafsiran={tafsiran} tampilkanToast={tampilkanToast} onAbaikan={(abaikan, onSuccess) => kunjungi(kueriDari({ ...filter, abaikan }, drafDari(filter, filter.teknisRendah), false), onSuccess)} />
+                                <SaringanJelajah opsi={saringan} draf={draf} onUbah={ubahPanel} />
+                            </div>
+                        </aside>
 
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                             <Button variant="secondary" size="sm" className="lg:hidden" onClick={bukaLembar}>
@@ -325,49 +306,40 @@ export default function Index() {
                                 id={ID_RINGKASAN}
                                 tabIndex={-1}
                                 aria-live="polite"
-                                className={kelas('order-last min-w-0 basis-full rounded-kecil text-kecil text-secondary sm:order-0 sm:flex-1 sm:basis-auto', fokusTerlihat)}
+                                className={kelas('order-last min-w-0 basis-full rounded-kecil text-meta text-secondary sm:order-0 sm:flex-1 sm:basis-auto', fokusTerlihat)}
                             >
                                 <span data-angka="" className="font-bold text-primary">
                                     {kalimat.angka}
                                 </span>
                                 {kalimat.sisa}
                             </p>
-                            <p className="hidden text-kecil text-secondary sm:block">
-                                Urut: <span className="font-bold text-primary">{ringkasan.urutan}</span>
-                            </p>
                             {adaPeta ? (
                                 <KontrolSegmen nama="tampilan-jelajah" label="Tampilan hasil" pilihan={pilihanTampilan} nilai={tampilan} onUbah={setTampilan} className="ml-auto w-56 xl:hidden" />
                             ) : null}
                         </div>
 
-                        {kolomPeta && !adaPeta ? <p className="text-meta text-secondary xl:hidden">Peta belum tersedia. Menunggu kurator Memount menggambar garis rute jalur di hasil ini.</p> : null}
-
-                        {/* Dasar label dan kalimat R-012 (ruling W3-S5) berada di luar wadah daftar, jadi
-                            tetap terbaca saat tampilan Peta dipilih: pratinjau peta juga menulis status. */}
                         {dinilai ? (
-                            <p className="text-meta text-secondary">
+                            <p className="text-label text-muted">
                                 Label menunjukkan kecocokan dasar dengan profil Anda{dasarPenilaian ? ` (${dasarPenilaian})` : ''}.{' '}
-                                {/* Klaim tentang kartu: ikut tersembunyi saat tampilan Peta menyembunyikan kartu
-                                    di bawah 1280 px (N4 tinjauan akhir W3, ruling W3-F6), dan tidak dirender sama
-                                    sekali tanpa satu kartu pun (temuan tangkapan W3 butir 4, ruling W3-G1 butir c). */}
                                 {trails.data.length > 0 ? (
                                     <span className={kelas(adaPeta && tampilan === 'peta' && 'hidden xl:inline')}>Profil elevasi memakai skala yang sama di semua kartu.</span>
                                 ) : null}
                             </p>
                         ) : (
-                            <div className={kelas('rounded-lg border border-subtle bg-surface p-4', adaPeta && tampilan === 'peta' && 'hidden xl:block')}>
+                            <div className={kelas('rounded-utama border border-subtle bg-surface p-4', adaPeta && tampilan === 'peta' && 'hidden xl:block')}>
                                 <p className="text-kecil font-bold text-primary">Jalur di sini belum dinilai untuk Anda</p>
                                 <p className="mt-1 text-kecil text-secondary">Isi pengalaman pendakian Anda, lalu setiap jalur menyebut cocok atau tidaknya beserta alasannya.</p>
-                                <Button href={onboarding.url()} size="sm" className="mt-3">
+                                <Button href={onboarding.url()} size="sm" className="mt-3 rounded-full!">
                                     Isi profil pendaki
                                 </Button>
                             </div>
                         )}
                         {trails.data.length > 0 ? <p className="text-meta text-secondary">Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.</p> : null}
+                        {!adaPeta && kolomPeta ? (
+                            <p className="text-label text-muted xl:hidden">Peta belum tersedia. Menunggu kurator Memount menggambar garis rute jalur di hasil ini.</p>
+                        ) : null}
 
-                        {/* Tampilan Peta di ponsel menyembunyikan isi daftar, bukan pencarian dan pemilih tampilannya. */}
                         <div className={kelas('space-y-4', adaPeta && tampilan === 'peta' && 'hidden xl:block')}>
-
                             {ringkasan.terpotong !== null ? (
                                 <Alert variant="info">Menampilkan {ringkasan.terpotong} jalur pertama menurut nama. Persempit dengan kalimat atau wilayah untuk melihat sisanya.</Alert>
                             ) : null}
@@ -397,13 +369,13 @@ export default function Index() {
                             ) : memuat ? (
                                 <div aria-busy="true" className="space-y-3">
                                     {[0, 1, 2].map((i) => (
-                                        <Skeleton key={i} rows={4} className="rounded-lg border border-subtle bg-surface p-5" />
+                                        <Skeleton key={i} rows={4} className="rounded-utama border border-subtle bg-surface p-5" />
                                     ))}
                                 </div>
                             ) : (
                                 <ul className="space-y-3">
                                     {trails.data.map((t) => (
-                                        <li key={t.id} onMouseEnter={() => setSorot(t.id)} onMouseLeave={() => setSorot((s) => (s === t.id ? null : s))} onFocusCapture={() => setSorot(t.id)}>
+                                        <li key={t.id} onMouseEnter={() => setSorot(t.id)} onFocusCapture={() => setSorot(t.id)}>
                                             <KartuJalur jalur={t} kataBelumDinilai={kataBelumDinilai} disorot={sorot === t.id} tampilkanToast={tampilkanToast} />
                                         </li>
                                     ))}
@@ -411,7 +383,7 @@ export default function Index() {
                             )}
 
                             {jumlahTersembunyi > 0 && trails.data.length > 0 ? (
-                                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-sunken p-4">
+                                <div className="flex flex-wrap items-center gap-2 rounded-kartu bg-surface-sunken p-4">
                                     <p className="min-w-0 flex-1 text-kecil text-secondary">
                                         <span data-angka="">{jumlahTersembunyi}</span> jalur{' '}
                                         {filter.tampilkanSemua ? 'tampil karena Anda memilih Tampilkan juga, meski tidak lolos' : 'disembunyikan'} {olehSaringan}.
@@ -436,15 +408,13 @@ export default function Index() {
                         </div>
                     </section>
 
-                    {/* Tinggi peta menyisakan pesan jaringan dan lapisan bawah (bilah tab ditambah strip
-                        pendakian), dan di panel lengket layar lebar juga header serta kepala halaman
-                        pada posisi gulir awal, supaya tepi peta dan tombolnya tidak tertutup. */}
+                    {/* Kolom kanan (Figma W2-02): peta penuh lengket Satelit | Topografi */}
                     {adaPeta ? (
                         <section
                             aria-label="Peta jalur"
                             className={kelas(
                                 tampilan === 'daftar' ? 'hidden xl:block' : 'block',
-                                'mt-4 lg:col-start-2 xl:col-start-auto xl:sticky xl:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] xl:mt-0 xl:self-start',
+                                'mt-4 lg:col-start-2 lg:sticky lg:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1rem)] lg:mt-0 lg:self-start xl:col-start-auto',
                             )}
                         >
                             {pasangPeta ? (
@@ -460,12 +430,12 @@ export default function Index() {
                             ) : null}
                         </section>
                     ) : kolomPeta ? (
-                        <section aria-label="Peta jalur" className="hidden xl:sticky xl:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] xl:block xl:self-start">
+                        <section aria-label="Peta jalur" className="hidden xl:sticky xl:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1rem)] xl:block xl:self-start">
                             <EmptyState
                                 jenis="menunggu"
-                                title="Peta menunggu garis rute"
+                                title="Peta belum tersedia"
                                 menunggu="Menunggu kurator Memount menggambar garis rute jalur di hasil ini"
-                                description="Hanya jalur bergeometri yang digambar di peta. Daftar di samping memuat semua jalur hasil pencarian."
+                                description="Hanya jalur yang garis rutenya sudah terbit yang digambar di peta."
                             />
                         </section>
                     ) : null}

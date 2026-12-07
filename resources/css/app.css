@@ -113,6 +113,10 @@
     --color-canvas: rgb(var(--canvas));
     --color-surface: rgb(var(--surface));
     --color-surface-sunken: rgb(var(--surface-sunken));
+    /* Permukaan hutan gelap: kartu promosi aplikasi ponsel Figma (tetap gelap di kedua tema). */
+    --color-surface-forest: rgb(var(--surface-forest));
+    --color-forest: rgb(var(--text-forest));
+    --color-forest-muted: rgb(var(--text-forest-muted));
     /* Permukaan kebalikan: toast urungkan. */
     --color-surface-inverse: rgb(var(--surface-inverse));
     --color-subtle: rgb(var(--border-subtle));
@@ -488,6 +492,9 @@
         --canvas: 248 249 247;
         --surface: 255 255 255;
         --surface-sunken: 242 244 242;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
         --surface-inverse: 22 29 25;
 
         --border-subtle: 221 227 223;
@@ -591,6 +598,9 @@
             --canvas: 15 19 17;
             --surface: 24 30 27;
             --surface-sunken: 33 41 37;
+            --surface-forest: 20 40 29;
+            --text-forest: 243 245 243;
+            --text-forest-muted: 204 218 209;
             --surface-inverse: 243 245 243;
 
             --border-subtle: 44 58 49;
@@ -666,6 +676,9 @@
         --canvas: 15 19 17;
         --surface: 24 30 27;
         --surface-sunken: 33 41 37;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
         --surface-inverse: 243 245 243;
 
         --border-subtle: 44 58 49;
@@ -747,6 +760,9 @@
         --status-tutup: 142 47 34;
         --status-belum: 128 134 130;
         --text-inverse: 255 255 255;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
         --surface-inverse: 22 29 25;
         --logo-mark: 35 79 50;
         --logo-type: 22 29 25;
@@ -809,6 +825,9 @@
         --status-tutup: 224 128 108;
         --status-belum: 138 149 142;
         --text-inverse: 15 19 17;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
         --surface-inverse: 243 245 243;
         --logo-mark: 143 211 160;
         --logo-type: 243 245 243;

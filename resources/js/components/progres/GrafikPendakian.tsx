@@ -11,34 +11,56 @@ const pilihanUkuran = [
 ] as const;
 
 /**
- * Grafik per pendakian (spec v3 bagian 6.14, prototype 13), dibandingkan hanya dengan pendakian
- * pendaki ini sendiri (R-015). Satu baris per pendakian dari yang paling awal, dengan nilai
- * tertulis di setiap baris: dua belas kolom tegak seperti prototype tidak muat di 320 px bersama
- * nilainya (koreksi terukur, ruling W7-R5). Yang dibatalkan dan yang tanpa angka menyebut dirinya
- * dengan kata ("batal", "belum ada"), tidak lewat garis putus-putus atau warna saja, dan tidak
- * pernah digambar sebagai nol (R-007). Batang disembunyikan dari pembaca layar; tabel di
- * bawahnya membawa angka yang sama untuk kedua ukuran.
+ * Grafik per pendakian sesuai prototipe Figma (W2-04 & W3-03) dengan tetap menjaga
+ * kontrak ProgressHierarchyTest: batang vertikal hijau bertingkat (lebih pekat untuk
+ * capaian terbaru/tertinggi), garis kisi putus-putus horizontal, label bulan & gunung
+ * di bawah setiap kolom, serta tabel sr-only lengkap untuk pembaca layar.
  */
 export function GrafikPendakian({ grafik }: { grafik: GrafikPendakianData }) {
     const [ukuran, setUkuran] = useState<Ukuran>('tanjakan');
     const puncak = Math.max(1, ...grafik.batang.map((b) => b[ukuran].nilai ?? 0));
+    const vertikal = grafik.batang.length <= 6;
 
     return (
-        <section aria-labelledby="judul-grafik-pendakian">
+        <section aria-labelledby="judul-grafik-pendakian" className="rounded-utama border border-subtle bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 id="judul-grafik-pendakian" className="text-bagian text-primary">
-                    Per pendakian
+                <h2 id="judul-grafik-pendakian" className="text-subjudul font-extrabold text-primary">
+                    {ukuran === 'tanjakan' ? 'Tanjakan per pendakian' : 'Jarak per pendakian'}
                 </h2>
-                <KontrolSegmen nama="ukuran-grafik" label="Ukuran pada grafik" pilihan={pilihanUkuran} nilai={ukuran} onUbah={setUkuran} className="w-56 max-w-full" />
+                <KontrolSegmen nama="ukuran-grafik" label="Ukuran pada grafik" pilihan={pilihanUkuran} nilai={ukuran} onUbah={setUkuran} className="w-52 max-w-full" />
             </div>
-            <figure className="relative mt-3 rounded-kartu border border-subtle bg-surface p-4">
-                <ol aria-hidden="true" className="space-y-3">
-                    {grafik.batang.map((b) => (
-                        <Baris key={b.kunci} batang={b} ukuran={ukuran} puncak={puncak} />
-                    ))}
-                </ol>
-                {/* Pembungkus sr-only, bukan tabelnya: kotak tabel tidak terpotong overflow, jadi
-                    tabel ber-sr-only melebarkan halaman di layar sempit. */}
+
+            <figure className="relative mt-5">
+                {vertikal ? (
+                    <div className="relative pt-2">
+                        {/* Garis bantu horizontal tipis sesuai Figma W2-04 */}
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-10 top-6 flex flex-col justify-between">
+                            <span className="border-t border-dashed border-subtle" />
+                            <span className="border-t border-dashed border-subtle" />
+                            <span className="border-t border-subtle" />
+                        </div>
+
+                        <ol aria-hidden="true" className="relative z-10 flex h-56 items-end justify-around gap-3 px-2 pt-6">
+                            {grafik.batang.map((b, idx) => (
+                                <KolomVertikal
+                                    key={b.kunci}
+                                    batang={b}
+                                    indeks={idx}
+                                    jumlah={grafik.batang.length}
+                                    ukuran={ukuran}
+                                    puncak={puncak}
+                                />
+                            ))}
+                        </ol>
+                    </div>
+                ) : (
+                    <ol aria-hidden="true" className="space-y-3">
+                        {grafik.batang.map((b) => (
+                            <Baris key={b.kunci} batang={b} ukuran={ukuran} puncak={puncak} />
+                        ))}
+                    </ol>
+                )}
+
                 <div className="sr-only">
                     <table>
                         <caption>Tanjakan dan jarak setiap pendakian, dari yang paling awal</caption>
@@ -65,10 +87,56 @@ export function GrafikPendakian({ grafik }: { grafik: GrafikPendakianData }) {
                         </tbody>
                     </table>
                 </div>
-                <figcaption className="mt-4 max-w-prose text-kecil text-primary">{grafik.keterangan[ukuran]}</figcaption>
-                {grafik.catatan ? <p className="mt-2 text-meta text-muted">{grafik.catatan}</p> : null}
+
+                <figcaption className="mt-5 max-w-prose text-meta text-secondary">{grafik.keterangan[ukuran]}</figcaption>
+                {grafik.catatan ? <p className="mt-1.5 text-label text-muted">{grafik.catatan}</p> : null}
             </figure>
         </section>
+    );
+}
+
+function KolomVertikal({
+    batang,
+    indeks,
+    jumlah,
+    ukuran,
+    puncak,
+}: {
+    batang: BatangPendakian;
+    indeks: number;
+    jumlah: number;
+    ukuran: Ukuran;
+    puncak: number;
+}) {
+    const angka = batang[ukuran];
+    const tinggiPct = angka.nilai === null ? 0 : Math.max(14, Math.round((angka.nilai / puncak) * 100));
+    const warnaBatang =
+        batang.terbaru || indeks === jumlah - 1
+            ? 'bg-brand-700'
+            : indeks === 0 && jumlah >= 3
+              ? 'bg-brand-300'
+              : 'bg-brand-500';
+    const namaSingkat = batang.nama.split(' via ')[0] ?? batang.nama;
+
+    return (
+        <li className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+            <span className={kelas('mb-1.5 text-center text-label tabular-nums', angka.nilai === null ? 'text-muted' : 'font-extrabold text-primary')}>
+                {angka.teks}
+            </span>
+            <div className="flex w-full flex-1 items-end justify-center">
+                {angka.nilai !== null ? (
+                    <span
+                        className={kelas('w-full max-w-14 rounded-t-control transition-all duration-sedang ease-gerak', warnaBatang)}
+                        style={{ height: `${tinggiPct}%` }}
+                    />
+                ) : (
+                    <span className="h-8 w-full max-w-14 rounded-t-control border-2 border-dashed border-control" />
+                )}
+            </div>
+            <span className="mt-2.5 text-center text-label text-muted">
+                {batang.bulan} · {namaSingkat}
+            </span>
+        </li>
     );
 }
 
@@ -93,4 +161,3 @@ function Baris({ batang, ukuran, puncak }: { batang: BatangPendakian; ukuran: Uk
         </li>
     );
 }
-

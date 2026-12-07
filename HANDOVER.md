@@ -4,12 +4,32 @@ Dokumen ini ditulis supaya percakapan dapat dilanjutkan di terminal baru **tanpa
 dari nol**. Isinya tujuan, kesepakatan, keadaan kode, dan semua keputusan yang sudah
 diambil beserta alasannya.
 
-Terakhir diperbarui: 7 Desember 2026 (bagian 0, blok paling atas: perombakan menyeluruh antarmuka dan `DESIGN.md` selaras prototipe Figma `MEMOUNT.zip` 5 fase W1 sampai W5, Mode Terang & Gelap AAA, audit bug mendalam + perbaikan 8 bug interaktif/peta/PostgreSQL/tema, pembaruan lockfile keamanan `laravel/framework` v13.45.0 + `symfony` v8.2.0 + `ws` hingga 0 advisori, variabel lingkungan terisolasi untuk Preview Vercel, 3.020 test `Unit,Feature` & 57/57 `Pratinjau` + CI PR #7 hijau penuh).
+Terakhir diperbarui: 7 Desember 2026 (bagian 0, blok paling atas: penyelarasan penuh 1:1 terhadap prototipe Figma `MEMOUNT.zip` 36 frame W1 sampai W5 Light & Dark AAA, 9 aset foto gunung & citra satelit lokal `.webp`, komponen peta interaktif `Satelit | Topografi`, bootstrapper basis data pratinjau `/tmp/memount-preview.sqlite` + tombol masuk 1-klik akun contoh Budi Setiawan, 3.080 test `Unit,Feature,Pratinjau` hijau penuh, audit visual 21 layar Playwright 0 galat, serta deploy & verifikasi Preview Vercel).
 Bagian 1–10 berasal dari 21 September 2026 dan akan ditulis ulang penuh di Tugas 13 rencana konsolidasi.
 
 ---
 
 ## 0. Titik lanjut terkini (tonggak M1, 26 September 2026)
+
+### 7 Desember 2026 (lanjutan): penyelarasan 1:1 penuh terhadap prototipe Figma `MEMOUNT.zip` (W1 sampai W5) dan pengisian otomatis katalog Preview Vercel
+
+Arahan terakhir pemilik (verbatim): `"kembangkan lagi, samakan dengan prototipe saya ingin sama seperti prototipe"`.
+
+Seluruh layar antarmuka publik dan ruang kerja terautentikasi diselaraskan 1:1 mengikuti 36 frame prototipe Figma `MEMOUNT.png` (Light & Dark AAA) serta `Konten Pasang Mobile.png`, ditambah perbaikan akar masalah katalog Preview Vercel kosong (`DB_DATABASE=:memory:` diganti ke `/tmp/memount-preview.sqlite` khusus `target: ["preview"]` dengan `APP_ENV=staging`, tanpa menyentuh satu pun variabel `production`, `.env*`, maupun Supabase sesuai R-019 dan Ruling W3-8b).
+
+| Gerbang verifikasi | Hasil terukur (7 Desember 2026) | Bukti |
+|---|---|---|
+| Suite `Unit,Feature,Pratinjau` | 3.080 test, 3.079 lulus, 1 dilewati (PostGIS pada SQLite), 0 gagal (22.662 assertion) | `PenyiapPratinjauDemoTest`, `FigmaRedesignContractTest`, `ColourContrastTest`, `TapTargetTest`, `WriteRouteGuardTest` |
+| Audit visual & interaksi headless Playwright (21 layar) | 21 layar Desktop Terang (1440x900), Gelap AAA (1440x900), dan Mobile (390x844): 0 galat konsol, 0 pageerror, 0 HTTP 4xx/5xx, 0 gambar rusak, 0 overflow horizontal; seluruh 5 alur interaksi lulus | Modal Mobile, alih Satelit/Topografi, masuk 1-klik Budi Setiawan, alih Mode Gelap AAA + sinkron `ThemePicker`, Mobile Dashboard 390px |
+| TypeScript (`npm run types`), Vite (`npm run build`), Pint | 0 galat TypeScript; build Vite 1,52 detik (899 modul); `vendor/bin/pint --dirty --format agent` lulus bersih | `public/build/manifest.json` |
+| Katalog Preview Vercel (`feat/rilis-w7-w9`) | 10 jalur terbit + akun contoh Budi Setiawan otomatis tersedia dari `/tmp/memount-preview.sqlite` saat cold-start Preview (`APP_DEMO=true`, `APP_ENV=staging`), terisolasi total dari produksi | `app/Support/PenyiapPratinjauDemo.php`, `app/Http/Controllers/Auth/PreviewDemoLoginController.php` |
+
+Ringkasan penyelarasan 1:1 prototipe Figma:
+- **Aset fotografi gunung & satelit lokal (`public/images/gunung/*.webp`, `app/Support/MediaGunung.php`, `resources/js/lib/mediaGunung.ts`):** 9 aset WebP bersih hasil kurasi (`andong`, `batur`, `gede`, `gede-hutan`, `hutan-gelap`, `kawah-satelit`, `papandayan`, `prau`, `satelit-peta`), selalu mendahulukan foto berlisensi resmi `MountainPhoto` bila tersedia (R-017).
+- **Token hutan gelap & ikon Phosphor (`resources/css/app.css`, `phosphor.ts`, `icon.blade.php`):** token `--surface-forest`, `--text-forest`, `--text-forest-muted` terdefinisi di seluruh 5 blok tema (`:root`, `@media dark`, `data-theme='dark'`, dan dua tema lapangan) beserta 13 ikon Phosphor baru (`cloud`, `compass`, `device-mobile`, `download-simple`, `eye`, `eye-slash`, `map-pin`, `moon`, `mountains`, `path`, `shield-check`, `stack`, `sun`).
+- **Bootstrap pratinjau terkawal 6 lapis (`PenyiapPratinjauDemo.php`, `PreviewDemoLoginController.php`, `routes/auth.php`):** migrasi + `DemoSeeder` idempoten ber-flock hanya bila non-produksi + `APP_DEMO=true` + SQLite di bawah `/tmp/` + bukan `:memory:` + bukan PHPUnit; route `POST /pratinjau/masuk-demo` otomatis 404 di luar kondisi tersebut.
+- **Lapisan publik & autentikasi (`PublicLayout.tsx`, `Welcome.tsx`, `PetaVisualInteraktif.tsx`, `Public/Explore.tsx`, `public/trail.blade.php`, `GuestLayout.tsx`, `Auth/Login.tsx`, `Public/AplikasiMobile.tsx`, `ModalPasangMobile.tsx`, `Public/DataResmi.tsx`):** bilah atas garis bawah aktif, hero Prau + 3 kartu prinsip + pencarian 4 kolom Traveloka + kartu promo hutan gelap + grid 4 kartu gunung, peta `Satelit | Topografi` interaktif dengan pin terdeduplikasi per gunung, pratinjau jalur publik berfoto + 4 metrik + pos + QR ponsel, serta layar masuk 2 kolom berfoto hutan kabut + tombol intip sandi + tombol masuk akun pratinjau 1-klik.
+- **Ruang kerja terautentikasi (`KepalaLebar.tsx`, `Dashboard.tsx`, `DashboardController.php`, `KartuPerjalanan.tsx`, `JalurUntukAnda.tsx`, `Trails/Index.tsx`, `KartuJalur.tsx`, `GaleriJalur.tsx`, `Trails/Show.tsx`, `RingkasanTahun.tsx`, `GrafikPendakian.tsx`, `RiwayatProgres.tsx`, `HikeSummary.tsx`, `TabelBanding.tsx`, `Profile/Edit.tsx`, `TampilanProfil.tsx`, `ThemePicker.tsx`):** dasbor 3 kolom Strava Web (profil kiri, umpan aktivitas berfoto + elevasi berdampingan di tengah, rencana B2 berfoto + Cocok untuk Anda + Tangga tanjakan di kanan), jelajah 2 kolom dengan kartu horizontal berfoto + saringan lanjutan dapat dibuka, galeri bento 3 foto di detail jalur, grafik batang hijau bertingkat di Progres, header foto pada Perbandingan Jalur, dan kartu pratinjau Mode Terang vs Mode Gelap AAA tersinkron dengan `ThemePicker`.
 
 ### 7 Desember 2026: pembaruan `DESIGN.md`, perombakan penuh antarmuka Figma `MEMOUNT.zip`, audit & perbaikan bug menyeluruh, penutupan 20 advisori keamanan, serta deploy ulang Vercel
 

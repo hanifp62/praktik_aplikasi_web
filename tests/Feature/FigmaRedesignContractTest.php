@@ -62,7 +62,7 @@ class FigmaRedesignContractTest extends TestCase
         $respons->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Public/Explore')
             ->has('jalur', 2)
-            ->where('saringan.lapisan', 'topografi'));
+            ->where('saringan.lapisan', 'satelit'));
 
         $isi = $respons->getContent();
         $this->assertStringNotContainsString('Jalur Draf', $isi);
@@ -70,11 +70,11 @@ class FigmaRedesignContractTest extends TestCase
         $this->assertStringNotContainsString('Siti Pelapor', $isi);
         $this->assertStringNotContainsString('Pos 2 becek berat.', $isi);
 
-        $this->get('/jelajah?gaya=CAMPING&lapisan=satelit')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/jelajah?gaya=CAMPING&lapisan=topografi')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Public/Explore')
             ->has('jalur', 1)
             ->where('jalur.0.nama', 'Jalur Selo')
-            ->where('saringan.lapisan', 'satelit'));
+            ->where('saringan.lapisan', 'topografi'));
 
         $this->get('/jelajah?q=suwanting&kecocokan=COCOK')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Public/Explore')

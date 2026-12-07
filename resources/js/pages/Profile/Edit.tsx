@@ -12,6 +12,7 @@ import { PerlengkapanPribadi } from '@/components/profil/PerlengkapanPribadi';
 import { TampilanProfil } from '@/components/profil/TampilanProfil';
 import type { IdentitasProfilData, KabarProfil, PengalamanProfil, PerlengkapanProfil, PreferensiProfil } from '@/components/profil/types';
 import { Alert } from '@/components/ui/Alert';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Icon, type NamaIkon } from '@/components/ui/Icon';
@@ -51,7 +52,7 @@ const daftarTab: Array<{ id: TabProfil; label: string; ikon: NamaIkon }> = [
  * sandi) dan tab gulir ringkas di ponsel. Seluruh aksi nyata tetap tersedia dan aktif.
  */
 export default function Edit() {
-    const { status, perluVerifikasi, rekamJejak, pesanJejak, petunjukSandi, identitas, pengalaman, preferensi, perlengkapan, kabar, errors } = usePage<Props>().props;
+    const { auth, status, perluVerifikasi, rekamJejak, pesanJejak, petunjukSandi, identitas, pengalaman, preferensi, perlengkapan, kabar, errors } = usePage<Props>().props;
     const { bisaPrompt, status: statusPwa, pasangSekarang } = usePasangPwa();
 
     const tabAwal = (): TabProfil => {
@@ -107,9 +108,16 @@ export default function Edit() {
                 </div>
 
                 <div className="grid gap-8 lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start">
-                    {/* Sidebar navigasi pengaturan di desktop (Figma W2-07) */}
+                    {/* Sidebar navigasi pengaturan di desktop (Figma W2-07 & W4-01) */}
                     <aside aria-label="Menu pengaturan profil" className="hidden space-y-4 lg:sticky lg:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] lg:block">
-                        <nav className="rounded-utama border border-subtle bg-surface p-2">
+                        <nav className="rounded-utama border border-subtle bg-surface p-4">
+                            <div className="mb-4 flex items-center gap-3 border-b border-subtle pb-4">
+                                <Avatar nama={auth.user?.name ?? ''} foto={auth.user?.foto ?? null} ukuran={44} />
+                                <div className="min-w-0">
+                                    <p className="text-kecil font-extrabold text-primary">{auth.user?.name ?? ''}</p>
+                                    <p className="break-all text-label text-muted">{auth.user?.email ?? ''}</p>
+                                </div>
+                            </div>
                             <div role="tablist" aria-orientation="vertical" className="space-y-1">
                                 {daftarTab.map((tab) => {
                                     const terpilih = tabAktif === tab.id;
@@ -175,20 +183,21 @@ export default function Edit() {
                                         Rencana trip, checklist persiapan kritis, dan profil pendakian dari perangkat ini otomatis tersinkron ke ponsel Anda saat masuk dengan akun yang sama.
                                     </p>
 
-                                    <div aria-live="polite" className="mt-4 empty:hidden">
+                                    <div className="mt-4 empty:hidden">
                                         {statusPwa === 'terpasang' ? (
-                                            <Alert variant="success">Memount sudah terpasang sebagai aplikasi di perangkat ini.</Alert>
+                                            <Alert variant="success">
+                                                Memount sudah terpasang sebagai aplikasi di perangkat ini.
+                                            </Alert>
                                         ) : null}
                                         {statusPwa === 'memasang' ? (
-                                            <Alert variant="info">Aplikasi Memount sedang dipasang melalui konfirmasi peramban.</Alert>
+                                            <Alert variant="info">
+                                                Aplikasi Memount sedang dipasang melalui konfirmasi peramban.
+                                            </Alert>
                                         ) : null}
                                         {statusPwa === 'panduan' ? (
-                                            <div className="rounded-control border border-subtle bg-surface-sunken p-3.5 text-meta text-secondary">
-                                                <p className="font-bold text-primary">Cara pasang cepat:</p>
-                                                <p className="mt-1">
-                                                    Android Chrome/Edge: menu tiga titik lalu Tambahkan ke layar utama. iPhone Safari: tombol Bagikan lalu Tambah ke Layar Utama.
-                                                </p>
-                                            </div>
+                                            <Alert variant="info" title="Cara pasang cepat">
+                                                Android Chrome/Edge: menu tiga titik lalu Tambahkan ke layar utama. iPhone Safari: tombol Bagikan lalu Tambah ke Layar Utama.
+                                            </Alert>
                                         ) : null}
                                     </div>
 
@@ -198,8 +207,8 @@ export default function Edit() {
                                             {statusPwa === 'terpasang'
                                                 ? 'Sudah terpasang'
                                                 : bisaPrompt
-                                                  ? 'Pasang Aplikasi Sekarang (Otomatis)'
-                                                  : 'Lihat panduan pasang'}
+                                                    ? 'Pasang Aplikasi Sekarang (Otomatis)'
+                                                    : 'Lihat panduan pasang'}
                                         </Button>
                                         <Button variant="secondary" size="sm" href="/aplikasi-mobile">
                                             Detail fitur mobile

@@ -1,45 +1,43 @@
 import { useState, type ReactNode } from 'react';
-import { Lockup } from '@/components/brand/Lockup';
-import { Icon } from '@/components/ui/Icon';
+import { Mark } from '@/components/brand/Mark';
 import { JudulHalaman } from '@/components/ui/JudulHalaman';
-import { ModalPasangMobile } from '@/components/ui/ModalPasangMobile';
 import { Tautan } from '@/components/ui/Tautan';
-import { VisualGunung } from '@/components/ui/VisualGunung';
 import { fokusTerlihat } from '@/components/ui/gaya';
+import { PublicLayout } from '@/layouts/PublicLayout';
 import { kelas } from '@/lib/kelas';
-
-const sorotanSinkron = [
-    'Penilaian Route Fit pribadi tanpa skor persen buatan',
-    'Status resmi balai pengelola kawasan dan cuaca wilayah BMKG',
-    'Rencana trip dan checklist sinkron otomatis ke aplikasi mobile',
-] as const;
+import { MEDIA_STATIS } from '@/lib/mediaGunung';
 
 /**
- * Layout tamu Figma v4 (W1-04): kartu dua kolom di layar lebar (formulir akun di kiri,
- * panel visual editorial dan sinkronisasi mobile di kanan) dan satu kolom ringkas di ponsel.
+ * Layout tamu sesuai prototipe Figma (W1-04):
+ * bilah navigasi publik bersih di atas, formulir masuk/daftar lapang di kiri,
+ * dan foto hutan gunung penuh dengan keterangan sinkronisasi aplikasi mobile di kanan.
  */
 export function GuestLayout({ children }: { children: ReactNode }) {
     const [modalPasang, setModalPasang] = useState(false);
 
     return (
-        <main id="konten" tabIndex={-1} className="flex min-h-dvh flex-col justify-center bg-canvas px-4 py-8 sm:px-6">
+        <PublicLayout aktif={null} modalTerbuka={modalPasang} onUbahModal={setModalPasang} tanpaKaki tanpaMain>
             <JudulHalaman />
+            <main id="konten" tabIndex={-1} className="flex-1 focus:outline-hidden">
+                <div className="mx-auto grid min-h-[calc(100dvh-4.25rem)] max-w-[1360px] items-center gap-10 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:py-10">
+                <div className="mx-auto w-full max-w-sm lg:col-span-5">
+                    <span className="inline-flex size-10 items-center justify-center rounded-control bg-brand-700 text-on-brand">
+                        <Mark className="size-6" />
+                    </span>
 
-            <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-utama border border-subtle bg-surface lg:grid-cols-12">
-                <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
-                    <div>
-                        <Lockup href="/" />
-                        <div className="mt-6">{children}</div>
-                    </div>
+                    <div className="mt-5">{children}</div>
 
-                    <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-4 text-meta text-secondary">
-                        <Tautan href="/jelajah" className={kelas('inline-flex min-h-11 items-center font-semibold text-brand-ink hover:underline', fokusTerlihat)}>
+                    <div className="mt-6 flex flex-wrap items-center gap-5 text-meta text-secondary">
+                        <Tautan
+                            href="/jelajah"
+                            className={kelas('inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                        >
                             Jelajah tanpa masuk
                         </Tautan>
                         <button
                             type="button"
                             onClick={() => setModalPasang(true)}
-                            className={kelas('inline-flex min-h-11 items-center font-semibold text-secondary hover:text-primary hover:underline', fokusTerlihat)}
+                            className={kelas('inline-flex min-h-11 items-center font-medium text-secondary hover:text-primary hover:underline', fokusTerlihat)}
                         >
                             Pasang langsung di ponsel
                         </button>
@@ -47,37 +45,29 @@ export function GuestLayout({ children }: { children: ReactNode }) {
                 </div>
 
                 <aside
-                    aria-label="Ringkasan platform Memount"
-                    className="hidden flex-col justify-between border-l border-subtle bg-surface-sunken p-8 lg:col-span-6 lg:flex"
+                    aria-label="Sinkronisasi aplikasi mobile Memount"
+                    className="relative hidden overflow-hidden rounded-utama border border-subtle bg-surface-forest lg:col-span-7 lg:block lg:h-[640px]"
                 >
-                    <div className="space-y-4">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-100 px-3 py-1 text-label font-bold text-brand-900">
-                            <Icon name="pos" size={16} />
-                            Sinkron otomatis dengan aplikasi mobile
-                        </span>
-                        <VisualGunung
-                            rasio="hero"
-                            judul="Rencanakan di web, lacak di jalur"
-                            subjudul="Route Fit · Persiapan · Mode Lapangan 7:1"
-                            lencana="Web & Mobile PWA"
-                        />
-                    </div>
-
-                    <div className="mt-6 space-y-3">
-                        <p className="text-subjudul font-bold text-primary">Satu akun untuk seluruh perjalanan gunung Anda</p>
-                        <ul className="space-y-2">
-                            {sorotanSinkron.map((teks) => (
-                                <li key={teks} className="flex items-start gap-2.5 text-kecil text-secondary">
-                                    <Icon name="check" size={16} className="mt-0.5 text-brand-ink" />
-                                    <span>{teks}</span>
-                                </li>
-                            ))}
-                        </ul>
+                    <img
+                        src={MEDIA_STATIS.loginHutan}
+                        alt="Jalur hutan pegunungan berkabut menuju punggungan Gunung Gede"
+                        className="h-full w-full object-cover"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-surface-forest/95 via-surface-forest/65 to-transparent"
+                    />
+                    <div className="absolute inset-x-7 bottom-7 z-10 max-w-lg text-forest">
+                        <p className="text-judul-kartu font-extrabold leading-snug text-forest">
+                            Sinkron otomatis dengan aplikasi mobile.
+                        </p>
+                        <p className="mt-1.5 text-kecil text-forest-muted">
+                            Rekam jalur dengan GPS di ponsel, lalu tinjau elevasi, riwayat, dan progres Anda di layar lebar.
+                        </p>
                     </div>
                 </aside>
             </div>
-
-            <ModalPasangMobile terbuka={modalPasang} onTutup={() => setModalPasang(false)} />
-        </main>
+            </main>
+        </PublicLayout>
     );
 }

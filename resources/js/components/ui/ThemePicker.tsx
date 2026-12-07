@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { simpan } from '@/routes/tema';
 import type { PropsBersama } from '@/types';
 import { Button } from './Button';
@@ -26,6 +26,10 @@ export function ThemePicker({ compact = false, className }: { compact?: boolean;
     const [nilai, setNilai] = useState<string>(tema);
     const [memproses, setMemproses] = useState(false);
     const id = `tema-${compact ? 'ringkas' : 'penuh'}`;
+
+    useEffect(() => {
+        setNilai(tema);
+    }, [tema]);
 
     const kirim = (e: FormEvent) => {
         e.preventDefault();
