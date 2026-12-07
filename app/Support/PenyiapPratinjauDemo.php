@@ -27,9 +27,18 @@ final class PenyiapPratinjauDemo
 
     private static bool $sudahDiperiksa = false;
 
+    public static function adalahLingkunganPratinjau(): bool
+    {
+        if (! app()->environment('production')) {
+            return true;
+        }
+
+        return config('app.vercel_env') === 'preview' || (bool) config('app.preview_demo');
+    }
+
     public static function layakDisiapkan(): bool
     {
-        if (app()->environment('production')) {
+        if (! self::adalahLingkunganPratinjau()) {
             return false;
         }
 
@@ -68,7 +77,7 @@ final class PenyiapPratinjauDemo
      */
     public static function bolehMasukContoh(): bool
     {
-        if (app()->environment('production')) {
+        if (! self::adalahLingkunganPratinjau()) {
             return false;
         }
 

@@ -37,6 +37,7 @@ use App\Models\TripPlan;
 use App\Models\User;
 use App\Models\VolcanoStatus;
 use App\Services\Trips\TripReminderScheduler;
+use App\Support\PenyiapPratinjauDemo;
 use App\Support\Timezone;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -99,7 +100,7 @@ class DemoSeeder extends Seeder
             throw new DataContohDitolak("Data contoh hanya ditulis ke SQLite; koneksi bawaan sekarang {$pengemudi}.");
         }
 
-        if (app()->environment('production')) {
+        if (app()->environment('production') && ! PenyiapPratinjauDemo::layakDisiapkan()) {
             throw new DataContohDitolak('Data contoh tidak pernah ditulis di lingkungan produksi.');
         }
 

@@ -54,6 +54,27 @@ class PenyiapPratinjauDemoTest extends TestCase
         $this->assertTrue(PenyiapPratinjauDemo::layakDisiapkan());
     }
 
+    public function test_allows_preview_container_when_forced_production_env_carries_preview_marker(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        config([
+            'app.demo' => true,
+            'app.vercel_env' => 'production',
+            'app.preview_demo' => false,
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.driver' => 'sqlite',
+            'database.connections.sqlite.database' => '/tmp/memount-preview-check.sqlite',
+        ]);
+
+        $this->assertFalse(PenyiapPratinjauDemo::layakDisiapkan());
+        $this->assertFalse(PenyiapPratinjauDemo::bolehMasukContoh());
+
+        config(['app.vercel_env' => 'preview']);
+
+        $this->assertTrue(PenyiapPratinjauDemo::layakDisiapkan());
+        $this->assertTrue(PenyiapPratinjauDemo::bolehMasukContoh());
+    }
+
     public function test_preview_demo_login_returns_404_when_demo_is_inactive(): void
     {
         config(['app.demo' => false, 'database.default' => 'sqlite']);
