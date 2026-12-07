@@ -71,7 +71,7 @@ interface MobileTrailDetail {
         message?: string | null;
         forecast?: Array<{ waktu: string; cuaca: string; suhu: string; kelembapan: string }>;
     };
-    checkpoints: Array<{ id: number; sequence: number; name: string; elevasi?: string | null }>;
+    checkpoints: Array<{ id: number; urutan: number; nama: string; elevasi?: string | null }>;
 }
 
 interface MobileTripItem {
@@ -273,15 +273,16 @@ export default function MobileApp() {
                 setGpsBerjalan(true);
                 setDijeda(sedangJalan.session?.status === 'PAUSED');
                 setDetikBerjalan(sedangJalan.session?.moving_seconds ?? 0);
-            } else if (!tripAktifId && dashRes.upcoming_trips[0]) {
-                setTripAktifId(dashRes.upcoming_trips[0].id);
+            } else if (dashRes.upcoming_trips[0]) {
+                const pertamaId = dashRes.upcoming_trips[0].id;
+                setTripAktifId((sekarang) => sekarang ?? pertamaId);
             }
         } catch (err) {
             setGalat(err instanceof Error ? err.message : 'Gagal memuat data Memount Mobile.');
         } finally {
             setMemuat(false);
         }
-    }, [token, panggilApi, tripAktifId]);
+    }, [token, panggilApi]);
 
     useEffect(() => {
         void muatSemua();
@@ -446,6 +447,12 @@ export default function MobileApp() {
                         };
                         setPosisiTerkini(titik);
                         setTitikGps((prev) => [...prev, titik]);
+                        void panggilApi(`/api/v1/mobile/trips/${trip.id}/track`, {
+                            method: 'POST',
+                            body: JSON.stringify({ points: [titik] }),
+                        }).catch(() => {
+                            // Bila sinyal hilang di gunung, titik tetap tersimpan di antrean lokal hingga selesai.
+                        });
                     },
                     () => {
                         // Bila GPS perangkat belum aktif di dalam ruangan, pengguna dapat memakai rekam titik jalur.
@@ -587,9 +594,28 @@ export default function MobileApp() {
 
     const keluarMobile = async () => {
         await panggilApi('/api/v1/mobile/auth/logout', { method: 'POST' }).catch(() => {});
+        if (watchRef.current !== null && typeof navigator !== 'undefined' && navigator.geolocation) {
+            navigator.geolocation.clearWatch(watchRef.current);
+            watchRef.current = null;
+        }
         setToken(null);
         setUser(null);
-        window.localStorage.removeItem(KUNCI_TOKEN_LOKAL);
+        setTrips([]);
+        setRiwayat([]);
+        setTrails([]);
+        setDetailJalur(null);
+        setPaketLuring({});
+        setGpsBerjalan(false);
+        setDijeda(false);
+        if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(KUNCI_TOKEN_LOKAL);
+            window.localStorage.removeItem(KUNCI_PAKET_LURING);
+            for (const key of Object.keys(window.localStorage)) {
+                if (key.startsWith('memount_pack_')) {
+                    window.localStorage.removeItem(key);
+                }
+            }
+        }
     };
 
     const jalurTersaring = trails.filter((t) => {
@@ -823,7 +849,7 @@ export default function MobileApp() {
                                                         className="size-11 shrink-0 rounded-control object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="truncate text-meta font-bold text-primary">{r.trail_name}</p>
+                                                        <p className="break-words text-meta font-bold text-primary">{r.trail_name}</p>
                                                         <p className="text-label text-muted">
                                                             {[r.trip_type, r.distance_km ? `${r.distance_km} km` : null, r.elevation_gain_m ? `↑${r.elevation_gain_m} m` : null].filter(Boolean).join(' · ')}
                                                         </p>
@@ -871,7 +897,10 @@ export default function MobileApp() {
                                             <div className="rounded-kartu border border-subtle bg-surface-sunken p-3.5">
                                                 <p className="text-meta font-extrabold text-primary">Prakiraan Cuaca BMKG (Live)</p>
                                                 <p className="mt-0.5 text-label text-secondary">
-                                                    Status balai: <strong className="text-primary">{detailJalur.official_status.statusLabel}</strong>
+                                                    Status balai: <strong className="text-primary">{detailJalur.official_status?.statusLabel ?? 'Belum diketahui'}</strong>
+                                                </p>
+                                                <p className="mt-0.5 text-label text-muted">
+                                                    Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.
                                                 </p>
                                                 {detailJalur.weather.available && detailJalur.weather.forecast && detailJalur.weather.forecast.length > 0 ? (
                                                     <ul className="mt-2 space-y-1.5 text-label">
@@ -1061,7 +1090,7 @@ export default function MobileApp() {
                                                             </div>
                                                             <button
                                                                 type="button"
-                                                                disabled={!gpsBerjalan}
+                                                                disabled={!gpsBerjalan || tercapai}
                                                                 onClick={() => void tandaiPosTiba(cp.sequence, cp.name)}
                                                                 className={kelas(
                                                                     'min-h-11 rounded-full px-3.5 text-label font-bold',
@@ -1173,15 +1202,20 @@ export default function MobileApp() {
                                                 variant="secondary"
                                                 size="sm"
                                                 onClick={async () => {
-                                                    await panggilApi('/api/v1/mobile/devices/sync', {
-                                                        method: 'POST',
-                                                        body: JSON.stringify({
-                                                            device_name: 'Memount Mobile · PWA',
-                                                            platform: 'pwa',
-                                                            offline_packs: Object.keys(paketLuring),
-                                                        }),
-                                                    });
-                                                    setPesanStatus('Sinkronisasi perangkat ke Web Desktop berhasil.');
+                                                    setGalat(null);
+                                                    try {
+                                                        await panggilApi('/api/v1/mobile/devices/sync', {
+                                                            method: 'POST',
+                                                            body: JSON.stringify({
+                                                                device_name: 'Memount Mobile · PWA',
+                                                                platform: 'pwa',
+                                                                offline_packs: Object.keys(paketLuring),
+                                                            }),
+                                                        });
+                                                        setPesanStatus('Sinkronisasi perangkat ke Web Desktop berhasil.');
+                                                    } catch (err) {
+                                                        setGalat(err instanceof Error ? err.message : 'Gagal menyinkronkan perangkat ke Web.');
+                                                    }
                                                 }}
                                                 className="w-full rounded-full!"
                                             >

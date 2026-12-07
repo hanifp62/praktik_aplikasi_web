@@ -192,14 +192,17 @@ export interface MobileTrailDetailResponse {
   };
   route_fit: {
     label: string | null;
-    teks: string;
+    labelText: string;
     alasan?: string | null;
-    komponen?: Array<{ nama: string; nilai: string; deskripsi?: string }>;
+    mengapaSesuai?: string[];
+    perluDiperhatikan?: string[];
   } | null;
   official_status: {
-    status: string;
-    label: string;
-    catatan?: string | null;
+    status: string | null;
+    statusLabel: string;
+    source?: string | null;
+    reason?: string | null;
+    waktu?: string | null;
   } | null;
   volcano_status: {
     level?: string | null;
@@ -207,26 +210,29 @@ export interface MobileTrailDetailResponse {
     catatan?: string | null;
   } | null;
   weather: {
-    tersedia?: boolean;
-    area?: string | null;
-    sumber?: string | null;
+    available?: boolean;
+    referenceArea?: string | null;
+    source?: string | null;
     diperbarui?: string | null;
-    pesan?: string | null;
-    slot?: Array<{
+    message?: string | null;
+    forecast?: Array<{
+      id?: number;
       waktu?: string;
-      deskripsi?: string;
-      suhuC?: number | null;
-      kelembapan?: number | null;
+      cuaca?: string;
+      suhu?: string;
+      kelembapan?: string;
     }>;
   } | null;
   checkpoints: Array<{
     id: number;
     urutan: number;
     nama: string;
-    elevasiM: number | null;
+    elevasi: string | null;
+    km?: string | null;
+    waktu?: string | null;
   }>;
   map: {
-    geometri: GeoJsonLineString | null;
-    pos?: Array<{ urutan: number; nama: string; koordinat: [number, number] | null }>;
+    geometry: GeoJsonLineString | null;
+    penanda?: Array<{ urutan: number; label: string; lng: number; lat: number; aksen: string | null }>;
   } | null;
 }

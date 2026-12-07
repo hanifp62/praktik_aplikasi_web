@@ -26,10 +26,15 @@ class MobilePwaAppTest extends TestCase
     {
         $this->get('/mobile')
             ->assertOk()
+            ->assertSee('href="/mobile/manifest.webmanifest"', false)
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Mobile/App')
                 ->where('tabAwal', 'beranda')
                 ->where('mobileToken', null));
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('href="/manifest.webmanifest"', false);
 
         $this->get('/mobile/darurat')
             ->assertOk()

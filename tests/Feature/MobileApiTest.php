@@ -39,7 +39,7 @@ class MobileApiTest extends TestCase
         ])->assertStatus(422);
 
         $login = $this->postJson('/api/v1/mobile/auth/login', [
-            'email' => $user->email,
+            'email' => 'Pendaki.Mobile@Example.Test',
             'password' => 'SandiKuat123!',
             'device_name' => 'Pixel 9 Pro',
             'platform' => 'android',
@@ -118,13 +118,22 @@ class MobileApiTest extends TestCase
             'password' => 'password',
         ])->json('token');
 
-        // 1. Browse trails and verify verified geometry + map tiles
+        // 1. Browse trails and verify verified geometry + map tiles + detail contract for Expo & Mobile PWA
         $this->withToken($token)
             ->getJson('/api/v1/mobile/trails')
             ->assertOk()
             ->assertJsonPath('data.0.slug', 'gede-via-cibodas')
             ->assertJsonPath('data.0.geometry.type', 'LineString')
             ->assertJsonStructure(['map_tiles' => ['satellite', 'topography']]);
+
+        $this->withToken($token)
+            ->getJson('/api/v1/mobile/trails/gede-via-cibodas')
+            ->assertOk()
+            ->assertJsonPath('trail.slug', 'gede-via-cibodas')
+            ->assertJsonPath('map.geometry.type', 'LineString')
+            ->assertJsonStructure(['official_status' => ['statusLabel']])
+            ->assertJsonPath('checkpoints.0.nama', 'Basecamp Cibodas')
+            ->assertJsonPath('checkpoints.0.elevasi', '1.360 m');
 
         // 2. Create trip plan
         $tripRes = $this->withToken($token)
@@ -145,9 +154,23 @@ class MobileApiTest extends TestCase
         ]);
         $firstItemId = $item->id;
 
-        // Another user must be forbidden from mutating this trip
+        // Another user must be forbidden from reading or mutating this trip (IDOR guard)
         $this->withToken($otherToken)
             ->postJson("/api/v1/mobile/trips/{$tripId}/start")
+            ->assertForbidden();
+        $this->withToken($otherToken)
+            ->getJson("/api/v1/mobile/trips/{$tripId}/offline-pack")
+            ->assertForbidden();
+        $this->withToken($otherToken)
+            ->postJson("/api/v1/mobile/trips/{$tripId}/preparation/{$firstItemId}/toggle")
+            ->assertForbidden();
+        $this->withToken($otherToken)
+            ->postJson("/api/v1/mobile/trips/{$tripId}/track", [
+                'points' => [['latitude' => -6.7434, 'longitude' => 107.0052]],
+            ])
+            ->assertForbidden();
+        $this->withToken($otherToken)
+            ->postJson("/api/v1/mobile/trips/{$tripId}/finish")
             ->assertForbidden();
 
         // 3. Toggle checklist item

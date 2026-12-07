@@ -28,7 +28,8 @@ class MobileAuthController extends Controller
             'platform' => ['nullable', 'in:android,ios,pwa'],
         ]);
 
-        $user = User::query()->where('email', $data['email'])->first();
+        $email = mb_strtolower(trim($data['email']));
+        $user = User::query()->whereRaw('lower(email) = ?', [$email])->first();
 
         if ($user === null || ! Hash::check($data['password'], (string) $user->password)) {
             return response()->json([

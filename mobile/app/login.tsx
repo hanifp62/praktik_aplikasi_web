@@ -18,7 +18,7 @@ import { useTheme } from '../src/theme/tokens';
 export default function LoginScreen() {
   const { palette } = useTheme();
   const { signInWithPassword, signInDemo } = useAuth();
-  const [email, setEmail] = useState('budi@contoh.memount.id');
+  const [email, setEmail] = useState('budi@contoh.test');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

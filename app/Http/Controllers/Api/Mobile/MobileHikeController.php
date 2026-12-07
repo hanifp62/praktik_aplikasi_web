@@ -284,8 +284,8 @@ class MobileHikeController extends Controller
 
         $data = $request->validate([
             'points' => ['required', 'array', 'min:1', 'max:500'],
-            'points.*.latitude' => ['required', 'numeric', 'between:-11,7'],
-            'points.*.longitude' => ['required', 'numeric', 'between:94,142'],
+            'points.*.latitude' => ['required', 'numeric', 'between:-90,90'],
+            'points.*.longitude' => ['required', 'numeric', 'between:-180,180'],
             'points.*.elevation_m' => ['nullable', 'numeric', 'between:-50,5500'],
             'points.*.accuracy_m' => ['nullable', 'numeric', 'min:0', 'max:5000'],
             'points.*.recorded_at' => ['nullable', 'date'],
@@ -440,8 +440,8 @@ class MobileHikeController extends Controller
                 'forecast' => collect($kondisi['weather_context']['forecast'] ?? [])->take(6)->map(fn ($s) => [
                     'local_datetime' => $s->local_datetime,
                     'description' => $s->weather_description,
-                    'temperature_c' => $s->temperature_c,
-                    'humidity_percent' => $s->humidity_percent,
+                    'temperature_c' => $s->temperature_c !== null ? (float) $s->temperature_c : null,
+                    'humidity_percent' => $s->humidity_percent !== null ? (int) $s->humidity_percent : null,
                 ])->values()->all(),
             ],
             'emergency' => [

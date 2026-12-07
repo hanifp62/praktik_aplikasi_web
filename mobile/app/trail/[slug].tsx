@@ -84,7 +84,7 @@ export default function TrailDetailScreen() {
     );
   }
 
-  const startPoint = detail.map?.geometri?.coordinates?.[0] ?? null;
+  const startPoint = detail.map?.geometry?.coordinates?.[0] ?? null;
 
   return (
     <ScrollView
@@ -112,15 +112,19 @@ export default function TrailDetailScreen() {
           <View style={[styles.metricBox, { backgroundColor: palette.surfaceSunken }]}>
             <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Status Resmi</Text>
             <Text style={[styles.metricVal, { color: palette.brandInk }]}>
-              {detail.official_status?.label ?? 'Belum diketahui'}
+              {detail.official_status?.statusLabel ?? 'Belum diketahui'}
             </Text>
           </View>
         </View>
 
+        <Text style={[styles.sub, { color: palette.textMuted }]}>
+          Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.
+        </Text>
+
         {detail.route_fit ? (
           <View style={[styles.fitBox, { backgroundColor: palette.brand50, borderColor: palette.brand600 }]}>
             <Text style={[styles.fitTitle, { color: palette.brand900 }]}>
-              Kecocokan rute: {detail.route_fit.teks}
+              Kecocokan rute: {detail.route_fit.labelText}
             </Text>
             {detail.route_fit.alasan ? (
               <Text style={[styles.fitDesc, { color: palette.brand900 }]}>{detail.route_fit.alasan}</Text>
@@ -151,7 +155,7 @@ export default function TrailDetailScreen() {
               name: detail.trail.name,
               mountain: detail.trail.mountain ?? detail.trail.name,
               coordinates: startPoint,
-              geometry: detail.map?.geometri ?? null,
+              geometry: detail.map?.geometry ?? null,
             },
           ]}
           height={250}
@@ -192,7 +196,7 @@ export default function TrailDetailScreen() {
             <View style={{ flex: 1 }}>
               <Text style={[styles.rowTitle, { color: palette.textPrimary }]}>{cp.nama}</Text>
               <Text style={[styles.rowMeta, { color: palette.textSecondary }]}>
-                {cp.elevasiM ? `${cp.elevasiM} mdpl` : 'Elevasi belum dicatat'}
+                {cp.elevasi ?? 'Elevasi belum dicatat'}
               </Text>
             </View>
           </View>

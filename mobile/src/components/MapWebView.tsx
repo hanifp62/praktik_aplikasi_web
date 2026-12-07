@@ -28,7 +28,7 @@ export function MapWebView({ pins, height = 280, onSelectPin }: MapWebViewProps)
   const [layer, setLayer] = useState<'satellite' | 'topography'>('satellite');
 
   const html = useMemo(() => {
-    const safePins = JSON.stringify(pins);
+    const safePins = JSON.stringify(pins).replace(/</g, '\\u003c');
     const tileUrl =
       layer === 'satellite'
         ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
@@ -114,8 +114,14 @@ export function MapWebView({ pins, height = 280, onSelectPin }: MapWebViewProps)
         p.geometry.coordinates.forEach((c) => bounds.extend(c));
       }
       const el = document.createElement('button');
+      el.type = 'button';
       el.className = 'mm-pin';
-      el.innerHTML = '<span class="mm-dot"></span><span>' + p.mountain + '</span>';
+      const dot = document.createElement('span');
+      dot.className = 'mm-dot';
+      const label = document.createElement('span');
+      label.textContent = String(p.mountain || p.name || '');
+      el.appendChild(dot);
+      el.appendChild(label);
       el.onclick = () => {
         if (window.ReactNativeWebView) {
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'select', slug: p.slug }));
@@ -205,8 +211,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   toggleBtn: {
-    minHeight: 36,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
     justifyContent: 'center',
