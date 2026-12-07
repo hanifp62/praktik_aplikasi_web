@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\RouteFitLabel;
 use App\Models\Trail;
 use App\Services\Trails\PetaSebaranJalur;
 use App\Support\Durasi;
@@ -33,6 +34,9 @@ class PublicExploreController extends Controller
             $lapisan = 'topografi';
         }
 
+        $kecocokanMentah = strtoupper(trim((string) $request->query('kecocokan', '')));
+        $kecocokanDiminta = RouteFitLabel::tryFrom($kecocokanMentah)?->label();
+
         $daftar = [];
         $petaSebaran = [];
 
@@ -46,12 +50,12 @@ class PublicExploreController extends Controller
                     ->orderBy('name');
 
                 if ($cari !== '') {
-                    $pola = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $cari).'%';
+                    $pola = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower($cari)).'%';
                     $kueri->where(function ($q) use ($pola): void {
-                        $q->where('name', 'like', $pola)
+                        $q->whereRaw('lower('.$q->qualifyColumn('name').") like ? escape '!'", [$pola])
                             ->orWhereHas('mountain', function ($m) use ($pola): void {
-                                $m->where('name', 'like', $pola)
-                                    ->orWhere('province', 'like', $pola);
+                                $m->whereRaw('lower('.$m->qualifyColumn('name').") like ? escape '!'", [$pola])
+                                    ->orWhereRaw('lower('.$m->qualifyColumn('province').") like ? escape '!'", [$pola]);
                             });
                     });
                 }
@@ -108,6 +112,7 @@ class PublicExploreController extends Controller
                 'q' => $cari,
                 'gaya' => $gaya,
                 'lapisan' => $lapisan,
+                'kecocokanDiminta' => $kecocokanDiminta,
             ],
         ]);
     }

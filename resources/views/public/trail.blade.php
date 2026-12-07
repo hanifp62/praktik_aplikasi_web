@@ -193,10 +193,10 @@
                         </div>
                     </section>
 
-                    <section class="rounded-utama border border-subtle bg-surface-inverse p-6 text-inverse">
-                        <p class="text-label font-bold text-brand-300">Aplikasi Ponsel</p>
-                        <h2 class="mt-1 text-subjudul text-inverse">Lacak GPS di ponsel</h2>
-                        <p class="mt-2 text-kecil text-inverse/85">
+                    <section class="rounded-utama border border-brand-200 bg-brand-50 p-6 text-primary">
+                        <p class="text-label font-bold text-brand-ink">Aplikasi Ponsel</p>
+                        <h2 class="mt-1 text-subjudul text-primary">Lacak GPS di ponsel</h2>
+                        <p class="mt-2 text-kecil text-secondary">
                             Pasang Memount ke layar utama ponsel untuk mencatat kedatangan tiap pos dan memakai peta luring saat di gunung.
                         </p>
                         <div class="mt-4">

@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { FormInformasiProfil } from '@/components/akun/FormInformasiProfil';
 import { FormKataSandi } from '@/components/akun/FormKataSandi';
 import { FormRekamJejak } from '@/components/akun/FormRekamJejak';
@@ -65,6 +65,14 @@ export default function Edit() {
     };
 
     const [tabAktif, setTabAktif] = useState<TabProfil>(tabAwal);
+
+    useEffect(() => {
+        if (errors?.current_password || errors?.password || errors?.email || errors?.name || status) {
+            setTabAktif('keamanan');
+        } else if (kabar?.bagian === 'privasi') {
+            setTabAktif('perangkat');
+        }
+    }, [errors, status, kabar]);
 
     return (
         <div className="py-6 lg:py-8">

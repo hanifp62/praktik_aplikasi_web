@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lockup } from '@/components/brand/Lockup';
 import type { ItemTab } from '@/components/ui/BilahTab';
 import { Icon } from '@/components/ui/Icon';
@@ -54,9 +54,29 @@ function NavigasiSegmen({ item }: { item: ReadonlyArray<ItemTab> }) {
 export function KepalaLebar({ item }: { item: ReadonlyArray<ItemTab> }) {
     const { tema } = usePage<PropsBersama>().props;
     const [modalPasang, setModalPasang] = useState(false);
+    const [sedangGelap, setSedangGelap] = useState<boolean>(() => {
+        if (tema === 'dark') return true;
+        if (tema === 'light') return false;
+        return typeof window !== 'undefined' && Boolean(window.temaGelapAktif?.());
+    });
+
+    useEffect(() => {
+        const perbarui = () => {
+            if (tema === 'dark') {
+                setSedangGelap(true);
+            } else if (tema === 'light') {
+                setSedangGelap(false);
+            } else {
+                setSedangGelap(typeof window !== 'undefined' && Boolean(window.temaGelapAktif?.()));
+            }
+        };
+        perbarui();
+        const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        media?.addEventListener('change', perbarui);
+        return () => media?.removeEventListener('change', perbarui);
+    }, [tema]);
 
     const gantiTemaCepat = () => {
-        const sedangGelap = tema === 'dark' || (tema === 'system' && typeof window !== 'undefined' && window.temaGelapAktif?.());
         const target = sedangGelap ? 'light' : 'dark';
         router.post(
             simpanTema.url(),
@@ -92,14 +112,14 @@ export function KepalaLebar({ item }: { item: ReadonlyArray<ItemTab> }) {
                     <button
                         type="button"
                         onClick={gantiTemaCepat}
-                        aria-label={tema === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+                        aria-label={sedangGelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
                         className={kelas(
                             'inline-flex min-h-11 shrink-0 items-center rounded-full border border-control bg-surface px-3 text-meta font-semibold text-primary hover:bg-surface-sunken',
                             fokusTerlihat,
                             umpanTekan,
                         )}
                     >
-                        {tema === 'dark' ? 'Terang' : 'Gelap'}
+                        {sedangGelap ? 'Terang' : 'Gelap'}
                     </button>
                     <TautanSimpanan ringkas />
                     <MenuAkun />

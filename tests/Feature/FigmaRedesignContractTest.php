@@ -76,10 +76,32 @@ class FigmaRedesignContractTest extends TestCase
             ->where('jalur.0.nama', 'Jalur Selo')
             ->where('saringan.lapisan', 'satelit'));
 
-        $this->get('/jelajah?q=Suwanting')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/jelajah?q=suwanting&kecocokan=COCOK')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Public/Explore')
             ->has('jalur', 1)
-            ->where('jalur.0.nama', $tektok->name));
+            ->where('jalur.0.nama', $tektok->name)
+            ->where('saringan.kecocokanDiminta', 'Cocok'));
+
+        $this->get('/jelajah?q=jawa%20tengah')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Public/Explore')
+            ->has('jalur', 2));
+    }
+
+    public function test_quick_filter_pills_and_visual_contracts_avoid_regressions(): void
+    {
+        $jelajah = file_get_contents(resource_path('js/pages/Trails/Index.tsx')) ?: '';
+        $this->assertStringContainsString('kecocokan: null, jenis: null', $jelajah);
+        $this->assertStringNotContainsString('kecocokan: [], jenis: []', $jelajah);
+
+        $trailPublik = file_get_contents(resource_path('views/public/trail.blade.php')) ?: '';
+        $this->assertStringNotContainsString('bg-surface-inverse', $trailPublik);
+
+        $visual = file_get_contents(resource_path('js/components/ui/VisualGunung.tsx')) ?: '';
+        $this->assertStringContainsString('bentuk.awalY', $visual);
+        $this->assertStringContainsString('bentuk.akhirY', $visual);
+
+        $petaJelajah = file_get_contents(resource_path('js/components/trails/PetaJelajah.tsx')) ?: '';
+        $this->assertStringContainsString('sudahDipaskan.current = false;', $petaJelajah);
     }
 
     public function test_public_data_resmi_and_aplikasi_mobile_pages_are_accessible(): void

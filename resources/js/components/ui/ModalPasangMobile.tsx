@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Alert } from './Alert';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -76,7 +76,11 @@ export function usePasangPwa() {
         setStatus('panduan');
     }
 
-    return { bisaPrompt, status, pasangSekarang, resetStatus: () => setStatus('siap') };
+    const resetStatus = useCallback(() => {
+        setStatus((sekarang) => (sekarang === 'panduan' ? 'siap' : sekarang));
+    }, []);
+
+    return { bisaPrompt, status, pasangSekarang, resetStatus };
 }
 
 const fiturMobile = [

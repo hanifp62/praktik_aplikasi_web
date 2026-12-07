@@ -71,6 +71,7 @@ export default function Welcome() {
         const parameter: Record<string, string> = {};
         if (kataKunci.trim() !== '') parameter.q = kataKunci.trim();
         if (gaya !== '') parameter.gaya = gaya;
+        if (kecocokan !== '') parameter.kecocokan = kecocokan;
         if (lapisan === 'satelit') parameter.lapisan = 'satelit';
 
         router.get('/jelajah', parameter, { onFinish: () => setMencari(false) });

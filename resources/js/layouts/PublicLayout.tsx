@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Lockup } from '@/components/brand/Lockup';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
@@ -53,8 +53,29 @@ export function PublicLayout({ aktif, children, modalTerbuka, onUbahModal, lebar
         }
     };
 
+    const [sedangGelap, setSedangGelap] = useState<boolean>(() => {
+        if (tema === 'dark') return true;
+        if (tema === 'light') return false;
+        return typeof window !== 'undefined' && Boolean(window.temaGelapAktif?.());
+    });
+
+    useEffect(() => {
+        const perbarui = () => {
+            if (tema === 'dark') {
+                setSedangGelap(true);
+            } else if (tema === 'light') {
+                setSedangGelap(false);
+            } else {
+                setSedangGelap(typeof window !== 'undefined' && Boolean(window.temaGelapAktif?.()));
+            }
+        };
+        perbarui();
+        const media = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+        media?.addEventListener('change', perbarui);
+        return () => media?.removeEventListener('change', perbarui);
+    }, [tema]);
+
     const gantiTemaCepat = () => {
-        const sedangGelap = tema === 'dark' || (tema === 'system' && typeof window !== 'undefined' && window.temaGelapAktif?.());
         const target = sedangGelap ? 'light' : 'dark';
         router.post(
             simpanTema.url(),
@@ -108,14 +129,14 @@ export function PublicLayout({ aktif, children, modalTerbuka, onUbahModal, lebar
                         <button
                             type="button"
                             onClick={gantiTemaCepat}
-                            aria-label={tema === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+                            aria-label={sedangGelap ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
                             className={kelas(
                                 'hidden min-h-11 items-center rounded-full border border-control bg-surface px-3.5 text-meta font-semibold text-primary hover:bg-surface-sunken sm:inline-flex',
                                 fokusTerlihat,
                                 umpanTekan,
                             )}
                         >
-                            {tema === 'dark' ? 'Terang' : 'Gelap'}
+                            {sedangGelap ? 'Terang' : 'Gelap'}
                         </button>
 
                         <div className="hidden items-center gap-2 sm:flex">

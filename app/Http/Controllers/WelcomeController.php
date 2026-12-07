@@ -11,7 +11,7 @@ use Throwable;
 
 /**
  * Halaman depan publik: menjelaskan tujuan aplikasi, menyediakan bilah pencarian jalur,
- * sumber data, dan menyajikan hingga empat contoh jalur terbit (R-022) tanpa status resmi
+ * sumber data, dan menyajikan hingga tiga contoh jalur terbit (R-022) tanpa status resmi
  * atau cuaca yang cepat basi (§94, §95).
  */
 class WelcomeController extends Controller

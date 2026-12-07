@@ -266,26 +266,26 @@ export default function Index() {
                                     {
                                         label: 'Semua',
                                         aktif: semuaAktif,
-                                        aksi: () => ubahPanel({ ...draf, kecocokan: [], jenis: [] }),
+                                        aksi: () => ubahPanel({ ...draf, kecocokan: null, jenis: null }),
                                     },
                                     ...(dinilai
                                         ? [
                                               {
                                                   label: 'Cocok',
                                                   aktif: cocokAktif,
-                                                  aksi: () => ubahPanel({ ...draf, kecocokan: cocokAktif ? [] : ['COCOK'] }),
+                                                  aksi: () => ubahPanel({ ...draf, kecocokan: cocokAktif ? null : ['COCOK'] }),
                                               },
                                           ]
                                         : []),
                                     {
                                         label: 'Tektok',
                                         aktif: tektokAktif,
-                                        aksi: () => ubahPanel({ ...draf, jenis: tektokAktif ? [] : ['TEKTOK'] }),
+                                        aksi: () => ubahPanel({ ...draf, jenis: tektokAktif ? null : ['TEKTOK'] }),
                                     },
                                     {
                                         label: 'Camping',
                                         aktif: campingAktif,
-                                        aksi: () => ubahPanel({ ...draf, jenis: campingAktif ? [] : ['CAMPING'] }),
+                                        aksi: () => ubahPanel({ ...draf, jenis: campingAktif ? null : ['CAMPING'] }),
                                     },
                                 ];
 

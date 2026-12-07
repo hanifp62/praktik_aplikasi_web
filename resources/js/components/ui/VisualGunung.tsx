@@ -26,7 +26,10 @@ function hashSeed(teks: string): number {
     return Math.abs(h);
 }
 
-function pathDariProfil(profil: TitikElevasiRingkas[] | null | undefined, seed: number): { garis: string; area: string; puncakX: number; puncakY: number } {
+function pathDariProfil(
+    profil: TitikElevasiRingkas[] | null | undefined,
+    seed: number,
+): { garis: string; area: string; awalY: number; akhirY: number; puncakX: number; puncakY: number } {
     if (profil && profil.length >= 2) {
         const minM = Math.min(...profil.map((p) => p.m));
         const maxM = Math.max(...profil.map((p) => p.m));
@@ -37,11 +40,12 @@ function pathDariProfil(profil: TitikElevasiRingkas[] | null | undefined, seed: 
             return { x, y };
         });
         const pertama = titik[0];
-        if (pertama) {
+        const terakhir = titik[titik.length - 1];
+        if (pertama && terakhir) {
             const puncak = titik.reduce((a, b) => (b.y < a.y ? b : a), pertama);
             const d = titik.map((t, i) => `${i === 0 ? 'M' : 'L'} ${t.x.toFixed(1)} ${t.y.toFixed(1)}`).join(' ');
             const area = `${d} L 376 220 L 24 220 Z`;
-            return { garis: d, area, puncakX: puncak.x, puncakY: puncak.y };
+            return { garis: d, area, awalY: pertama.y, akhirY: terakhir.y, puncakX: puncak.x, puncakY: puncak.y };
         }
     }
 
@@ -51,7 +55,7 @@ function pathDariProfil(profil: TitikElevasiRingkas[] | null | undefined, seed: 
     const p4 = 104 - ((seed >> 9) % 20);
     const garis = `M 24 186 L 98 ${p1} L 176 ${p2} L 258 ${p3} L 326 ${p4} L 376 138`;
     const area = `${garis} L 376 220 L 24 220 Z`;
-    return { garis, area, puncakX: 258, puncakY: p3 };
+    return { garis, area, awalY: 186, akhirY: 138, puncakX: 258, puncakY: p3 };
 }
 
 /**
@@ -122,9 +126,9 @@ export function VisualGunung({
                     strokeLinejoin="round"
                     className="stroke-brand-ink"
                 />
-                <circle cx={24} cy={186} r={5} className="fill-surface stroke-brand-ink" strokeWidth="2.5" />
+                <circle cx={24} cy={bentuk.awalY} r={5} className="fill-surface stroke-brand-ink" strokeWidth="2.5" />
                 <circle cx={bentuk.puncakX} cy={bentuk.puncakY} r={7} className="fill-aksen-pos stroke-brand-ink" strokeWidth="2.5" />
-                <circle cx={376} cy={138} r={4.5} className="fill-surface stroke-brand-ink" strokeWidth="2.5" />
+                <circle cx={376} cy={bentuk.akhirY} r={4.5} className="fill-surface stroke-brand-ink" strokeWidth="2.5" />
             </svg>
             {lencana ? (
                 <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-subtle bg-surface/95 px-2.5 py-1 text-label font-bold text-primary">

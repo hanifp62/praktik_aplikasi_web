@@ -39,6 +39,7 @@ type ExploreProps = PropsBersama & {
         q: string;
         gaya: string;
         lapisan: LapisanPeta;
+        kecocokanDiminta?: string | null;
     };
 };
 
@@ -63,6 +64,7 @@ export default function Explore() {
     const { peta: instansi, pustaka, siap, gagal } = usePetaDasar(wadahPeta, {
         lapisan,
         saatSiap: (peta) => {
+            sudahDipaskan.current = false;
             const kosong = { type: 'FeatureCollection' as const, features: [] };
             peta.addSource('jalur-publik', { type: 'geojson', data: kosong, promoteId: 'id' });
             peta.addSource('awal-publik', { type: 'geojson', data: kosong, promoteId: 'id' });
@@ -139,11 +141,26 @@ export default function Explore() {
             })),
         });
 
-        if (!sudahDipaskan.current && petaSebaran.length > 0) {
+        if (petaSebaran.length > 0 && !sudahDipaskan.current) {
             peta.fitBounds(batasDari(maplibregl, petaSebaran), { padding: 48, maxZoom: 13, duration: 0 });
             sudahDipaskan.current = true;
         }
     }, [petaSebaran, siap, instansi, pustaka]);
+
+    useEffect(() => {
+        setKataKunci(saringan.q);
+    }, [saringan.q]);
+
+    useEffect(() => {
+        setTerpilih((sekarang) => (jalur.some((j) => j.id === sekarang) ? sekarang : (jalur[0]?.id ?? null)));
+        sudahDipaskan.current = false;
+    }, [jalur]);
+
+    useEffect(() => {
+        if (tampilanPonsel === 'peta') {
+            requestAnimationFrame(() => instansi.current?.resize());
+        }
+    }, [tampilanPonsel, instansi]);
 
     const fokusJalurDiPeta = (id: number) => {
         setTerpilih(id);
@@ -267,7 +284,11 @@ export default function Explore() {
                         ) : (
                             <div className="flex flex-wrap items-center justify-between gap-3 rounded-kartu border border-brand-200 bg-brand-50 p-4">
                                 <div className="min-w-0">
-                                    <p className="text-kecil font-bold text-brand-900">Masuk untuk kecocokan &amp; status balai</p>
+                                    <p className="text-kecil font-bold text-brand-900">
+                                        {saringan.kecocokanDiminta
+                                            ? `Saringan Route Fit "${saringan.kecocokanDiminta}" butuh akun`
+                                            : 'Masuk untuk kecocokan & status balai'}
+                                    </p>
                                     <p className="text-meta text-secondary">
                                         Halaman publik hanya menampilkan karakter tetap jalur. Masuk untuk Route Fit dan data terkini.
                                     </p>

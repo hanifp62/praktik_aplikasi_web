@@ -119,6 +119,7 @@ export function PetaJelajah({ fitur, baris, sorot, onLihatDiDaftar, kataBelumDin
     const { peta: instansi, pustaka, siap, gagal } = usePetaDasar(wadah, {
         lapisan,
         saatSiap: (peta) => {
+            sudahDipaskan.current = false;
             const kosong = { type: 'FeatureCollection' as const, features: [] };
             peta.addSource('jalur', { type: 'geojson', data: kosong, promoteId: 'id' });
             peta.addSource('awal', { type: 'geojson', data: kosong, promoteId: 'id' });
