@@ -18,7 +18,7 @@ import { LembarBawah } from '@/components/ui/Lembar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { useKerangka } from '@/layouts/Kerangka';
 import { TautanSimpanan } from '@/layouts/TautanSimpanan';
@@ -100,7 +100,9 @@ function jumlahSaringan(filter: FilterJelajah, teknisAktif: boolean): number {
  * saringan, beserta yang disembunyikannya dan cara melepasnya.
  */
 export default function Index() {
-    const { filter, tafsiran, trails, ringkasan, saringan, atribut, dinilai, dasarPenilaian, jumlahTerbit, menunggu, petaSebaran, kataBelumDinilai, pengumuman } = usePage<Props>().props;
+    const { url, props } = usePage<Props>();
+    const { filter, tafsiran, trails, ringkasan, saringan, atribut, dinilai, dasarPenilaian, jumlahTerbit, menunggu, petaSebaran, kataBelumDinilai, pengumuman } = props;
+    const lapisanAwal = new URLSearchParams(url.split('?')[1] ?? '').get('lapisan') === 'satelit' ? 'satelit' : 'topografi';
     // Pemilik toast Urungkan adalah halaman ini, yang bertahan selama saringan dan simpan
     // berjalan dengan preserveState (ruling W2-5i); kartu dan chip hanya meneruskannya.
     const { tampilkanToast } = useKerangka();
@@ -252,6 +254,62 @@ export default function Index() {
                     <section aria-label="Daftar jalur" className="min-w-0 space-y-4">
                         <KotakCari nilai={cari} onUbah={setCari} />
 
+                        {/* Saringan cepat Figma W2-02 / W5: satu ketuk untuk Semua, Cocok, Tektok, Camping */}
+                        <div role="group" aria-label="Saringan cepat jalur" className="relative flex flex-wrap gap-2">
+                            {(() => {
+                                const semuaAktif = filter.kecocokan === null && filter.jenis === null;
+                                const cocokAktif = filter.kecocokan?.length === 1 && filter.kecocokan[0] === 'COCOK';
+                                const tektokAktif = filter.jenis?.length === 1 && filter.jenis[0] === 'TEKTOK';
+                                const campingAktif = filter.jenis?.length === 1 && filter.jenis[0] === 'CAMPING';
+
+                                const tombolCepat = [
+                                    {
+                                        label: 'Semua',
+                                        aktif: semuaAktif,
+                                        aksi: () => ubahPanel({ ...draf, kecocokan: [], jenis: [] }),
+                                    },
+                                    ...(dinilai
+                                        ? [
+                                              {
+                                                  label: 'Cocok',
+                                                  aktif: cocokAktif,
+                                                  aksi: () => ubahPanel({ ...draf, kecocokan: cocokAktif ? [] : ['COCOK'] }),
+                                              },
+                                          ]
+                                        : []),
+                                    {
+                                        label: 'Tektok',
+                                        aktif: tektokAktif,
+                                        aksi: () => ubahPanel({ ...draf, jenis: tektokAktif ? [] : ['TEKTOK'] }),
+                                    },
+                                    {
+                                        label: 'Camping',
+                                        aktif: campingAktif,
+                                        aksi: () => ubahPanel({ ...draf, jenis: campingAktif ? [] : ['CAMPING'] }),
+                                    },
+                                ];
+
+                                return tombolCepat.map((item) => (
+                                    <button
+                                        key={item.label}
+                                        type="button"
+                                        aria-pressed={item.aktif}
+                                        onClick={item.aksi}
+                                        className={kelas(
+                                            'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                            item.aktif
+                                                ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                : 'border-control bg-surface text-secondary hover:bg-surface-sunken hover:text-primary',
+                                            fokusTerlihat,
+                                            umpanTekan,
+                                        )}
+                                    >
+                                        {item.label}
+                                    </button>
+                                ));
+                            })()}
+                        </div>
+
                         <div className="lg:hidden">
                             <TafsiranKalimat awalanId="ponsel" tafsiran={tafsiran} tampilkanToast={tampilkanToast} onAbaikan={(abaikan, onSuccess) => kunjungi(kueriDari({ ...filter, abaikan }, drafDari(filter, filter.teknisRendah), false), onSuccess)} />
                         </div>
@@ -396,6 +454,7 @@ export default function Index() {
                                     sorot={sorot}
                                     onLihatDiDaftar={lihatDiDaftar}
                                     kataBelumDinilai={kataBelumDinilai}
+                                    lapisanAwal={lapisanAwal}
                                     className="h-[calc(100dvh-var(--nav-bawah,0px)-var(--pesan-jaringan,0px)-18rem)] min-h-80 xl:h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-6rem)]"
                                 />
                             ) : null}

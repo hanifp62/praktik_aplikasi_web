@@ -249,7 +249,7 @@ export default function HikeSummary() {
 
     return (
         <div className="py-6 sm:py-8">
-            <div className="mx-auto max-w-3xl space-y-8 px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-5xl space-y-8 px-4 sm:px-6 lg:px-8">
                 <PageHeader induk={{ href: progress.url(), label: 'Progres' }} title={jalur.nama} description={jalur.wilayah || undefined}>
                     <p className="mt-1 text-kecil text-secondary">{tanggal}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -334,16 +334,24 @@ export default function HikeSummary() {
                             </Card>
                         ) : null}
 
-                        {profil ? (
-                            <Card title="Profil elevasi">
-                                <ProfilElevasi profil={profil} />
-                            </Card>
-                        ) : null}
+                        {profil || pos.length > 0 ? (
+                            <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+                                {profil ? (
+                                    <div className={pos.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'}>
+                                        <Card title="Profil elevasi">
+                                            <ProfilElevasi profil={profil} />
+                                        </Card>
+                                    </div>
+                                ) : null}
 
-                        {pos.length > 0 ? (
-                            <Card title="Daftar pos">
-                                <DaftarPos pos={pos} />
-                            </Card>
+                                {pos.length > 0 ? (
+                                    <div className={profil ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                                        <Card title="Daftar pos">
+                                            <DaftarPos pos={pos} />
+                                        </Card>
+                                    </div>
+                                ) : null}
+                            </div>
                         ) : null}
                     </>
                 ) : null}

@@ -46,7 +46,10 @@ Rendering DevTools. Hentikan server `php -S` sesudah selesai.
 
 | Komponen halaman | Berkas pratinjau (`_pratinjau/<nama>.html`) | Peran | Tema wajib | Kontrol klien utama yang diklik |
 |---|---|---|---|---|
-| `Welcome` | `depan` | tamu | terang, gelap | Menu masuk dan daftar, tautan contoh jalur terbit, lompat ke bagian cara kerja |
+| `Welcome` | `depan` | tamu | terang, gelap | Bilah cari horizontal Traveloka, tombol Pasang Mobile (modal PWA), contoh jalur terbit, lompat ke Jelajah dan Data resmi |
+| `Public/Explore` | `jelajah-publik` | tamu | terang, gelap | Pencarian jalur, chip saringan cepat Semua/Tektok/Camping, pengalih peta Satelit/Topografi, kartu pratinjau jalur melayang |
+| `Public/DataResmi` | `data-resmi` | tamu | terang, gelap | Tiga kartu prinsip transparansi (termasuk kartu komunitas biru putus-putus), urutan otoritas sumber, CTA Jelajah dan Masuk |
+| `Public/AplikasiMobile` | `aplikasi-mobile` | tamu | terang, gelap | Tiga langkah pasang, kartu PWA 2x2 kemampuan, tombol pasang otomatis/panduan peramban Android, iOS, dan desktop |
 | `Galat` | `galat-404`, `galat-429`, `galat-500` | tamu | terang, gelap | Tautan kembali ke halaman asal dan ke Jelajah; di `galat-429-muat-penuh` rupa Blade tanpa bundel JS |
 | `Auth/Login` | `masuk` | tamu | terang, gelap | Isian email dan kata sandi, kotak ingat saya, tautan lupa kata sandi dan daftar |
 | `Auth/Register` | `daftar` | tamu | terang, gelap | Isian nama, email, kata sandi dan konfirmasi, tautan masuk |
@@ -117,7 +120,7 @@ Ikut diperiksa pada putaran yang sama karena pendaki atau mesin pencari dapat me
 
 ## Hasil
 
-Suite `Pratinjau` merender seluruh 57 komponen halaman React ke `public/_pratinjau/*.html` dengan aset produksi nyata
+Suite `Pratinjau` merender seluruh 60 komponen halaman React ke `public/_pratinjau/*.html` dengan aset produksi nyata
 (`PreviewCoverageTest` dan `php artisan test --compact --testsuite=Pratinjau` hijau). Pemeriksaan interaktif manusia di
 peramban dan pengiriman POST/PUT/DELETE dengan server lokal tetap berstatus **MENUNGGU SERVER / L4 MANUSIA** sampai pemilik
 menjalankan panduan klik-lewat akhir di peramban (R-023: agen tidak mengarang hasil tangkapan mata manusia):

@@ -33,6 +33,9 @@ class HalamanPenutupPratinjauTest extends PratinjauTestCase
         $this->seed(DemoSeeder::class);
 
         $this->tulisPratinjau('depan', $this->get(self::ASAL.'/'), 'Welcome');
+        $this->tulisPratinjau('jelajah-publik', $this->get(self::ASAL.'/jelajah'), 'Public/Explore');
+        $this->tulisPratinjau('data-resmi', $this->get(self::ASAL.'/data-resmi'), 'Public/DataResmi');
+        $this->tulisPratinjau('aplikasi-mobile', $this->get(self::ASAL.'/aplikasi-mobile'), 'Public/AplikasiMobile');
         $this->tulisPratinjau('masuk', $this->get(self::ASAL.'/login'), 'Auth/Login');
         $this->tulisPratinjau('daftar', $this->get(self::ASAL.'/register'), 'Auth/Register');
         $this->tulisPratinjau('lupa-sandi', $this->get(self::ASAL.'/forgot-password'), 'Auth/ForgotPassword');

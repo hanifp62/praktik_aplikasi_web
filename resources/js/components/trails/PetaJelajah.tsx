@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { kotakDari, usePetaDasar, type Pustaka } from '@/components/peta/usePetaDasar';
+import { kotakDari, usePetaDasar, type LapisanPeta, type Pustaka } from '@/components/peta/usePetaDasar';
 import { WadahPeta } from '@/components/peta/WadahPeta';
 import { warnaToken } from '@/components/peta/warnaToken';
 import { AngkaRingkas } from '@/components/trails/AngkaRingkas';
@@ -9,6 +9,7 @@ import type { FiturPeta, KartuJalur } from '@/components/trails/types';
 import { Button } from '@/components/ui/Button';
 import { ChipPilihan } from '@/components/ui/Chip';
 import { TombolIkon } from '@/components/ui/TombolIkon';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { kelas } from '@/lib/kelas';
 
 type Pola = 'COCOK' | 'PERLU_PERSIAPAN' | 'KURANG_COCOK' | 'BELUM';
@@ -21,6 +22,8 @@ interface PetaJelajahProps {
     onLihatDiDaftar: (id: number) => void;
     /** Kata UNKNOWN dari server (RouteFitLabel), untuk legenda dan kartu pratinjau. */
     kataBelumDinilai: string;
+    /** Lapisan awal peta (topografi atau satelit). */
+    lapisanAwal?: LapisanPeta;
     className?: string;
 }
 
@@ -103,16 +106,18 @@ function ContohGaris({ pola }: { pola: Pola }) {
  * dalam kartu mengembalikan fokus ke pemicunya (temuan Tugas 5, tinjauan akhir W3). Saat
  * peta gagal dimuat, chip dan legenda tidak tampil: kalimat galat menjadi satu-satunya kabar.
  */
-export function PetaJelajah({ fitur, baris, sorot, onLihatDiDaftar, kataBelumDinilai, className }: PetaJelajahProps) {
+export function PetaJelajah({ fitur, baris, sorot, onLihatDiDaftar, kataBelumDinilai, lapisanAwal = 'topografi', className }: PetaJelajahProps) {
     const wadah = useRef<HTMLDivElement>(null);
     const sudahDipaskan = useRef(false);
     const sorotLama = useRef<number | null>(null);
     const [terpilih, setTerpilih] = useState<number | null>(null);
+    const [lapisan, setLapisan] = useState<LapisanPeta>(lapisanAwal);
     // Elemen yang membuka pratinjau (chip, atau kanvas peta), tempat fokus kembali saat ditutup.
     const pemicuPratinjau = useRef<HTMLElement | null>(null);
     const kartuPratinjau = useRef<HTMLDivElement>(null);
 
     const { peta: instansi, pustaka, siap, gagal } = usePetaDasar(wadah, {
+        lapisan,
         saatSiap: (peta) => {
             const kosong = { type: 'FeatureCollection' as const, features: [] };
             peta.addSource('jalur', { type: 'geojson', data: kosong, promoteId: 'id' });
@@ -248,14 +253,42 @@ export function PetaJelajah({ fitur, baris, sorot, onLihatDiDaftar, kataBelumDin
                     ))}
                 </div>
             ) : null}
-            <WadahPeta wadahRef={wadah} label="Peta sebaran jalur" gagal={gagal} ukuran="min-h-0 flex-1" cadangan="Daftar jalur tetap dapat dipakai.">
+            <WadahPeta wadahRef={wadah} label="Peta sebaran jalur" gagal={gagal} lapisan={lapisan} ukuran="min-h-0 flex-1" cadangan="Daftar jalur tetap dapat dipakai.">
                 {!gagal ? (
-                    // Lebar kalimat menyisakan kontrol zoom di kanan atas (sekitar 39 px dengan
-                    // margin) pada kolom peta 288 px di layar 320 px.
-                    <p className="pointer-events-none absolute left-3 top-3 z-10 max-w-[min(17rem,calc(100%-4.5rem))] rounded-control bg-surface/95 px-3 py-2 text-meta text-secondary shadow-overlay">
-                        Hanya jalur bergeometri yang digambar.
-                        {tanpaGaris > 0 ? ` ${tanpaGaris} jalur di halaman ini belum punya garis rute; semuanya tetap ada di daftar.` : null}
-                    </p>
+                    <div className="pointer-events-none absolute left-3 top-3 z-10 flex max-w-[calc(100%-4.5rem)] flex-wrap items-start gap-2">
+                        <div
+                            role="group"
+                            aria-label="Lapisan peta"
+                            className="pointer-events-auto inline-flex items-center rounded-full border border-subtle bg-surface/95 p-1 shadow-overlay"
+                        >
+                            {(['satelit', 'topografi'] as const).map((mode) => {
+                                const aktif = lapisan === mode;
+                                return (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        aria-pressed={aktif}
+                                        onClick={() => {
+                                            sudahDipaskan.current = false;
+                                            setLapisan(mode);
+                                        }}
+                                        className={kelas(
+                                            'min-h-11 rounded-full px-3.5 text-meta font-semibold transition-colors',
+                                            aktif ? 'bg-brand-700 text-on-brand' : 'text-secondary hover:text-primary',
+                                            fokusTerlihat,
+                                            umpanTekan,
+                                        )}
+                                    >
+                                        {mode === 'satelit' ? 'Satelit' : 'Topografi'}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <p className="max-w-[min(17rem,calc(100%-4.5rem))] rounded-control bg-surface/95 px-3 py-2 text-meta text-secondary shadow-overlay">
+                            Hanya jalur bergeometri yang digambar.
+                            {tanpaGaris > 0 ? ` ${tanpaGaris} jalur di halaman ini belum punya garis rute; semuanya tetap ada di daftar.` : null}
+                        </p>
+                    </div>
                 ) : null}
                 {/* Tombol dan legenda satu wadah flex-wrap, bukan dua elemen absolute di sudut
                     kiri dan kanan: di kolom peta sempit (ponsel dan xl) keduanya tidak cukup

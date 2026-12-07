@@ -17,9 +17,9 @@ interface Props extends PropsBersama {
 }
 
 /**
- * Masuk dengan email dan kata sandi. Galat gagal masuk dan batas percobaan datang dari
- * server di kunci `email`, dengan satu pesan untuk semua sebab supaya tidak membocorkan
- * akun mana yang terdaftar.
+ * Masuk dengan email dan kata sandi (Figma W1-04). Galat gagal masuk dan batas percobaan
+ * datang dari server di kunci `email`, dengan satu pesan untuk semua sebab supaya tidak
+ * membocorkan akun mana yang terdaftar.
  */
 export default function Login() {
     const { status } = usePage<Props>().props;
@@ -32,11 +32,14 @@ export default function Login() {
 
     return (
         <>
-            <h1 className={judulTamu}>Masuk</h1>
+            <h1 className={judulTamu}>Selamat datang kembali</h1>
+            <p className="mt-1.5 text-kecil text-secondary">
+                Masuk untuk melihat kecocokan jalur pribadi, rencana trip, dan status balai terkini.
+            </p>
 
-            {status ? <p role="status" className="mt-4 text-sm font-medium text-brand-ink">{status}</p> : null}
+            {status ? <p role="status" className="mt-4 rounded-control bg-brand-100 px-3.5 py-2.5 text-kecil font-semibold text-brand-900">{status}</p> : null}
 
-            <form onSubmit={kirim} className="mt-4 space-y-4" noValidate>
+            <form onSubmit={kirim} className="mt-5 space-y-4" noValidate>
                 <FormField
                     name="email"
                     label="Email"
@@ -60,24 +63,31 @@ export default function Login() {
                     error={form.errors.password}
                 />
 
-                <label htmlFor="remember" className="inline-flex min-h-11 items-center gap-2">
-                    <Checkbox
-                        id="remember"
-                        name="remember"
-                        checked={form.data.remember}
-                        onChange={(e) => form.setData('remember', e.target.checked)}
-                    />
-                    <span className="text-sm text-secondary">Ingat saya</span>
-                </label>
-
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    <Tautan href={request.url()} className={tautanTeks}>Lupa kata sandi?</Tautan>
-                    <Button type="submit" processing={form.processing}>Masuk</Button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label htmlFor="remember" className="inline-flex min-h-11 items-center gap-2">
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            checked={form.data.remember}
+                            onChange={(e) => form.setData('remember', e.target.checked)}
+                        />
+                        <span className="text-kecil text-secondary">Ingat saya</span>
+                    </label>
+                    <Tautan href={request.url()} className={tautanTeks}>
+                        Lupa kata sandi?
+                    </Tautan>
                 </div>
+
+                <Button type="submit" processing={form.processing} className="w-full">
+                    Masuk
+                </Button>
             </form>
 
-            <p className="mt-4 border-t border-subtle pt-2 text-sm text-secondary">
-                Belum punya akun? <Tautan href={register.url()} className={tautanTeks}>Daftar</Tautan>
+            <p className="mt-5 text-kecil text-secondary">
+                Belum punya akun?{' '}
+                <Tautan href={register.url()} className={tautanTeks}>
+                    Daftar sekarang
+                </Tautan>
             </p>
         </>
     );

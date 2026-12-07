@@ -163,9 +163,13 @@ return [
     'map' => [
         'style_url' => env('MAP_STYLE_URL'),
         'raster_tiles' => [env('MAP_TILE_URL', 'https://tile.opentopomap.org/{z}/{x}/{y}.png')],
+        'satellite_tiles' => array_values(array_filter([
+            env('MAP_SATELLITE_TILE_URL', 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+        ])),
         // Rumusan OpenTopoMap termasuk SRTM (spec v3 bagian 10.5): data OpenStreetMap dan SRTM,
         // tampilan OpenTopoMap berlisensi CC-BY-SA.
         'attribution' => env('MAP_ATTRIBUTION', '© OpenStreetMap contributors, SRTM | Tampilan: © OpenTopoMap (CC-BY-SA)'),
+        'satellite_attribution' => env('MAP_SATELLITE_ATTRIBUTION', 'Citra satelit: © Esri, Maxar, Earthstar Geographics'),
         'max_zoom' => (int) env('MAP_MAX_ZOOM', 17),
 
         // Pos yang lebih jauh dari garis rutenya daripada ini tidak diberi km sepanjang jalur

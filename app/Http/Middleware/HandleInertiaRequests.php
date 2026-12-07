@@ -108,7 +108,9 @@ class HandleInertiaRequests extends Middleware
             'peta' => fn () => [
                 'styleUrl' => config('hiking.map.style_url'),
                 'rasterTiles' => array_values(array_filter((array) config('hiking.map.raster_tiles'))),
+                'satelliteTiles' => array_values(array_filter((array) config('hiking.map.satellite_tiles'))),
                 'attribution' => config('hiking.map.attribution'),
+                'satelliteAttribution' => config('hiking.map.satellite_attribution'),
                 'maxZoom' => (int) config('hiking.map.max_zoom', 17),
             ],
 

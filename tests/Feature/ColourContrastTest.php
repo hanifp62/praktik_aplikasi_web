@@ -383,19 +383,21 @@ class ColourContrastTest extends TestCase
     }
 
     /**
-     * Koreksi terukur atas prototype (DK-31, spec v3 bagian 3.4) ditambah satu koreksi
-     * gelombang 1 (status belum diketahui 2,97:1 di kanvas). Nilainya dipaku di sini
-     * supaya tidak kembali ke nilai prototype yang gagal.
+     * Koreksi terukur atas prototipe Figma v4 (melanjutkan disiplin DK-31 dari kanvas
+     * kertas v3 #F6F3EC ke kanvas #F8F9F7): teks redup #5E6762 memperbaiki #6B746F di
+     * mockup yang hanya 4,36:1 di atas sumur #F2F4F2, batas kontrol #7B857F memenuhi
+     * 3:1 di ketiga permukaan terang, garis komunitas #5F82B8, dan status belum diketahui
+     * #808682.
      */
     public function test_the_measured_corrections_to_the_prototype_hold(): void
     {
         $terang = $this->tokens('light');
 
-        $this->assertSame([140, 133, 121], $terang['control-border'] ?? null, 'Batas kontrol DK-31 #8C8579.');
+        $this->assertSame([123, 133, 127], $terang['control-border'] ?? null, 'Batas kontrol Figma v4 #7B857F.');
         $this->assertSame([95, 130, 184], $terang['community-500'] ?? null, 'Garis komunitas DK-31 #5F82B8.');
-        $this->assertSame([98, 105, 101], $terang['text-muted'] ?? null, 'Teks redup DK-31 #626965.');
+        $this->assertSame([94, 103, 98], $terang['text-muted'] ?? null, 'Teks redup Figma v4 terkalibrasi AA #5E6762.');
         $this->assertSame([128, 134, 130], $terang['status-belum'] ?? null, 'Status belum diketahui #808682; #8A8F8B hanya 2,97:1 di kanvas.');
-        $this->assertSame([246, 243, 236], $terang['canvas'] ?? null, 'Kanvas kertas prototype #F6F3EC.');
+        $this->assertSame([248, 249, 247], $terang['canvas'] ?? null, 'Kanvas prototipe Figma v4 #F8F9F7.');
     }
 
     /**

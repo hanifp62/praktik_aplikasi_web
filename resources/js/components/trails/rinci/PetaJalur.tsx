@@ -1,8 +1,10 @@
-import { useMemo, useRef } from 'react';
-import { kotakDari, tambahPenanda, usePetaDasar, type Titik } from '@/components/peta/usePetaDasar';
+import { useMemo, useRef, useState } from 'react';
+import { kotakDari, tambahPenanda, usePetaDasar, type LapisanPeta, type Titik } from '@/components/peta/usePetaDasar';
 import { WadahPeta } from '@/components/peta/WadahPeta';
 import { warnaToken } from '@/components/peta/warnaToken';
 import type { Penanda } from '@/components/trails/types';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { kelas } from '@/lib/kelas';
 import type { AksenPos, PetaJalurData } from './types';
 
 /**
@@ -52,6 +54,7 @@ interface PetaJalurProps {
  */
 export function PetaJalur({ id, data, label, cadangan = 'Keterangan jalur dan daftar pos di bawah tetap dapat dipakai.' }: PetaJalurProps) {
     const wadah = useRef<HTMLDivElement>(null);
+    const [lapisan, setLapisan] = useState<LapisanPeta>('topografi');
     const garis = titikGaris(data);
     const awal = garis[0];
     const akhir = garis.length > 1 ? garis[garis.length - 1] : undefined;
@@ -68,6 +71,7 @@ export function PetaJalur({ id, data, label, cadangan = 'Keterangan jalur dan da
     const { gagal } = usePetaDasar(wadah, {
         pusat: pertama ? [pertama.lng, pertama.lat] : null,
         kunci,
+        lapisan,
         saatSiap: (peta, maplibregl) => {
             const warna = warnaToken('--brand-ink', 'rgb(35, 79, 50)');
 
@@ -102,7 +106,35 @@ export function PetaJalur({ id, data, label, cadangan = 'Keterangan jalur dan da
 
     return (
         <div className="space-y-1">
-            <WadahPeta wadahRef={wadah} id={id} label={label} gagal={gagal} ukuran="h-96" cadangan={cadangan} />
+            <WadahPeta wadahRef={wadah} id={id} label={label} gagal={gagal} lapisan={lapisan} ukuran="h-96" cadangan={cadangan}>
+                {!gagal ? (
+                    <div
+                        role="group"
+                        aria-label="Lapisan peta jalur"
+                        className="absolute left-3 top-3 z-10 inline-flex items-center rounded-full border border-subtle bg-surface/95 p-1 shadow-overlay"
+                    >
+                        {(['satelit', 'topografi'] as const).map((mode) => {
+                            const aktif = lapisan === mode;
+                            return (
+                                <button
+                                    key={mode}
+                                    type="button"
+                                    aria-pressed={aktif}
+                                    onClick={() => setLapisan(mode)}
+                                    className={kelas(
+                                        'min-h-11 rounded-full px-3.5 text-meta font-semibold transition-colors',
+                                        aktif ? 'bg-brand-700 text-on-brand' : 'text-secondary hover:text-primary',
+                                        fokusTerlihat,
+                                        umpanTekan,
+                                    )}
+                                >
+                                    {mode === 'satelit' ? 'Satelit' : 'Topografi'}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
+            </WadahPeta>
             {/* Pos berkoordinat tanpa garis: peta hanya menandai posnya, dan menunggu garis disebut,
                 bukan dibiarkan terbaca seolah rutenya sudah tergambar (T6-M3, spec v3 bagian 6.4). */}
             {data.geometry ? null : (

@@ -42,6 +42,9 @@ use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Profile\ProfilePhotoController;
 use App\Http\Controllers\Profile\TrackDataController;
 use App\Http\Controllers\ProgressiveWebAppController;
+use App\Http\Controllers\PublicDataResmiController;
+use App\Http\Controllers\PublicExploreController;
+use App\Http\Controllers\PublicMobileAppController;
 use App\Http\Controllers\PublicTrailController;
 use App\Http\Controllers\Recommendations\RecommendationController;
 use App\Http\Controllers\ReportPhotoController;
@@ -106,6 +109,9 @@ Route::post('tampilan', [DisplayPreferenceController::class, 'store'])
  * prakiraan cuaca. Cuplikan mesin pencari berumur lebih panjang daripada isinya, dan
  * status yang benar hari ini akan tetap terbaca berhari-hari sesudah jalurnya ditutup.
  */
+Route::get('jelajah', PublicExploreController::class)->name('public.explore');
+Route::get('data-resmi', PublicDataResmiController::class)->name('public.data-resmi');
+Route::get('aplikasi-mobile', PublicMobileAppController::class)->name('public.mobile-app');
 Route::get('pendakian/{trail:slug}', [PublicTrailController::class, 'show'])->name('public.trail');
 Route::get('sitemap.xml', [PublicTrailController::class, 'sitemap'])->name('public.sitemap');
 

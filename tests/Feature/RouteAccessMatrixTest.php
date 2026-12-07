@@ -53,6 +53,15 @@ class RouteAccessMatrixTest extends TestCase
         'pendakian/{trail:slug}',
 
         /*
+         * Halaman publik Figma v4 (Fase W1 dan W4-04): jelajah katalog berumur panjang
+         * tanpa status resmi/cuaca (§94, §95), transparansi data resmi, dan pemasangan
+         * aplikasi mobile PWA. FigmaRedesignContractTest menjaga batas data publiknya.
+         */
+        'jelajah',
+        'data-resmi',
+        'aplikasi-mobile',
+
+        /*
          * Tautan bagikan perbandingan (FR-23): dibuka tanpa akun menurut rancangannya,
          * hanya membaca, tidak diindeks, dan dibatasi laju. ComparisonShareTest menjaga
          * bahwa isinya hanya data publik jalur.

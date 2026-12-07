@@ -15,7 +15,7 @@ interface Props extends PropsBersama {
     petunjukSandi: string;
 }
 
-/** Daftar: empat isian, aturan panjang kata sandi disebut sebelum ditolak. */
+/** Daftar akun Memount: empat isian dengan petunjuk panjang kata sandi sejak awal. */
 export default function Register() {
     const { petunjukSandi } = usePage<Props>().props;
     const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
@@ -30,9 +30,12 @@ export default function Register() {
 
     return (
         <>
-            <h1 className={judulTamu}>Daftar</h1>
+            <h1 className={judulTamu}>Buat akun Memount</h1>
+            <p className="mt-1.5 text-kecil text-secondary">
+                Siapkan profil pendakian Anda agar setiap jalur dinilai terhadap pengalaman nyata Anda.
+            </p>
 
-            <form onSubmit={kirim} className="mt-4 space-y-4" noValidate>
+            <form onSubmit={kirim} className="mt-5 space-y-4" noValidate>
                 <FormField
                     name="name"
                     label="Nama"
@@ -78,11 +81,17 @@ export default function Register() {
                     error={form.errors.password_confirmation}
                 />
 
-                <div className="flex flex-wrap items-center justify-end gap-3">
-                    <Tautan href={login.url()} className={tautanTeks}>Sudah punya akun?</Tautan>
-                    <Button type="submit" processing={form.processing}>Daftar</Button>
-                </div>
+                <Button type="submit" processing={form.processing} className="w-full">
+                    Daftar
+                </Button>
             </form>
+
+            <p className="mt-5 text-kecil text-secondary">
+                Sudah punya akun?{' '}
+                <Tautan href={login.url()} className={tautanTeks}>
+                    Masuk di sini
+                </Tautan>
+            </p>
         </>
     );
 }

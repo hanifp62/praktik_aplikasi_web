@@ -51,7 +51,14 @@ export interface PropsBersama {
     daftarPengingat?: DaftarPengingat | null;
     tema: 'system' | 'light' | 'dark';
     tampilan: { efek: 'otomatis' | 'solid'; gerak: 'sistem' | 'kurangi' };
-    peta: { styleUrl: string | null; rasterTiles: string[]; attribution: string; maxZoom: number };
+    peta: {
+        styleUrl: string | null;
+        rasterTiles: string[];
+        satelliteTiles?: string[];
+        attribution: string;
+        satelliteAttribution?: string | null;
+        maxZoom: number;
+    };
     /** Kunci penyimpanan perangkat per pengguna dan sakelar paket lapangan (W6-R10); null untuk tamu. */
     perangkat: { kunci: string; paket: boolean } | null;
     flash: {

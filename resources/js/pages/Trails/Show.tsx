@@ -32,6 +32,8 @@ import type { GunungApi } from '@/components/trails/types';
 import { TombolSimpan } from '@/components/trails/TombolSimpan';
 import { BarAksi } from '@/components/ui/BarAksi';
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { ModalPasangMobile } from '@/components/ui/ModalPasangMobile';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tautan } from '@/components/ui/Tautan';
 import { AppLayout } from '@/layouts/AppLayout';
@@ -106,6 +108,7 @@ export default function Show() {
     } = usePage<Props>().props;
     const { tampilkanToast } = useKerangka();
     const [mengikutiMemproses, setMengikutiMemproses] = useState(false);
+    const [modalPasang, setModalPasang] = useState(false);
     const adaPeta = petaJalur.geometry !== null || petaJalur.penanda.length > 0;
     const jalurSimpan = { id: trail.id, name: trail.name, ditimbang, adaCatatan };
 
@@ -223,6 +226,21 @@ export default function Show() {
                         <div className="sticky top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] max-h-[calc(100dvh-var(--kepala-atas)-var(--pesan-jaringan,0px)-var(--nav-bawah,0px)-3rem)] space-y-4 overflow-y-auto p-1">
                             <div className="grid grid-cols-2 gap-2">{aksiLebar}</div>
                             <CocokkahUntukSaya kecocokan={kecocokan} idJudul="judul-cocok-lebar" />
+                            <section className="rounded-utama border border-subtle bg-surface-inverse p-5 text-inverse">
+                                <p className="inline-flex items-center gap-1.5 text-label font-bold text-brand-300">
+                                    <Icon name="pos" size={16} />
+                                    Pendamping lapangan
+                                </p>
+                                <p className="mt-1.5 text-kecil font-bold text-inverse">Pasang &amp; lacak GPS di ponsel</p>
+                                <p className="mt-1 text-meta text-inverse/85">
+                                    Bawa garis jalur dan daftar pos {trail.name} ke ponsel Anda untuk pemantauan luring.
+                                </p>
+                                <div className="mt-3">
+                                    <Button size="sm" onClick={() => setModalPasang(true)} className="w-full">
+                                        Pasang Memount Mobile
+                                    </Button>
+                                </div>
+                            </section>
                         </div>
                     </aside>
                 </div>
@@ -249,6 +267,7 @@ export default function Show() {
                 <p role="status" className="sr-only">
                     {pengumuman}
                 </p>
+                <ModalPasangMobile terbuka={modalPasang} onTutup={() => setModalPasang(false)} />
             </div>
         </div>
     );

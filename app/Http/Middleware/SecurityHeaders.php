@@ -77,6 +77,7 @@ class SecurityHeaders
     {
         $sumber = array_filter(array_merge(
             (array) config('hiking.map.raster_tiles', []),
+            (array) config('hiking.map.satellite_tiles', []),
             [config('hiking.map.style_url')]
         ));
 

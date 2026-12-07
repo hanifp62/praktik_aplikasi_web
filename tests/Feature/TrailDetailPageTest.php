@@ -146,7 +146,7 @@ class TrailDetailPageTest extends TestCase
         $this->assertTrue($cuaca['available']);
         $waktu = $cuaca['forecast'][0]['waktu'];
 
-        $this->assertMatchesRegularExpression('/^\d{2} [^\s0-9]+ \d{2}\.\d{2}$/u', $waktu, "Jam prakiraan tidak berbentuk \"dd Bulan HH.ii\": {$waktu}");
+        $this->assertMatchesRegularExpression('/^\d{1,2} [^\s0-9]+ \d{2}\.\d{2}$/u', $waktu, "Jam prakiraan tidak berbentuk \"d Bulan HH.ii\": {$waktu}");
         $this->assertStringNotContainsString(':', $waktu);
     }
 

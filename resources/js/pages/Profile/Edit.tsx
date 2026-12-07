@@ -1,5 +1,5 @@
 import { usePage } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FormInformasiProfil } from '@/components/akun/FormInformasiProfil';
 import { FormKataSandi } from '@/components/akun/FormKataSandi';
 import { FormRekamJejak } from '@/components/akun/FormRekamJejak';
@@ -11,9 +11,15 @@ import { IdentitasProfil } from '@/components/profil/IdentitasProfil';
 import { PerlengkapanPribadi } from '@/components/profil/PerlengkapanPribadi';
 import { TampilanProfil } from '@/components/profil/TampilanProfil';
 import type { IdentitasProfilData, KabarProfil, PengalamanProfil, PerlengkapanProfil, PreferensiProfil } from '@/components/profil/types';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Icon, type NamaIkon } from '@/components/ui/Icon';
+import { usePasangPwa } from '@/components/ui/ModalPasangMobile';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
+import { kelas } from '@/lib/kelas';
 import { dashboard } from '@/routes';
 import type { PropsBersama } from '@/types';
 
@@ -30,50 +36,189 @@ interface Props extends PropsBersama {
     kabar: KabarProfil | null;
 }
 
+type TabProfil = 'profil' | 'tema' | 'perangkat' | 'keamanan';
+
+const daftarTab: Array<{ id: TabProfil; label: string; ikon: NamaIkon }> = [
+    { id: 'profil', label: 'Profil & pengalaman', ikon: 'user' },
+    { id: 'tema', label: 'Tema tampilan', ikon: 'sliders-horizontal' },
+    { id: 'perangkat', label: 'Perangkat mobile', ikon: 'pos' },
+    { id: 'keamanan', label: 'Keamanan & sandi', ikon: 'lock-simple' },
+];
+
 /**
- * Profil (spec v3 bagian 6.15, prototype 14). Urutannya dari yang membentuk penilaian ke yang
- * jarang disentuh: identitas, pengalaman dan preferensi yang diisi sendiri, perlengkapan
- * pribadi, tampilan, privasi (perekaman jejak, lokasi, hapus jejak), akun (nama, email, kata
- * sandi), pintu konsol dan Keluar, lalu penghapusan akun terakhir, terpisah dari yang lain.
- * Pilihan bahasa tidak ditampilkan sampai terjemahan Inggris ada (DK-40).
+ * Profil & Pengaturan Figma v4 (W2-07 & W4-01..03): tata letak dua kolom dengan bilah tab
+ * samping di layar lebar (Profil & pengalaman, Tema tampilan, Perangkat mobile, Keamanan &
+ * sandi) dan tab gulir ringkas di ponsel. Seluruh aksi nyata tetap tersedia dan aktif.
  */
 export default function Edit() {
-    const { status, perluVerifikasi, rekamJejak, pesanJejak, petunjukSandi, identitas, pengalaman, preferensi, perlengkapan, kabar } = usePage<Props>().props;
+    const { status, perluVerifikasi, rekamJejak, pesanJejak, petunjukSandi, identitas, pengalaman, preferensi, perlengkapan, kabar, errors } = usePage<Props>().props;
+    const { bisaPrompt, status: statusPwa, pasangSekarang } = usePasangPwa();
+
+    const tabAwal = (): TabProfil => {
+        if (errors?.current_password || errors?.password || errors?.email || errors?.name || status) {
+            return 'keamanan';
+        }
+        if (kabar?.bagian === 'privasi') {
+            return 'perangkat';
+        }
+        return 'profil';
+    };
+
+    const [tabAktif, setTabAktif] = useState<TabProfil>(tabAwal);
 
     return (
-        <div className="py-6">
-            <div className="mx-auto max-w-2xl space-y-6 px-4 sm:px-6">
-                <PageHeader induk={{ href: dashboard.url(), label: 'Beranda' }} title="Profil" />
+        <div className="py-6 lg:py-8">
+            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+                <PageHeader induk={{ href: dashboard.url(), label: 'Beranda' }} title="Profil & pengaturan" description="Kelola pengalaman pendakian, tema tampilan, perangkat mobile, dan keamanan akun Anda." />
 
-                <IdentitasProfil identitas={identitas} kabar={kabar} />
+                {/* Tab gulir horizontal di ponsel/tablet (< 1024 px) */}
+                <div role="tablist" aria-label="Bagian pengaturan profil" className="relative mb-6 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+                    {daftarTab.map((tab) => {
+                        const terpilih = tabAktif === tab.id;
+                        return (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                role="tab"
+                                aria-selected={terpilih}
+                                onClick={() => setTabAktif(tab.id)}
+                                className={kelas(
+                                    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                    terpilih
+                                        ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                        : 'border-control bg-surface text-secondary hover:bg-surface-sunken hover:text-primary',
+                                    fokusTerlihat,
+                                    umpanTekan,
+                                )}
+                            >
+                                <Icon name={tab.ikon} size={16} />
+                                <span>{tab.label}</span>
+                            </button>
+                        );
+                    })}
+                </div>
 
-                <BagianRincian id="judul-pengalaman" judul="Pengalaman" rincian={pengalaman.rincian} ubah={pengalaman.lengkap ? pengalaman.ubah : null}>
-                    <p className="mt-3 text-kecil text-secondary">
-                        Ini masukan, bukan sertifikasi. Riwayat dipakai sebagai konteks penilaian, tetapi tingkat Anda tidak naik otomatis. Ubah sendiri bila menurut Anda sudah berubah.
-                    </p>
-                    {pengalaman.lengkap ? null : (
-                        <Button href={pengalaman.ubah} className="mt-3">
-                            Isi profil pendaki
-                        </Button>
-                    )}
-                </BagianRincian>
+                <div className="grid gap-8 lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:items-start">
+                    {/* Sidebar navigasi pengaturan di desktop (Figma W2-07) */}
+                    <aside aria-label="Menu pengaturan profil" className="hidden space-y-4 lg:sticky lg:top-[calc(var(--kepala-atas)+var(--pesan-jaringan,0px)+1.5rem)] lg:block">
+                        <nav className="rounded-utama border border-subtle bg-surface p-2">
+                            <div role="tablist" aria-orientation="vertical" className="space-y-1">
+                                {daftarTab.map((tab) => {
+                                    const terpilih = tabAktif === tab.id;
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={terpilih}
+                                            onClick={() => setTabAktif(tab.id)}
+                                            className={kelas(
+                                                'flex min-h-11 w-full items-center gap-2.5 rounded-control px-3.5 text-left text-kecil transition-colors',
+                                                terpilih
+                                                    ? 'bg-brand-100 font-bold text-brand-900'
+                                                    : 'font-medium text-secondary hover:bg-surface-sunken hover:text-primary',
+                                                fokusTerlihat,
+                                                umpanTekan,
+                                            )}
+                                        >
+                                            <Icon name={tab.ikon} size={20} />
+                                            <span>{tab.label}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </nav>
 
-                <BagianRincian id="judul-preferensi" judul="Preferensi" rincian={preferensi.rincian} ubah={pengalaman.lengkap ? preferensi.ubah : null} />
+                        <PintuAkun />
+                    </aside>
 
-                <PerlengkapanPribadi perlengkapan={perlengkapan} kabar={kabar} />
+                    {/* Isi tab aktif */}
+                    <div className="min-w-0 space-y-6">
+                        {tabAktif === 'profil' ? (
+                            <>
+                                <IdentitasProfil identitas={identitas} kabar={kabar} />
 
-                <TampilanProfil />
+                                <BagianRincian id="judul-pengalaman" judul="Pengalaman" rincian={pengalaman.rincian} ubah={pengalaman.lengkap ? pengalaman.ubah : null}>
+                                    <p className="mt-3 text-kecil text-secondary">
+                                        Ini masukan, bukan sertifikasi. Riwayat dipakai sebagai konteks penilaian, tetapi tingkat Anda tidak naik otomatis. Ubah sendiri bila menurut Anda sudah berubah.
+                                    </p>
+                                    {pengalaman.lengkap ? null : (
+                                        <Button href={pengalaman.ubah} className="mt-3">
+                                            Isi profil pendaki
+                                        </Button>
+                                    )}
+                                </BagianRincian>
 
-                <FormRekamJejak rekamJejak={rekamJejak} pesan={pesanJejak} />
-                <DataLokasi kabar={kabar} />
+                                <BagianRincian id="judul-preferensi" judul="Preferensi" rincian={preferensi.rincian} ubah={pengalaman.lengkap ? preferensi.ubah : null} />
 
-                <FormInformasiProfil perluVerifikasi={perluVerifikasi} status={status} />
-                <FormKataSandi petunjukSandi={petunjukSandi} />
+                                <PerlengkapanPribadi perlengkapan={perlengkapan} kabar={kabar} />
+                            </>
+                        ) : null}
 
-                <PintuAkun />
+                        {tabAktif === 'tema' ? <TampilanProfil /> : null}
 
-                <div className="border-t border-subtle pt-6">
-                    <HapusAkun />
+                        {tabAktif === 'perangkat' ? (
+                            <>
+                                <Card
+                                    title="Aplikasi Memount Mobile (PWA)"
+                                    subtitle="Pasang ke layar utama ponsel untuk mode lapangan kontras tinggi 7:1 dan pelacakan GPS."
+                                >
+                                    <p className="text-kecil text-secondary">
+                                        Rencana trip, checklist persiapan kritis, dan profil pendakian dari perangkat ini otomatis tersinkron ke ponsel Anda saat masuk dengan akun yang sama.
+                                    </p>
+
+                                    <div aria-live="polite" className="mt-4 empty:hidden">
+                                        {statusPwa === 'terpasang' ? (
+                                            <Alert variant="success">Memount sudah terpasang sebagai aplikasi di perangkat ini.</Alert>
+                                        ) : null}
+                                        {statusPwa === 'memasang' ? (
+                                            <Alert variant="info">Aplikasi Memount sedang dipasang melalui konfirmasi peramban.</Alert>
+                                        ) : null}
+                                        {statusPwa === 'panduan' ? (
+                                            <div className="rounded-control border border-subtle bg-surface-sunken p-3.5 text-meta text-secondary">
+                                                <p className="font-bold text-primary">Cara pasang cepat:</p>
+                                                <p className="mt-1">
+                                                    Android Chrome/Edge: menu tiga titik lalu Tambahkan ke layar utama. iPhone Safari: tombol Bagikan lalu Tambah ke Layar Utama.
+                                                </p>
+                                            </div>
+                                        ) : null}
+                                    </div>
+
+                                    <div className="mt-4 flex flex-wrap gap-2">
+                                        <Button size="sm" onClick={pasangSekarang}>
+                                            <Icon name="arrow-down" size={16} />
+                                            {statusPwa === 'terpasang'
+                                                ? 'Sudah terpasang'
+                                                : bisaPrompt
+                                                  ? 'Pasang Aplikasi Sekarang (Otomatis)'
+                                                  : 'Lihat panduan pasang'}
+                                        </Button>
+                                        <Button variant="secondary" size="sm" href="/aplikasi-mobile">
+                                            Detail fitur mobile
+                                        </Button>
+                                    </div>
+                                </Card>
+
+                                <FormRekamJejak rekamJejak={rekamJejak} pesan={pesanJejak} />
+                                <DataLokasi kabar={kabar} />
+                            </>
+                        ) : null}
+
+                        {tabAktif === 'keamanan' ? (
+                            <>
+                                <FormInformasiProfil perluVerifikasi={perluVerifikasi} status={status} />
+                                <FormKataSandi petunjukSandi={petunjukSandi} />
+
+                                <div className="lg:hidden">
+                                    <PintuAkun />
+                                </div>
+
+                                <div className="border-t border-subtle pt-6">
+                                    <HapusAkun />
+                                </div>
+                            </>
+                        ) : null}
+                    </div>
                 </div>
             </div>
         </div>

@@ -15,7 +15,7 @@ class InertiaLayoutTest extends TestCase
 {
     public function test_every_react_layout_and_page_root_has_the_main_landmark(): void
     {
-        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/pages/Welcome.tsx'] as $berkas) {
+        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/layouts/PublicLayout.tsx'] as $berkas) {
             $this->assertStringContainsString('id="konten"', File::get(resource_path($berkas)), $berkas);
         }
     }
@@ -55,13 +55,13 @@ class InertiaLayoutTest extends TestCase
      */
     public function test_every_page_wrapper_sets_the_tab_title(): void
     {
-        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/components/trips/TataLetakPendakian.tsx', 'js/pages/Welcome.tsx'] as $berkas) {
+        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/layouts/PublicLayout.tsx', 'js/components/trips/TataLetakPendakian.tsx'] as $berkas) {
             $this->assertStringContainsString('<JudulHalaman />', File::get(resource_path($berkas)), $berkas);
         }
 
         foreach (File::allFiles(resource_path('js/pages')) as $halaman) {
             $isi = $halaman->getContents();
-            $this->assertMatchesRegularExpression('/AppLayout|GuestLayout|TataLetakPendakian|JudulHalaman/', $isi, $halaman->getRelativePathname().' tidak memakai pembungkus yang memasang judul.');
+            $this->assertMatchesRegularExpression('/AppLayout|GuestLayout|PublicLayout|TataLetakPendakian|JudulHalaman/', $isi, $halaman->getRelativePathname().' tidak memakai pembungkus yang memasang judul.');
         }
     }
 

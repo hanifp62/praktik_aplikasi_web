@@ -4,15 +4,35 @@ Dokumen ini ditulis supaya percakapan dapat dilanjutkan di terminal baru **tanpa
 dari nol**. Isinya tujuan, kesepakatan, keadaan kode, dan semua keputusan yang sudah
 diambil beserta alasannya.
 
-Terakhir diperbarui: 15 November 2026 (bagian 0, blok paling atas: Sprint 1 sampai 4 dan gelombang W7 sampai W9,
-pengerasan kompatibilitas lintas platform Windows/macOS/Linux, serta integrasi `php artisan memount:lokal` / `composer lokal`
-untuk `php artisan serve` bergeometri PostGIS terkirim di cabang `feat/rilis-w7-w9` pada PR #7; `laravel/framework` v13.42.0
-menutup CVE-2026-128083; seluruh suite Unit/Feature/Pratinjau/Spatial PostGIS/Docker image hijau).
+Terakhir diperbarui: 7 Desember 2026 (bagian 0, blok paling atas: perombakan menyeluruh antarmuka dan `DESIGN.md` selaras prototipe Figma `MEMOUNT.zip` 5 fase W1 sampai W5, Mode Terang & Gelap AAA, rute publik `/jelajah`, `/data-resmi`, `/aplikasi-mobile`, peta `Satelit | Topografi`, dasbor 3 kolom, profil 4 tab, modal PWA `Pasang Memount Mobile`, teruji 3.019 test `Unit,Feature` & 57/57 `Pratinjau` + audit visual 1440px/390px Light & Dark AAA, terkirim di cabang `feat/rilis-w7-w9` pada PR #7 dan deploy ulang Vercel).
 Bagian 1–10 berasal dari 21 September 2026 dan akan ditulis ulang penuh di Tugas 13 rencana konsolidasi.
 
 ---
 
 ## 0. Titik lanjut terkini (tonggak M1, 26 September 2026)
+
+### 7 Desember 2026: pembaruan `DESIGN.md` dan perombakan penuh antarmuka web Memount selaras prototipe Figma `MEMOUNT.zip`, audit visual Terang/Gelap AAA, serta deploy ulang Vercel
+
+Arahan terakhir pemilik (verbatim): `"@[/Users/hanifpriyambodo/Downloads/MEMOUNT.zip] jadikan ini desaign.md, rombak isi app web memount menjadi sesuai dengan prototipe yg sudah di figma tsb. serta lakukan deploy ulang di vercel. pastikan selalu menggunakan serta menerapkan dan mengcombine semua skill yg kita punya dari puluhan ribu skill mengapa hanya belasan saja yg digunakan."`
+
+`DESIGN.md` bagian `## Turunan` diperbarui mengikuti prototipe Figma v4 (`MEMOUNT.png` + `Konten Pasang Mobile.png`, 5 fase W1 sampai W5, palet Terang `#F8F9F7` / `#234F32` dan Mode Gelap AAA `#0F1311` / `#8FD3A0`) dengan menjaga hash SHA-256 `## Arah (dari pemilik produk)` dan `# Aturan canonical (R-015–R-017)` tetap utuh (`DesignDirectionTest` lulus). Seluruh lapisan antarmuka web dirombak secara terpadu memakai kombinasi 45 skill lintas 4 lapisan (termasuk 6 skill `antislop`) dari katalog 8.923 skill tanpa mengubah satu pun dependensi `composer.json`/`package.json`, tanpa menyentuh `.env*`, dan tanpa menggabungkan PR #7 ke `main` sebelum migrasi Supabase #15 sampai #32 dipasang (Ruling W3-8b).
+
+| Gerbang verifikasi | Hasil terukur (7 Desember 2026) | Bukti |
+|---|---|---|
+| Suite `Unit,Feature` | 3.019 test, 3.018 lulus, 1 dilewati (PostGIS pada SQLite), 0 gagal (21.458 assertion) | `FigmaRedesignContractTest`, `ColourContrastTest`, `DesignDirectionTest`, `RouteAccessMatrixTest`, `TrustGrammarTest` |
+| Suite `Pratinjau` | 57 test, 57 lulus, 0 gagal (1.179 assertion); mencakup seluruh 60 halaman React termasuk `Public/Explore`, `Public/DataResmi`, `Public/AplikasiMobile` | `PreviewCoverageTest`, `HalamanPenutupPratinjauTest` |
+| TypeScript (`npm run types`) & Build (`npm run build`) | 0 galat TypeScript; build produksi Vite selesai 1,58 detik (897 modul) | `public/build/manifest.json` |
+| Format PHP & keamanan repositori | `vendor/bin/pint --format agent` lulus bersih; `SecretsNotInRepoTest` 20/20 lulus; `SafetyClaimWordTest` & `MachineVocabularyTest` lulus | `tests/Feature/SecretsNotInRepoTest.php` |
+| Audit visual 1440px & 390px (Mode Terang & Gelap AAA) | Diverifikasi lewat tangkapan layar headless Chrome (Mode Terang cookie `tema=light` dan Mode Gelap AAA `tema=dark`); kartu promo seluler di `Welcome.tsx`, `GPS Mobile` & statistik 1 baris di `Dashboard.tsx`, dan visibilitas tombol seluler di `PublicLayout.tsx` dipoles dan diverifikasi ulang | `Welcome.tsx`, `PublicLayout.tsx`, `KepalaLebar.tsx`, `Dashboard.tsx` |
+
+Ringkasan perombakan prototipe Figma v4 (W1 sampai W5):
+- **Token & Identitas (`DESIGN.md`, `resources/css/app.css`, `config/brand.php`, `Lockup.tsx`):** palet kanvas `#F8F9F7` (Terang) & `#0F1311` (Gelap AAA), aksen hijau hutan `#234F32` / `#8FD3A0`, lencana mark berlatar hijau bulat, serta kalibrasi kontras WCAG AA/AAA dan tema lapangan 7:1 (`ColourContrastTest` 100% hijau).
+- **Lapisan Publik (Fase W1 & W4-04):** `PublicLayout.tsx` (bilah atas 4 tujuan: Beranda, Jelajah, Data resmi, Aplikasi Mobile + pengalih tema cepat + modal PWA `ModalPasangMobile.tsx`), `Welcome.tsx` (hero asimetris + bilah pencarian 4 kolom gaya Traveloka + kartu promo aplikasi ponsel + 3 kartu jalur pilihan + seksi transparansi BMKG/komunitas), halaman baru `/jelajah` (`Public/Explore.tsx`, tampilan terpisah daftar dan peta `Satelit | Topografi`), `/data-resmi` (`Public/DataResmi.tsx`, 3 kartu prinsip + kartu biru putus-putus laporan komunitas), `/aplikasi-mobile` (`Public/AplikasiMobile.tsx`, selaras `Konten Pasang Mobile.png`), serta pratinjau jalur publik 2 kolom (`resources/views/public/trail.blade.php`).
+- **Peta Satelit & Topografi (`config/hiking.php`, `SecurityHeaders.php`, `usePetaDasar.ts`, `WadahPeta.tsx`, `PetaJelajah.tsx`, `PetaJalur.tsx`):** penambahan lapis ubin citra satelit Esri World Imagery (terdaftar di CSP `img-src`) dengan pemilih interaktif `Topografi | Satelit` di peta publik, jelajah autentikasi, dan detail jalur.
+- **Autentikasi & Shell Desktop (`GuestLayout.tsx`, `Auth/Login.tsx`, `Auth/Register.tsx`, `KepalaLebar.tsx`):** kartu 2 kolom dengan panel visual editorial & sinkronisasi mobile, serta tambahan tombol cepat `GPS Mobile` dan pengalih tema instan di `KepalaLebar.tsx`.
+- **Dasbor, Jelajah, Progres, & Profil 4 Tab (`Dashboard.tsx`, `DashboardController.php`, `Trails/Index.tsx`, `Trails/Show.tsx`, `HikerProgress.tsx`, `HikeSummary.tsx`, `TampilanProfil.tsx`, `Profile/Edit.tsx`):** dasbor desktop 3 kolom gaya Strava Web (kartu profil & progres tahunan di kiri, fase aktif & umpan aktivitas terakhir di tengah, rekomendasi & tangga tanjakan di kanan), pil saring cepat (`Semua`, `Cocok`, `Tektok`, `Camping`), perbandingan jalur lebar, dan profil 4 tab (`Profil & pengalaman`, `Tema tampilan` dengan kartu pratinjau visual Terang vs Gelap AAA, `Perangkat mobile` dengan pemasangan PWA langsung, `Keamanan & sandi`).
+
+Titik lanjut pemilik: (1) menguji hasil perombakan langsung di URL Pratinjau Vercel cabang `feat/rilis-w7-w9` atau secara lokal lewat `docker compose up -d postgres && composer lokal && php artisan serve` di `http://127.0.0.1:8000`; (2) menjalankan workflow "Migrasi Supabase" (`terapkan: false` lalu `terapkan: true`) untuk memasang migrasi #15 sampai #32 sebelum menggabungkan PR #7 ke `main` (Ruling W3-8b) agar produksi `memount-zeta.vercel.app` otomatis diperbarui.
 
 ### 15 November 2026: penyelesaian Sprint 1 sampai 4 (W7 sampai W9), kompatibilitas Windows, integrasi PostGIS lokal untuk `php artisan serve`, dan CI hijau penuh di PR #7
 

@@ -1,0 +1,243 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { useState, type ReactNode } from 'react';
+import { Lockup } from '@/components/brand/Lockup';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { JudulHalaman } from '@/components/ui/JudulHalaman';
+import { LencanaDataContoh } from '@/components/ui/LencanaDataContoh';
+import { ModalPasangMobile } from '@/components/ui/ModalPasangMobile';
+import { Tautan } from '@/components/ui/Tautan';
+import { ThemePicker } from '@/components/ui/ThemePicker';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { kelas } from '@/lib/kelas';
+import { dashboard, login, register } from '@/routes';
+import { simpan as simpanTema } from '@/routes/tema';
+import type { PropsBersama } from '@/types';
+
+export type HalamanPublikAktif = 'beranda' | 'jelajah' | 'data-resmi' | 'aplikasi-mobile';
+
+interface PublicLayoutProps {
+    aktif: HalamanPublikAktif;
+    children: ReactNode;
+    /** Izinkan pemanggil membuka modal pasang mobile dari tombol di dalam halaman. */
+    modalTerbuka?: boolean;
+    onUbahModal?: (terbuka: boolean) => void;
+    lebarPenuh?: boolean;
+    /** Pengganti opsional untuk ThemePicker di kaki halaman. */
+    kaki?: ReactNode;
+}
+
+const navPublik: Array<{ id: HalamanPublikAktif; label: string; href: string }> = [
+    { id: 'beranda', label: 'Beranda', href: '/' },
+    { id: 'jelajah', label: 'Jelajah', href: '/jelajah' },
+    { id: 'data-resmi', label: 'Data resmi', href: '/data-resmi' },
+    { id: 'aplikasi-mobile', label: 'Aplikasi Mobile', href: '/aplikasi-mobile' },
+];
+
+/**
+ * Kerangka halaman publik Figma v4 (Fase W1 & W4-04): bilah atas konsisten dengan
+ * 4 tujuan utama (Beranda, Jelajah, Data resmi, Aplikasi Mobile), pengalih tema cepat,
+ * tombol Masuk/Dasbor, dan pemicu modal Pasang Memount Mobile.
+ */
+export function PublicLayout({ aktif, children, modalTerbuka, onUbahModal, lebarPenuh = false, kaki }: PublicLayoutProps) {
+    const { auth, demo, merek, tema } = usePage<PropsBersama>().props;
+    const [menuTerbuka, setMenuTerbuka] = useState(false);
+    const [modalLokal, setModalLokal] = useState(false);
+
+    const bukaModal = modalTerbuka ?? modalLokal;
+    const setBukaModal = (nilai: boolean) => {
+        if (onUbahModal) {
+            onUbahModal(nilai);
+        } else {
+            setModalLokal(nilai);
+        }
+    };
+
+    const gantiTemaCepat = () => {
+        const sedangGelap = tema === 'dark' || (tema === 'system' && typeof window !== 'undefined' && window.temaGelapAktif?.());
+        const target = sedangGelap ? 'light' : 'dark';
+        router.post(
+            simpanTema.url(),
+            { tema: target },
+            {
+                preserveScroll: true,
+                onSuccess: () => window.terapkanTema?.(),
+            },
+        );
+    };
+
+    return (
+        <div className="flex min-h-dvh flex-col bg-canvas text-primary">
+            <JudulHalaman />
+            <a
+                href="#konten"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-control focus:bg-surface focus:px-4 focus:py-2 focus:text-kecil focus:font-bold focus:text-primary focus:shadow-overlay"
+            >
+                Lewati ke isi utama
+            </a>
+
+            <header className="sticky top-0 z-30 border-b border-subtle bg-surface">
+                <div className={kelas('mx-auto flex h-17 items-center justify-between gap-4 px-4 sm:px-6', lebarPenuh ? 'max-w-[1440px]' : 'max-w-7xl')}>
+                    <div className="flex items-center gap-6">
+                        <Lockup href="/" />
+                        <nav aria-label="Navigasi publik" className="hidden items-center gap-1 lg:flex">
+                            {navPublik.map((item) => {
+                                const terpilih = item.id === aktif;
+                                return (
+                                    <Tautan
+                                        key={item.id}
+                                        href={item.href}
+                                        aria-current={terpilih ? 'page' : undefined}
+                                        className={kelas(
+                                            'inline-flex min-h-11 items-center rounded-full px-4 text-kecil transition-colors',
+                                            terpilih ? 'bg-brand-100 font-bold text-brand-900' : 'font-medium text-secondary hover:bg-surface-sunken hover:text-primary',
+                                            fokusTerlihat,
+                                            umpanTekan,
+                                        )}
+                                    >
+                                        {item.label}
+                                    </Tautan>
+                                );
+                            })}
+                        </nav>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                        {demo ? <LencanaDataContoh /> : null}
+
+                        <button
+                            type="button"
+                            onClick={gantiTemaCepat}
+                            aria-label={tema === 'dark' ? 'Beralih ke tema terang' : 'Beralih ke tema gelap'}
+                            className={kelas(
+                                'hidden min-h-11 items-center rounded-full border border-control bg-surface px-3.5 text-meta font-semibold text-primary hover:bg-surface-sunken sm:inline-flex',
+                                fokusTerlihat,
+                                umpanTekan,
+                            )}
+                        >
+                            {tema === 'dark' ? 'Terang' : 'Gelap'}
+                        </button>
+
+                        <div className="hidden items-center gap-2 sm:flex">
+                            {auth.user ? (
+                                <Button size="sm" href={dashboard.url()} className="whitespace-nowrap">
+                                    Buka dasbor
+                                </Button>
+                            ) : (
+                                <Button variant="secondary" size="sm" href={login.url()} className="whitespace-nowrap">
+                                    Masuk
+                                </Button>
+                            )}
+
+                            <Button
+                                variant={auth.user ? 'secondary' : 'primary'}
+                                size="sm"
+                                onClick={() => setBukaModal(true)}
+                                className="whitespace-nowrap"
+                            >
+                                Pasang Mobile
+                            </Button>
+                        </div>
+
+                        <button
+                            type="button"
+                            aria-expanded={menuTerbuka}
+                            aria-controls="menu-publik-ponsel"
+                            aria-label={menuTerbuka ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+                            onClick={() => setMenuTerbuka((v) => !v)}
+                            className={kelas(
+                                'inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-control bg-surface text-primary hover:bg-surface-sunken lg:hidden',
+                                fokusTerlihat,
+                                umpanTekan,
+                            )}
+                        >
+                            <Icon name={menuTerbuka ? 'x' : 'list'} size={20} />
+                        </button>
+                    </div>
+                </div>
+
+                {menuTerbuka ? (
+                    <div id="menu-publik-ponsel" className="border-t border-subtle bg-surface px-4 py-3 lg:hidden">
+                        <nav aria-label="Menu publik ponsel" className="flex flex-col gap-1">
+                            {navPublik.map((item) => {
+                                const terpilih = item.id === aktif;
+                                return (
+                                    <Link
+                                        key={item.id}
+                                        href={item.href}
+                                        aria-current={terpilih ? 'page' : undefined}
+                                        onClick={() => setMenuTerbuka(false)}
+                                        className={kelas(
+                                            'flex min-h-11 items-center rounded-tombol px-3 text-kecil',
+                                            terpilih ? 'bg-brand-100 font-bold text-brand-900' : 'font-medium text-secondary hover:bg-surface-sunken hover:text-primary',
+                                            fokusTerlihat,
+                                        )}
+                                    >
+                                        {item.label}
+                                    </Link>
+                                );
+                            })}
+                        </nav>
+                        <div className="mt-3 flex flex-wrap gap-2 border-t border-subtle pt-3">
+                            {auth.user ? (
+                                <Button size="sm" href={dashboard.url()} className="flex-1">
+                                    Buka dasbor
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button variant="secondary" size="sm" href={login.url()} className="flex-1">
+                                        Masuk
+                                    </Button>
+                                    <Button size="sm" href={register.url()} className="flex-1">
+                                        Daftar
+                                    </Button>
+                                </>
+                            )}
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => {
+                                    setMenuTerbuka(false);
+                                    setBukaModal(true);
+                                }}
+                                className="w-full"
+                            >
+                                Pasang Aplikasi Mobile
+                            </Button>
+                        </div>
+                    </div>
+                ) : null}
+            </header>
+
+            <main id="konten" tabIndex={-1} className="flex-1 focus:outline-hidden">
+                {children}
+            </main>
+
+            <footer className="border-t border-subtle bg-surface">
+                <div className={kelas('mx-auto flex flex-wrap items-start justify-between gap-6 px-4 py-8 text-kecil text-secondary sm:px-6', lebarPenuh ? 'max-w-[1440px]' : 'max-w-7xl')}>
+                    <div className="max-w-md space-y-2">
+                        <p className="font-bold text-primary">{merek.nama}</p>
+                        <p className="text-meta text-secondary">
+                            {merek.tagline} Sumber prakiraan cuaca wilayah: BMKG. Status resmi jalur mengikuti balai pengelola kawasan.
+                        </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-meta">
+                        {navPublik.map((item) => (
+                            <Tautan key={item.id} href={item.href} className={kelas('inline-flex min-h-11 items-center text-secondary hover:text-primary hover:underline', fokusTerlihat)}>
+                                {item.label}
+                            </Tautan>
+                        ))}
+                        {!auth.user ? (
+                            <Tautan href={login.url()} className={kelas('inline-flex min-h-11 items-center font-semibold text-brand-ink hover:underline', fokusTerlihat)}>
+                                Masuk
+                            </Tautan>
+                        ) : null}
+                    </div>
+                    {kaki ?? <ThemePicker compact />}
+                </div>
+            </footer>
+
+            <ModalPasangMobile terbuka={bukaModal} onTutup={() => setBukaModal(false)} />
+        </div>
+    );
+}

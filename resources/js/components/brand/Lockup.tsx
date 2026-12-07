@@ -16,15 +16,17 @@ interface LockupProps {
 export function Lockup({ href, size = 'md', className }: LockupProps) {
     const { merek } = usePage<PropsBersama>().props;
 
-    const [tanda, huruf, jarak] =
+    const [kotak, tanda, huruf, jarak] =
         size === 'lg'
-            ? ['h-12 w-12', 'text-2xl tracking-wider', 'gap-3']
-            : ['h-8 w-8', 'text-[1.0625rem] tracking-[0.06em]', 'gap-2.5'];
+            ? ['h-12 w-12 rounded-tombol', 'h-7 w-7', 'text-2xl tracking-wider', 'gap-3']
+            : ['h-9 w-9 rounded-control', 'h-5 w-5', 'text-[1.0625rem] tracking-[0.06em]', 'gap-2.5'];
 
     const isi = (
         <>
-            <Mark className={`${tanda} text-logo-mark`} />
-            <span className={`font-sans font-bold uppercase leading-none text-logo-type ${huruf}`}>{merek.nama}</span>
+            <span className={`inline-flex shrink-0 items-center justify-center bg-brand-700 text-on-brand ${kotak}`}>
+                <Mark className={tanda} />
+            </span>
+            <span className={`font-sans font-extrabold uppercase leading-none text-logo-type ${huruf}`}>{merek.nama}</span>
         </>
     );
 
