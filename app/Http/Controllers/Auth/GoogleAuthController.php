@@ -5,17 +5,24 @@ namespace App\Http\Controllers\Auth;
 use App\Exceptions\GoogleAuthException;
 use App\Http\Controllers\Controller;
 use App\Models\MobileApiToken;
+use App\Models\User;
 use App\Services\Auth\GoogleAuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Pengendali alur OAuth 2.0 Authorization Code + PKCE (S256) untuk Masuk & Daftar dengan Google.
+ * Pengendali alur Masuk & Daftar dengan Google untuk Web Desktop (`/login`, `/register`)
+ * dan Mobile PWA (`/mobile`).
  *
- * Bekerja seragam untuk Web Desktop (`/login`, `/register`) dan Mobile PWA (`/mobile`):
- * token identitas Google tidak pernah dikirim ke JavaScript peramban, state + nonce + PKCE
- * verifier disimpan satu kali di sesi server, dan sesi diregenerasi saat masuk.
+ * Mendukung dua jalur resmi yang sama-sama memverifikasi tanda tangan RS256 JWT terhadap JWKS
+ * resmi Google di sisi server:
+ * 1. OAuth 2.0 Authorization Code + PKCE S256 langsung ke Google (prioritas utama bila
+ *    `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` tersedia).
+ * 2. Jembatan Firebase Identity Toolkit (`GOOGLE_FIREBASE_PROJECT_ID` +
+ *    `GOOGLE_FIREBASE_AUTH_BRIDGE_URL`) dengan serah-terima fragmen URL ke POST satu asal
+ *    ber-CSRF sehingga cookie sesi SameSite=Lax dan CSP ketat Memount tetap utuh.
  */
 class GoogleAuthController extends Controller
 {
@@ -37,20 +44,36 @@ class GoogleAuthController extends Controller
         }
 
         $state = bin2hex(random_bytes(32));
-        $nonce = bin2hex(random_bytes(32));
-        $pkce = $googleAuth->generatePkcePair();
+
+        if ($googleAuth->isDirectOAuthConfigured()) {
+            $nonce = bin2hex(random_bytes(32));
+            $pkce = $googleAuth->generatePkcePair();
+
+            $request->session()->put(self::SESSION_KEY, [
+                'provider' => 'direct',
+                'state' => $state,
+                'nonce' => $nonce,
+                'verifier' => $pkce['verifier'],
+                'intent' => $intent,
+                'mode' => $mode,
+                'created_at' => now()->timestamp,
+            ]);
+
+            return redirect()->away(
+                $googleAuth->buildAuthorizationUrl($request, $state, $nonce, $pkce['challenge'])
+            );
+        }
 
         $request->session()->put(self::SESSION_KEY, [
+            'provider' => 'firebase',
             'state' => $state,
-            'nonce' => $nonce,
-            'verifier' => $pkce['verifier'],
             'intent' => $intent,
             'mode' => $mode,
             'created_at' => now()->timestamp,
         ]);
 
         return redirect()->away(
-            $googleAuth->buildAuthorizationUrl($request, $state, $nonce, $pkce['challenge'])
+            $googleAuth->buildFirebaseBridgeUrl($state, route('auth.google.bridge'))
         );
     }
 
@@ -106,9 +129,72 @@ class GoogleAuthController extends Controller
             return $this->gagalKembali($intent, $mode, $galat->getMessage());
         }
 
-        $user = $result['user'];
-        $isNew = $result['is_new'];
+        return $this->selesaikanMasuk($request, $result['user'], $result['is_new'], $intent);
+    }
 
+    /**
+     * Halaman serah-terima satu asal: membaca fragmen `#id_token` & `#state` (yang tidak pernah
+     * terkirim ke log server) lalu mengirim POST ber-CSRF ke `firebaseCallback()`.
+     */
+    public function bridge(): Response
+    {
+        return response()
+            ->view('auth.google-bridge')
+            ->header('Cache-Control', 'no-store, private');
+    }
+
+    public function firebaseCallback(Request $request, GoogleAuthService $googleAuth): RedirectResponse
+    {
+        $saved = $request->session()->pull(self::SESSION_KEY);
+        $intent = is_array($saved) && ($saved['intent'] ?? null) === 'mobile' ? 'mobile' : 'web';
+        $mode = is_array($saved) && ($saved['mode'] ?? null) === 'register' ? 'register' : 'login';
+
+        $providerError = trim((string) $request->input('error', ''));
+
+        if ($providerError !== '') {
+            $pesan = $providerError === 'cancelled'
+                ? 'Proses masuk dengan Google dibatalkan.'
+                : 'Google mengembalikan galat autentikasi. Silakan coba lagi.';
+
+            return $this->gagalKembali($intent, $mode, $pesan);
+        }
+
+        if (! is_array($saved) || ($saved['provider'] ?? null) !== 'firebase') {
+            return $this->gagalKembali($intent, $mode, 'Sesi autentikasi Google tidak ditemukan atau sudah dipakai. Silakan coba lagi.');
+        }
+
+        $createdAt = (int) ($saved['created_at'] ?? 0);
+
+        if ($createdAt <= 0 || (now()->timestamp - $createdAt) > self::STATE_TTL_SECONDS) {
+            return $this->gagalKembali($intent, $mode, 'Sesi autentikasi Google sudah kedaluwarsa. Silakan ulangi dari awal.');
+        }
+
+        $incomingState = $request->input('state');
+        $expectedState = (string) ($saved['state'] ?? '');
+        $idToken = $request->input('id_token');
+
+        if (
+            ! is_string($incomingState)
+            || $expectedState === ''
+            || ! hash_equals($expectedState, $incomingState)
+            || ! is_string($idToken)
+            || trim($idToken) === ''
+        ) {
+            return $this->gagalKembali($intent, $mode, 'Parameter autentikasi Google tidak cocok. Silakan coba lagi.');
+        }
+
+        try {
+            $identity = $googleAuth->verifyFirebaseIdToken($idToken);
+            $result = $googleAuth->findOrCreateUser($identity);
+        } catch (GoogleAuthException $galat) {
+            return $this->gagalKembali($intent, $mode, $galat->getMessage());
+        }
+
+        return $this->selesaikanMasuk($request, $result['user'], $result['is_new'], $intent);
+    }
+
+    private function selesaikanMasuk(Request $request, User $user, bool $isNew, string $intent): RedirectResponse
+    {
         Auth::login($user, true);
         $request->session()->regenerate();
 
