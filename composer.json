@@ -12,7 +12,7 @@
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.21",
         "league/flysystem-aws-s3-v3": "^3.35",
-        "livewire/livewire": "^3.6.4",
+        "livewire/livewire": "^4.4.11",
         "livewire/volt": "^1.7.0"
     },
     "require-dev": {
