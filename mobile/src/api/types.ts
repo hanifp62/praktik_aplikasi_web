@@ -2,6 +2,8 @@ export interface MobileUser {
   id: number;
   name: string;
   email: string;
+  has_google?: boolean;
+  avatar_url?: string | null;
   has_completed_profile: boolean;
   experience_level: string;
   region_preference: string;

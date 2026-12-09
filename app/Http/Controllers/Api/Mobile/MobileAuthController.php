@@ -3,15 +3,20 @@
 namespace App\Http\Controllers\Api\Mobile;
 
 use App\Enums\CompletionState;
+use App\Exceptions\GoogleAuthException;
 use App\Http\Controllers\Controller;
 use App\Models\HikingHistory;
 use App\Models\MobileApiToken;
 use App\Models\User;
+use App\Services\Auth\GoogleAuthService;
 use App\Support\PenyiapPratinjauDemo;
 use Database\Seeders\DemoSeeder;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 /**
  * Autentikasi dan sinkronisasi perangkat untuk aplikasi pendamping Mobile
@@ -19,6 +24,94 @@ use Illuminate\Support\Facades\Hash;
  */
 class MobileAuthController extends Controller
 {
+    public function register(Request $request): JsonResponse
+    {
+        if (is_string($request->input('name'))) {
+            $request->merge(['name' => trim($request->input('name'))]);
+        }
+
+        if (is_string($request->input('email'))) {
+            $request->merge(['email' => mb_strtolower(trim($request->input('email')))]);
+        }
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class, 'email')],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'device_name' => ['nullable', 'string', 'max:120'],
+            'platform' => ['nullable', 'in:android,ios,pwa'],
+        ], [
+            'email.unique' => 'Email sudah dipakai.',
+        ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+        ]);
+
+        event(new Registered($user));
+
+        $issued = MobileApiToken::issueFor(
+            $user,
+            (string) ($data['device_name'] ?? 'Memount Mobile'),
+            (string) ($data['platform'] ?? 'pwa'),
+        );
+
+        return response()->json([
+            'token' => $issued['plainText'],
+            'token_type' => 'Bearer',
+            'is_new_user' => true,
+            'device' => $this->formatDevice($issued['token']),
+            'user' => $this->formatUser($user),
+        ], 201);
+    }
+
+    public function google(Request $request, GoogleAuthService $googleAuth): JsonResponse
+    {
+        if (! $googleAuth->isIdTokenConfigured()) {
+            return response()->json([
+                'message' => 'Masuk dengan Google belum diaktifkan pada server ini. Lengkapi GOOGLE_CLIENT_ID di pengaturan server.',
+            ], 503);
+        }
+
+        $data = $request->validate([
+            'id_token' => ['required', 'string', 'max:4096'],
+            'nonce' => ['nullable', 'string', 'max:256'],
+            'device_name' => ['nullable', 'string', 'max:120'],
+            'platform' => ['nullable', 'in:android,ios,pwa'],
+        ]);
+
+        try {
+            $identity = $googleAuth->verifyIdToken(
+                $data['id_token'],
+                isset($data['nonce']) && $data['nonce'] !== '' ? (string) $data['nonce'] : null,
+            );
+            $result = $googleAuth->findOrCreateUser($identity);
+        } catch (GoogleAuthException $galat) {
+            return response()->json([
+                'message' => $galat->getMessage(),
+            ], 422);
+        }
+
+        $user = $result['user'];
+        $isNew = $result['is_new'];
+
+        $issued = MobileApiToken::issueFor(
+            $user,
+            (string) ($data['device_name'] ?? 'Memount Mobile · Google'),
+            (string) ($data['platform'] ?? 'android'),
+        );
+
+        return response()->json([
+            'token' => $issued['plainText'],
+            'token_type' => 'Bearer',
+            'is_new_user' => $isNew,
+            'device' => $this->formatDevice($issued['token']),
+            'user' => $this->formatUser($user),
+        ], $isNew ? 201 : 200);
+    }
+
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -188,6 +281,8 @@ class MobileAuthController extends Controller
             'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
+            'has_google' => $user->google_id !== null,
+            'avatar_url' => $user->google_avatar_url,
             'has_completed_profile' => $user->hasCompletedProfile(),
             'experience_level' => $user->profile?->experience_level?->label() ?? 'Pendaki',
             'region_preference' => $user->profile?->region_preference ?? 'Indonesia',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Logout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\Auth\GoogleAuthService;
 use App\Support\PenyiapPratinjauDemo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,12 +15,13 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request, GoogleAuthService $googleAuth): Response
     {
         return Inertia::render('Auth/Login', [
             'title' => 'Masuk',
             'status' => $request->session()->get('status'),
             'bolehMasukContoh' => PenyiapPratinjauDemo::bolehMasukContoh(),
+            'googleAuthTersedia' => $googleAuth->isConfigured(),
         ]);
     }
 

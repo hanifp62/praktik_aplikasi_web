@@ -35,6 +35,14 @@ Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
         ->middleware('throttle:20,1')
         ->name('auth.login');
 
+    Route::post('/auth/register', [MobileAuthController::class, 'register'])
+        ->middleware('throttle:6,1,mobile-daftar')
+        ->name('auth.register');
+
+    Route::post('/auth/google', [MobileAuthController::class, 'google'])
+        ->middleware('throttle:20,1,mobile-google')
+        ->name('auth.google');
+
     Route::post('/auth/demo', [MobileAuthController::class, 'demo'])
         ->middleware('throttle:20,1')
         ->name('auth.demo');

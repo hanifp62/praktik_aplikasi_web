@@ -17,6 +17,23 @@ class RegisterRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $updates = [];
+
+        if (is_string($this->input('name'))) {
+            $updates['name'] = trim($this->input('name'));
+        }
+
+        if (is_string($this->input('email'))) {
+            $updates['email'] = mb_strtolower(trim($this->input('email')));
+        }
+
+        if ($updates !== []) {
+            $this->merge($updates);
+        }
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

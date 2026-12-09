@@ -41,4 +41,16 @@ return [
         'secret' => env('CRON_SECRET'),
     ],
 
+    // Google OAuth 2.0 / OIDC untuk Masuk & Daftar Web + Mobile PWA + Expo Native.
+    // Nilai rahasia hanya tinggal di variabel lingkungan (.env / Vercel), tidak pernah di repo (R-019).
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'mobile_client_ids' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('GOOGLE_MOBILE_CLIENT_IDS', ''))
+        ))),
+    ],
+
 ];

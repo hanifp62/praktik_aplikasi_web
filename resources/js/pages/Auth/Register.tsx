@@ -1,10 +1,12 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent, ReactNode } from 'react';
 import { IsianKataSandi } from '@/components/akun/IsianKataSandi';
+import { TombolGoogle } from '@/components/akun/TombolGoogle';
 import { fokusGalat } from '@/components/akun/fokusGalat';
 import { judulTamu, tautanTeks } from '@/components/akun/gaya';
 import { Button } from '@/components/ui/Button';
 import { FormField } from '@/components/ui/Field';
+import { Icon } from '@/components/ui/Icon';
 import { Tautan } from '@/components/ui/Tautan';
 import { GuestLayout } from '@/layouts/GuestLayout';
 import { login } from '@/routes';
@@ -13,12 +15,14 @@ import type { PropsBersama } from '@/types';
 
 interface Props extends PropsBersama {
     petunjukSandi: string;
+    googleAuthTersedia?: boolean;
 }
 
-/** Daftar akun Memount: empat isian dengan petunjuk panjang kata sandi sejak awal. */
+/** Daftar akun Memount: empat isian dengan petunjuk panjang kata sandi sejak awal plus Google OAuth. */
 export default function Register() {
-    const { petunjukSandi } = usePage<Props>().props;
+    const { petunjukSandi, googleAuthTersedia, errors } = usePage<Props>().props;
     const form = useForm({ name: '', email: '', password: '', password_confirmation: '' });
+    const galatGoogle = typeof errors.google === 'string' ? errors.google : null;
 
     const kirim = (e: FormEvent) => {
         e.preventDefault();
@@ -34,6 +38,13 @@ export default function Register() {
             <p className="mt-1.5 text-kecil text-secondary">
                 Siapkan profil pendakian Anda agar setiap jalur dinilai terhadap pengalaman nyata Anda.
             </p>
+
+            {galatGoogle ? (
+                <p role="alert" className="mt-4 flex items-start gap-2 rounded-control border border-danger-300 bg-danger-100 px-3.5 py-2.5 text-kecil font-semibold text-danger-900">
+                    <Icon name="warning" size={20} className="mt-0.5 shrink-0" />
+                    <span>{galatGoogle}</span>
+                </p>
+            ) : null}
 
             <form onSubmit={kirim} className="mt-5 space-y-4" noValidate>
                 <FormField
@@ -81,10 +92,14 @@ export default function Register() {
                     error={form.errors.password_confirmation}
                 />
 
-                <Button type="submit" processing={form.processing} className="w-full">
+                <Button type="submit" processing={form.processing} className="w-full rounded-full!">
                     Daftar
                 </Button>
             </form>
+
+            <div className="mt-5">
+                <TombolGoogle intent="web" mode="register" tersedia={Boolean(googleAuthTersedia)} bulatPenuh />
+            </div>
 
             <p className="mt-5 text-kecil text-secondary">
                 Sudah punya akun?{' '}

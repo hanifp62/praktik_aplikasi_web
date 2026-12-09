@@ -29,6 +29,8 @@ class RouteAccessMatrixTest extends TestCase
         '/',
         'login',
         'register',
+        'auth/google/redirect',
+        'auth/google/callback',
         'forgot-password',
         'reset-password/{token}',
         'manifest.webmanifest',

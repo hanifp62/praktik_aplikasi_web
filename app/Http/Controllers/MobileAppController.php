@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\MobileApiToken;
+use App\Services\Auth\GoogleAuthService;
 use App\Support\PenyiapPratinjauDemo;
+use App\Support\PetunjukKataSandi;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,7 +19,7 @@ use Inertia\Response;
  */
 class MobileAppController extends Controller
 {
-    public function show(Request $request, string $tab = 'beranda', ?string $slug = null): Response
+    public function show(Request $request, GoogleAuthService $googleAuth, string $tab = 'beranda', ?string $slug = null): Response
     {
         $user = $request->user();
         $bearerToken = null;
@@ -41,6 +43,8 @@ class MobileAppController extends Controller
             'tripAwal' => $request->integer('trip') ?: null,
             'mobileToken' => $bearerToken,
             'bolehMasukContoh' => PenyiapPratinjauDemo::bolehMasukContoh(),
+            'googleAuthTersedia' => $googleAuth->isConfigured(),
+            'petunjukSandi' => PetunjukKataSandi::teks(),
         ]);
     }
 }

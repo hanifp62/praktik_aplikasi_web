@@ -1,12 +1,15 @@
 import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { TombolGoogle } from '@/components/akun/TombolGoogle';
 import { Mark } from '@/components/brand/Mark';
 import { Button } from '@/components/ui/Button';
+import { Checkbox } from '@/components/ui/Field';
 import { Icon, type NamaIkon } from '@/components/ui/Icon';
 import { JudulHalaman } from '@/components/ui/JudulHalaman';
 import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { kelas } from '@/lib/kelas';
 import { fotoGunung } from '@/lib/mediaGunung';
+import { keluar } from '@/luring/keluar';
 import { simpan as simpanTema } from '@/routes/tema';
 import type { PropsBersama } from '@/types';
 
@@ -18,6 +21,8 @@ interface MobilePageProps extends PropsBersama {
     tripAwal: number | null;
     mobileToken: string | null;
     bolehMasukContoh: boolean;
+    googleAuthTersedia?: boolean;
+    petunjukSandi?: string;
 }
 
 interface MobileUser {
@@ -163,11 +168,26 @@ function jarakHaversineKm(a: GpsPoint, b: GpsPoint): number {
  * `/api/v1/mobile/*` yang sama dengan Aplikasi Native Expo React Native (`mobile/`).
  */
 export default function MobileApp() {
-    const { tabAwal, slugAwal, tripAwal, mobileToken, bolehMasukContoh, tema } = usePage<MobilePageProps>().props;
+    const {
+        auth,
+        perangkat,
+        tabAwal,
+        slugAwal,
+        tripAwal,
+        mobileToken,
+        bolehMasukContoh,
+        googleAuthTersedia,
+        petunjukSandi,
+        tema,
+        flash,
+        errors,
+    } = usePage<MobilePageProps>().props;
 
     const [token, setToken] = useState<string | null>(() => {
         if (mobileToken) return mobileToken;
-        if (typeof window !== 'undefined') return window.localStorage.getItem(KUNCI_TOKEN_LOKAL);
+        if (typeof window !== 'undefined') {
+            return window.localStorage.getItem(KUNCI_TOKEN_LOKAL) ?? window.sessionStorage.getItem(KUNCI_TOKEN_LOKAL);
+        }
         return null;
     });
 
@@ -181,12 +201,20 @@ export default function MobileApp() {
     const [filterGaya, setFilterGaya] = useState<'' | 'COCOK' | 'TEKTOK' | 'CAMPING'>('');
 
     const [memuat, setMemuat] = useState(false);
-    const [pesanStatus, setPesanStatus] = useState<string | null>(null);
-    const [galat, setGalat] = useState<string | null>(null);
+    const [pesanStatus, setPesanStatus] = useState<string | null>(() => flash?.status ?? null);
+    const [galat, setGalat] = useState<string | null>(() =>
+        typeof errors?.google === 'string' ? errors.google : null,
+    );
 
-    // State Login Mobile (ketika dibuka tanpa sesi Web Desktop)
+    // State Masuk & Daftar Mobile (ketika dibuka tanpa sesi Web Desktop)
+    const [modeAuth, setModeAuth] = useState<'masuk' | 'daftar'>('masuk');
+    const [namaDaftar, setNamaDaftar] = useState('');
     const [emailMasuk, setEmailMasuk] = useState('');
     const [sandiMasuk, setSandiMasuk] = useState('');
+    const [konfirmasiSandi, setKonfirmasiSandi] = useState('');
+    const [sandiTerlihat, setSandiTerlihat] = useState(false);
+    const [konfirmasiTerlihat, setKonfirmasiTerlihat] = useState(false);
+    const [ingatPerangkat, setIngatPerangkat] = useState(true);
 
     // State Live GPS Tracker
     const [tripAktifId, setTripAktifId] = useState<number | null>(tripAwal);
@@ -223,6 +251,41 @@ export default function MobileApp() {
         }
     }, [mobileToken]);
 
+    useEffect(() => {
+        if (flash?.status) {
+            setPesanStatus(flash.status);
+        }
+        if (typeof errors?.google === 'string' && errors.google) {
+            setGalat(errors.google);
+        }
+    }, [flash?.status, errors?.google]);
+
+    const simpanTokenPerangkat = (nilaiToken: string, simpanPermanen: boolean) => {
+        setToken(nilaiToken);
+        if (typeof window === 'undefined') return;
+        if (simpanPermanen) {
+            window.localStorage.setItem(KUNCI_TOKEN_LOKAL, nilaiToken);
+            window.sessionStorage.removeItem(KUNCI_TOKEN_LOKAL);
+        } else {
+            window.sessionStorage.setItem(KUNCI_TOKEN_LOKAL, nilaiToken);
+            window.localStorage.removeItem(KUNCI_TOKEN_LOKAL);
+        }
+    };
+
+    const bacaGalatJson = (json: unknown, fallback: string): string => {
+        if (json && typeof json === 'object') {
+            const payload = json as { message?: string; errors?: Record<string, string[]> };
+            if (payload.errors && typeof payload.errors === 'object') {
+                const pesanPertama = Object.values(payload.errors).flat().find((v) => typeof v === 'string' && v.trim() !== '');
+                if (pesanPertama) return pesanPertama;
+            }
+            if (typeof payload.message === 'string' && payload.message.trim() !== '') {
+                return payload.message;
+            }
+        }
+        return fallback;
+    };
+
     const panggilApi = useCallback(
         async <T,>(path: string, opsi: RequestInit = {}): Promise<T> => {
             const headers: Record<string, string> = {
@@ -242,9 +305,10 @@ export default function MobileApp() {
                     setToken(null);
                     if (typeof window !== 'undefined') {
                         window.localStorage.removeItem(KUNCI_TOKEN_LOKAL);
+                        window.sessionStorage.removeItem(KUNCI_TOKEN_LOKAL);
                     }
                 }
-                throw new Error((json as { message?: string }).message ?? `Permintaan gagal (${res.status})`);
+                throw new Error(bacaGalatJson(json, `Permintaan gagal (${res.status})`));
             }
 
             return json as T;
@@ -330,22 +394,23 @@ export default function MobileApp() {
     const masukMobile = async (e: FormEvent) => {
         e.preventDefault();
         setGalat(null);
+        setPesanStatus(null);
         setMemuat(true);
         try {
             const res = await fetch('/api/v1/mobile/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({
-                    email: emailMasuk,
+                    email: emailMasuk.trim(),
                     password: sandiMasuk,
                     device_name: 'Memount Mobile · PWA',
                     platform: 'pwa',
                 }),
             });
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.message ?? 'Masuk gagal.');
-            setToken(json.token);
-            window.localStorage.setItem(KUNCI_TOKEN_LOKAL, json.token);
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(bacaGalatJson(json, 'Masuk gagal.'));
+            simpanTokenPerangkat(json.token, ingatPerangkat);
+            setSandiMasuk('');
             setPesanStatus('Berhasil masuk ke Memount Mobile.');
         } catch (err) {
             setGalat(err instanceof Error ? err.message : 'Masuk gagal.');
@@ -354,8 +419,46 @@ export default function MobileApp() {
         }
     };
 
+    const daftarMobile = async (e: FormEvent) => {
+        e.preventDefault();
+        setGalat(null);
+        setPesanStatus(null);
+
+        if (sandiMasuk !== konfirmasiSandi) {
+            setGalat('Konfirmasi kata sandi tidak sama dengan kata sandi.');
+            return;
+        }
+
+        setMemuat(true);
+        try {
+            const res = await fetch('/api/v1/mobile/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({
+                    name: namaDaftar.trim(),
+                    email: emailMasuk.trim(),
+                    password: sandiMasuk,
+                    password_confirmation: konfirmasiSandi,
+                    device_name: 'Memount Mobile · PWA',
+                    platform: 'pwa',
+                }),
+            });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(bacaGalatJson(json, 'Pendaftaran akun gagal.'));
+            simpanTokenPerangkat(json.token, ingatPerangkat);
+            setSandiMasuk('');
+            setKonfirmasiSandi('');
+            setPesanStatus('Akun Memount berhasil dibuat dan langsung masuk.');
+        } catch (err) {
+            setGalat(err instanceof Error ? err.message : 'Pendaftaran akun gagal.');
+        } finally {
+            setMemuat(false);
+        }
+    };
+
     const masukContohMobile = async () => {
         setGalat(null);
+        setPesanStatus(null);
         setMemuat(true);
         try {
             const res = await fetch('/api/v1/mobile/auth/demo', {
@@ -363,10 +466,9 @@ export default function MobileApp() {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify({ device_name: 'Memount Mobile · Demo PWA', platform: 'pwa' }),
             });
-            const json = await res.json();
-            if (!res.ok) throw new Error(json.message ?? 'Masuk contoh gagal.');
-            setToken(json.token);
-            window.localStorage.setItem(KUNCI_TOKEN_LOKAL, json.token);
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(bacaGalatJson(json, 'Masuk contoh gagal.'));
+            simpanTokenPerangkat(json.token, true);
             setPesanStatus('Masuk sebagai Budi Setiawan di Memount Mobile.');
         } catch (err) {
             setGalat(err instanceof Error ? err.message : 'Masuk contoh gagal.');
@@ -607,14 +709,26 @@ export default function MobileApp() {
         setPaketLuring({});
         setGpsBerjalan(false);
         setDijeda(false);
+        setModeAuth('masuk');
+        setNamaDaftar('');
+        setEmailMasuk('');
+        setSandiMasuk('');
+        setKonfirmasiSandi('');
+        setTab('beranda');
+        setGalat(null);
+        setPesanStatus('Anda telah keluar dari Memount Mobile.');
         if (typeof window !== 'undefined') {
             window.localStorage.removeItem(KUNCI_TOKEN_LOKAL);
+            window.sessionStorage.removeItem(KUNCI_TOKEN_LOKAL);
             window.localStorage.removeItem(KUNCI_PAKET_LURING);
             for (const key of Object.keys(window.localStorage)) {
                 if (key.startsWith('memount_pack_')) {
                     window.localStorage.removeItem(key);
                 }
             }
+        }
+        if (auth.user !== null) {
+            await keluar(perangkat?.kunci ?? null, 'kartu');
         }
     };
 
@@ -685,57 +799,200 @@ export default function MobileApp() {
                         </p>
                     ) : null}
 
-                    {/* Layar Masuk Mobile bila belum memiliki Bearer Token */}
+                    {/* Layar Masuk & Buat Akun Mobile bila belum memiliki Bearer Token */}
                     {!token ? (
                         <section className="space-y-5 rounded-utama border border-subtle bg-surface p-6">
                             <div className="text-center">
                                 <div className="flex justify-center">
                                     <Mark lencana className="size-14" />
                                 </div>
-                                <h1 className="mt-3 text-bagian font-extrabold text-primary">Masuk ke Memount Mobile</h1>
+                                <h1 className="mt-3 text-bagian font-extrabold text-primary">
+                                    {modeAuth === 'masuk' ? 'Masuk ke Memount Mobile' : 'Buat akun Memount'}
+                                </h1>
                                 <p className="mt-1 text-meta text-secondary">
-                                    Rekam Live GPS, simpan peta satelit luring, cek cuaca BMKG, dan sinkronkan langsung ke akun Web Desktop Anda.
+                                    {modeAuth === 'masuk'
+                                        ? 'Rekam Live GPS, simpan peta satelit luring, cek cuaca BMKG, dan sinkronkan langsung ke Web Anda.'
+                                        : 'Satu akun Memount langsung terhubung antara Aplikasi Mobile dan Web Desktop Anda.'}
                                 </p>
                             </div>
 
-                            <form onSubmit={masukMobile} className="space-y-3">
+                            <form onSubmit={modeAuth === 'masuk' ? masukMobile : daftarMobile} className="space-y-3.5" noValidate>
+                                {modeAuth === 'daftar' ? (
+                                    <div>
+                                        <label htmlFor="m-nama" className="block text-meta font-bold text-primary">
+                                            Nama Lengkap
+                                        </label>
+                                        <div className="relative mt-1.5">
+                                            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                                                <Icon name="user" size={20} />
+                                            </span>
+                                            <input
+                                                id="m-nama"
+                                                name="name"
+                                                type="text"
+                                                required
+                                                autoComplete="name"
+                                                value={namaDaftar}
+                                                onChange={(e) => setNamaDaftar(e.target.value)}
+                                                placeholder="Nama lengkap Anda"
+                                                className="min-h-12 w-full rounded-control border border-subtle bg-surface-sunken py-3 pl-11 pr-3.5 text-isi text-primary placeholder:text-muted focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600"
+                                            />
+                                        </div>
+                                    </div>
+                                ) : null}
+
                                 <div>
-                                    <label htmlFor="m-email" className="block text-label font-bold text-primary">
+                                    <label htmlFor="m-email" className="block text-meta font-bold text-primary">
                                         Email
                                     </label>
-                                    <input
-                                        id="m-email"
-                                        type="email"
-                                        required
-                                        value={emailMasuk}
-                                        onChange={(e) => setEmailMasuk(e.target.value)}
-                                        placeholder="nama@contoh.id"
-                                        className="mt-1 min-h-12 w-full rounded-control border border-subtle bg-surface-sunken px-3.5 text-isi text-primary"
-                                    />
+                                    <div className="relative mt-1.5">
+                                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+                                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                                <path d="m3 7 9 6 9-6" />
+                                            </svg>
+                                        </span>
+                                        <input
+                                            id="m-email"
+                                            name="email"
+                                            type="email"
+                                            required
+                                            autoComplete="username"
+                                            value={emailMasuk}
+                                            onChange={(e) => setEmailMasuk(e.target.value)}
+                                            placeholder="anda@contoh.id"
+                                            className="min-h-12 w-full rounded-control border border-subtle bg-surface-sunken py-3 pl-11 pr-3.5 text-isi text-primary placeholder:text-muted focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600"
+                                        />
+                                    </div>
                                 </div>
+
                                 <div>
-                                    <label htmlFor="m-pass" className="block text-label font-bold text-primary">
-                                        Kata sandi
-                                    </label>
-                                    <input
-                                        id="m-pass"
-                                        type="password"
-                                        required
-                                        value={sandiMasuk}
-                                        onChange={(e) => setSandiMasuk(e.target.value)}
-                                        placeholder="Kata sandi akun"
-                                        className="mt-1 min-h-12 w-full rounded-control border border-subtle bg-surface-sunken px-3.5 text-isi text-primary"
-                                    />
+                                    <div className="flex items-center justify-between gap-2">
+                                        <label htmlFor="m-pass" className="block text-meta font-bold text-primary">
+                                            Kata Sandi
+                                        </label>
+                                        {modeAuth === 'masuk' ? (
+                                            <a
+                                                href="/forgot-password"
+                                                className={kelas('inline-flex min-h-11 items-center text-label font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                                            >
+                                                Lupa kata sandi?
+                                            </a>
+                                        ) : null}
+                                    </div>
+                                    <div className="relative mt-1.5">
+                                        <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                                            <Icon name="lock-simple" size={20} />
+                                        </span>
+                                        <input
+                                            id="m-pass"
+                                            name="password"
+                                            type={sandiTerlihat ? 'text' : 'password'}
+                                            required
+                                            autoComplete={modeAuth === 'masuk' ? 'current-password' : 'new-password'}
+                                            value={sandiMasuk}
+                                            onChange={(e) => setSandiMasuk(e.target.value)}
+                                            placeholder={modeAuth === 'masuk' ? 'Masukkan kata sandi' : 'Minimal 8 karakter'}
+                                            className="min-h-12 w-full rounded-control border border-subtle bg-surface-sunken py-3 pl-11 pr-12 text-isi text-primary placeholder:text-muted focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setSandiTerlihat((v) => !v)}
+                                            aria-label={sandiTerlihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                                            className={kelas(
+                                                'absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-control text-secondary hover:text-primary',
+                                                fokusTerlihat,
+                                            )}
+                                        >
+                                            <Icon name={sandiTerlihat ? 'eye-slash' : 'eye'} size={20} />
+                                        </button>
+                                    </div>
+                                    {modeAuth === 'daftar' && petunjukSandi ? (
+                                        <p className="mt-1 text-label text-muted">{petunjukSandi}</p>
+                                    ) : null}
                                 </div>
-                                <Button type="submit" processing={memuat} className="w-full rounded-full!">
-                                    Masuk Mobile
-                                </Button>
-                                {bolehMasukContoh ? (
-                                    <Button type="button" variant="secondary" processing={memuat} onClick={masukContohMobile} className="w-full rounded-full!">
-                                        Masuk akun pratinjau (Budi Setiawan)
-                                    </Button>
+
+                                {modeAuth === 'daftar' ? (
+                                    <div>
+                                        <label htmlFor="m-pass-confirm" className="block text-meta font-bold text-primary">
+                                            Konfirmasi Kata Sandi
+                                        </label>
+                                        <div className="relative mt-1.5">
+                                            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">
+                                                <Icon name="lock-simple" size={20} />
+                                            </span>
+                                            <input
+                                                id="m-pass-confirm"
+                                                name="password_confirmation"
+                                                type={konfirmasiTerlihat ? 'text' : 'password'}
+                                                required
+                                                autoComplete="new-password"
+                                                value={konfirmasiSandi}
+                                                onChange={(e) => setKonfirmasiSandi(e.target.value)}
+                                                placeholder="Ulangi kata sandi"
+                                                className="min-h-12 w-full rounded-control border border-subtle bg-surface-sunken py-3 pl-11 pr-12 text-isi text-primary placeholder:text-muted focus:border-brand-600 focus:bg-surface focus:ring-2 focus:ring-brand-600"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setKonfirmasiTerlihat((v) => !v)}
+                                                aria-label={konfirmasiTerlihat ? 'Sembunyikan konfirmasi kata sandi' : 'Tampilkan konfirmasi kata sandi'}
+                                                className={kelas(
+                                                    'absolute right-1 top-1/2 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-control text-secondary hover:text-primary',
+                                                    fokusTerlihat,
+                                                )}
+                                            >
+                                                <Icon name={konfirmasiTerlihat ? 'eye-slash' : 'eye'} size={20} />
+                                            </button>
+                                        </div>
+                                    </div>
                                 ) : null}
+
+                                <label htmlFor="m-ingat" className="inline-flex min-h-11 items-center gap-2.5">
+                                    <Checkbox
+                                        id="m-ingat"
+                                        checked={ingatPerangkat}
+                                        onChange={(e) => setIngatPerangkat(e.target.checked)}
+                                    />
+                                    <span className="text-meta text-secondary">Ingat saya di perangkat ini</span>
+                                </label>
+
+                                <Button type="submit" processing={memuat} className="w-full rounded-control!">
+                                    {modeAuth === 'masuk' ? 'Masuk' : 'Buat akun'}
+                                </Button>
                             </form>
+
+                            <TombolGoogle
+                                intent="mobile"
+                                mode={modeAuth === 'daftar' ? 'register' : 'login'}
+                                tersedia={Boolean(googleAuthTersedia)}
+                            />
+
+                            {bolehMasukContoh ? (
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    processing={memuat}
+                                    onClick={masukContohMobile}
+                                    className="w-full rounded-control!"
+                                >
+                                    Masuk akun pratinjau (Budi Setiawan)
+                                </Button>
+                            ) : null}
+
+                            <p className="text-center text-meta text-secondary">
+                                {modeAuth === 'masuk' ? 'Belum punya akun?' : 'Sudah punya akun?'}{' '}
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setGalat(null);
+                                        setPesanStatus(null);
+                                        setModeAuth(modeAuth === 'masuk' ? 'daftar' : 'masuk');
+                                    }}
+                                    className={kelas('inline-flex min-h-11 items-center font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                                >
+                                    {modeAuth === 'masuk' ? 'Buat akun' : 'Masuk'}
+                                </button>
+                            </p>
                         </section>
                     ) : (
                         <>
