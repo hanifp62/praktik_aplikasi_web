@@ -5,6 +5,7 @@
         "^/sitemap[.]xml$",
         "^/robots[.]txt$",
         "^/offline$",
+        "^/auth/google/bridge$",
         "^/sw[.]js$",
         "^/manifest[.]webmanifest$",
         "^/mobile/manifest[.]webmanifest$",

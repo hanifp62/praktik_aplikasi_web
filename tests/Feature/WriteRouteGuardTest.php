@@ -23,6 +23,7 @@ class WriteRouteGuardTest extends TestCase
     private const PINTU = [
         'login.store' => 'masuk',
         'register.store' => 'daftar',
+        'auth.google.firebase-callback' => 'serah-terima token Google Sign-In terverifikasi RS256 JWKS ber-CSRF satu asal (throttle 20/menit)',
         'password.email' => 'meminta tautan atur ulang sandi',
         'password.store' => 'mengatur ulang sandi dengan token',
         'tema.simpan' => 'cookie tema, bukan data akun',

@@ -51,6 +51,9 @@ return [
             'trim',
             explode(',', (string) env('GOOGLE_MOBILE_CLIENT_IDS', ''))
         ))),
+        // Jalur jembatan Firebase Identity Toolkit (verifikasi RS256 JWKS server-side, tanpa SDK/CSP eksternal).
+        'firebase_project_id' => env('GOOGLE_FIREBASE_PROJECT_ID'),
+        'firebase_auth_bridge_url' => env('GOOGLE_FIREBASE_AUTH_BRIDGE_URL'),
     ],
 
 ];

@@ -26,10 +26,15 @@ class GoogleAuthTest extends TestCase
 
     private const CLIENT_SECRET = 'contoh-rahasia-uji-bukan-kredensial';
 
+    private const FIREBASE_PROJECT_ID = 'memount-auth-uji';
+
+    private const FIREBASE_BRIDGE_URL = 'https://memount-auth-uji.firebaseapp.com/auth.html';
+
     protected function setUp(): void
     {
         parent::setUp();
         Cache::forget('google_oidc_jwks_v1');
+        Cache::forget('google_firebase_jwks_v1');
     }
 
     public function test_unconfigured_google_redirect_returns_honest_feedback_without_server_error(): void
@@ -37,6 +42,8 @@ class GoogleAuthTest extends TestCase
         config([
             'services.google.client_id' => null,
             'services.google.client_secret' => null,
+            'services.google.firebase_project_id' => null,
+            'services.google.firebase_auth_bridge_url' => null,
         ]);
 
         $this->get('/auth/google/redirect?intent=web&mode=login')
@@ -370,10 +377,202 @@ class GoogleAuthTest extends TestCase
             'services.google.client_id' => null,
             'services.google.client_secret' => null,
             'services.google.mobile_client_ids' => [],
+            'services.google.firebase_project_id' => null,
+            'services.google.firebase_auth_bridge_url' => null,
         ]);
 
         $this->postJson('/api/v1/mobile/auth/google', ['id_token' => 'token-apa-saja'])
             ->assertStatus(503);
+    }
+
+    public function test_firebase_bridge_redirect_uses_configured_bridge_url_and_saves_state(): void
+    {
+        $this->configureFirebaseBridge();
+
+        $response = $this->get('/auth/google/redirect?intent=web&mode=register');
+        $response->assertRedirect();
+
+        $location = (string) $response->headers->get('Location');
+        $this->assertStringStartsWith(self::FIREBASE_BRIDGE_URL.'?', $location);
+
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $saved = session('google_oauth_state');
+
+        $this->assertIsArray($saved);
+        $this->assertSame('firebase', $saved['provider']);
+        $this->assertSame('web', $saved['intent']);
+        $this->assertSame('register', $saved['mode']);
+        $this->assertSame('start', $query['action'] ?? null);
+        $this->assertSame(route('auth.google.bridge'), $query['target'] ?? null);
+        $this->assertSame($saved['state'], $query['state'] ?? null);
+    }
+
+    public function test_firebase_bridge_page_renders_no_store_csrf_form(): void
+    {
+        $response = $this->get('/auth/google/bridge');
+
+        $response->assertOk();
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $response->assertSee('id="google-bridge-form"', false);
+        $response->assertSee(route('auth.google.firebase-callback', absolute: false), false);
+    }
+
+    public function test_firebase_callback_creates_web_and_mobile_users_with_verified_google_sub(): void
+    {
+        $this->configureFirebaseBridge();
+        Event::fake([Registered::class]);
+
+        $keys = $this->generateRsaKeypair('fb-kid-1');
+        $idToken = $this->signIdToken($keys['private'], 'fb-kid-1', [
+            'iss' => 'https://securetoken.google.com/'.self::FIREBASE_PROJECT_ID,
+            'aud' => self::FIREBASE_PROJECT_ID,
+            'auth_time' => now()->subSeconds(5)->timestamp,
+            'sub' => 'firebase-uid-web-001',
+            'iat' => now()->timestamp,
+            'exp' => now()->addMinutes(30)->timestamp,
+            'email' => 'Siti.Firebase@Gmail.com',
+            'email_verified' => true,
+            'name' => 'Siti Firebase',
+            'picture' => 'https://lh3.googleusercontent.com/a/siti-fb',
+            'firebase' => [
+                'sign_in_provider' => 'google.com',
+                'identities' => [
+                    'google.com' => ['108889990001112223334'],
+                    'email' => ['siti.firebase@gmail.com'],
+                ],
+            ],
+        ]);
+
+        Http::fake([
+            GoogleAuthService::FIREBASE_JWKS_ENDPOINT => Http::response(['keys' => [$keys['jwk']]], 200),
+        ]);
+
+        $this->get('/auth/google/redirect?intent=web&mode=register')->assertRedirect();
+        $state = (string) session('google_oauth_state.state');
+
+        $callback = $this->post('/auth/google/firebase-callback', [
+            'id_token' => $idToken,
+            'state' => $state,
+        ]);
+
+        $callback->assertRedirect('/onboarding');
+        $this->assertAuthenticated();
+        $this->assertNull(session('google_oauth_state'));
+
+        $user = User::query()->where('email', 'siti.firebase@gmail.com')->first();
+        $this->assertNotNull($user);
+        $this->assertSame('108889990001112223334', $user->google_id);
+        $this->assertSame('Siti Firebase', $user->name);
+        $this->assertNotNull($user->email_verified_at);
+        Event::assertDispatched(Registered::class);
+
+        // Uji alur Mobile PWA via jembatan Firebase menerbitkan token Bearer sesi.
+        auth()->logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        $this->get('/auth/google/redirect?intent=mobile&mode=login')->assertRedirect();
+        $mobileState = (string) session('google_oauth_state.state');
+
+        $mobileCallback = $this->post('/auth/google/firebase-callback', [
+            'id_token' => $idToken,
+            'state' => $mobileState,
+        ]);
+
+        $mobileCallback->assertRedirect('/mobile');
+        $this->assertNotEmpty(session('mobile_pwa_bearer_token'));
+    }
+
+    public function test_firebase_callback_rejects_non_google_provider_and_state_mismatch(): void
+    {
+        $this->configureFirebaseBridge();
+
+        $keys = $this->generateRsaKeypair('fb-kid-2');
+        $nonGoogleToken = $this->signIdToken($keys['private'], 'fb-kid-2', [
+            'iss' => 'https://securetoken.google.com/'.self::FIREBASE_PROJECT_ID,
+            'aud' => self::FIREBASE_PROJECT_ID,
+            'auth_time' => now()->timestamp,
+            'sub' => 'firebase-uid-pass-002',
+            'iat' => now()->timestamp,
+            'exp' => now()->addMinutes(30)->timestamp,
+            'email' => 'bukan.google@gmail.com',
+            'email_verified' => true,
+            'firebase' => [
+                'sign_in_provider' => 'password',
+                'identities' => ['email' => ['bukan.google@gmail.com']],
+            ],
+        ]);
+
+        Http::fake([
+            GoogleAuthService::FIREBASE_JWKS_ENDPOINT => Http::response(['keys' => [$keys['jwk']]], 200),
+        ]);
+
+        $this->get('/auth/google/redirect?intent=web&mode=login')->assertRedirect();
+        $state = (string) session('google_oauth_state.state');
+
+        $this->post('/auth/google/firebase-callback', [
+            'id_token' => $nonGoogleToken,
+            'state' => 'state-palsu-salah',
+        ])->assertRedirect('/login')->assertSessionHasErrors('google');
+        $this->assertGuest();
+
+        $this->get('/auth/google/redirect?intent=web&mode=login')->assertRedirect();
+        $freshState = (string) session('google_oauth_state.state');
+
+        $this->post('/auth/google/firebase-callback', [
+            'id_token' => $nonGoogleToken,
+            'state' => $freshState,
+        ])->assertRedirect('/login')->assertSessionHasErrors('google');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'bukan.google@gmail.com']);
+    }
+
+    public function test_mobile_api_accepts_firebase_google_id_token(): void
+    {
+        $this->configureFirebaseBridge();
+
+        $keys = $this->generateRsaKeypair('fb-kid-mobile');
+        $idToken = $this->signIdToken($keys['private'], 'fb-kid-mobile', [
+            'iss' => 'https://securetoken.google.com/'.self::FIREBASE_PROJECT_ID,
+            'aud' => self::FIREBASE_PROJECT_ID,
+            'auth_time' => now()->timestamp,
+            'sub' => 'firebase-uid-expo-003',
+            'iat' => now()->timestamp,
+            'exp' => now()->addMinutes(30)->timestamp,
+            'email' => 'bima.fb@gmail.com',
+            'email_verified' => true,
+            'name' => 'Bima Expo Firebase',
+            'firebase' => [
+                'sign_in_provider' => 'google.com',
+                'identities' => ['google.com' => ['109991112223334445556']],
+            ],
+        ]);
+
+        Http::fake([
+            GoogleAuthService::FIREBASE_JWKS_ENDPOINT => Http::response(['keys' => [$keys['jwk']]], 200),
+        ]);
+
+        $response = $this->postJson('/api/v1/mobile/auth/google', [
+            'id_token' => $idToken,
+            'device_name' => 'Expo Pixel',
+            'platform' => 'android',
+        ]);
+
+        $response->assertCreated()
+            ->assertJsonPath('is_new_user', true)
+            ->assertJsonPath('user.email', 'bima.fb@gmail.com')
+            ->assertJsonPath('user.has_google', true);
+    }
+
+    private function configureFirebaseBridge(): void
+    {
+        config([
+            'services.google.client_id' => null,
+            'services.google.client_secret' => null,
+            'services.google.mobile_client_ids' => [],
+            'services.google.firebase_project_id' => self::FIREBASE_PROJECT_ID,
+            'services.google.firebase_auth_bridge_url' => self::FIREBASE_BRIDGE_URL,
+        ]);
     }
 
     private function configureGoogle(): void
@@ -383,6 +582,8 @@ class GoogleAuthTest extends TestCase
             'services.google.client_secret' => self::CLIENT_SECRET,
             'services.google.redirect' => null,
             'services.google.mobile_client_ids' => [self::MOBILE_CLIENT_ID],
+            'services.google.firebase_project_id' => null,
+            'services.google.firebase_auth_bridge_url' => null,
         ]);
     }
 

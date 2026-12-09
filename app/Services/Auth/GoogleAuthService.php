@@ -27,22 +27,58 @@ class GoogleAuthService
 
     public const JWKS_ENDPOINT = 'https://www.googleapis.com/oauth2/v3/certs';
 
+    public const FIREBASE_JWKS_ENDPOINT = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
+
     private const JWKS_CACHE_KEY = 'google_oidc_jwks_v1';
+
+    private const FIREBASE_JWKS_CACHE_KEY = 'google_firebase_jwks_v1';
 
     private const ALLOWED_ISSUERS = [
         'https://accounts.google.com',
         'accounts.google.com',
     ];
 
-    public function isConfigured(): bool
+    public function isDirectOAuthConfigured(): bool
     {
         return filled(config('services.google.client_id'))
             && filled(config('services.google.client_secret'));
     }
 
+    public function isFirebaseBridgeConfigured(): bool
+    {
+        $projectId = trim((string) config('services.google.firebase_project_id', ''));
+        $bridgeUrl = trim((string) config('services.google.firebase_auth_bridge_url', ''));
+
+        return $projectId !== ''
+            && $bridgeUrl !== ''
+            && str_starts_with($bridgeUrl, 'https://');
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->isDirectOAuthConfigured() || $this->isFirebaseBridgeConfigured();
+    }
+
     public function isIdTokenConfigured(): bool
     {
-        return $this->allowedClientIds() !== [];
+        return $this->allowedClientIds() !== []
+            || trim((string) config('services.google.firebase_project_id', '')) !== '';
+    }
+
+    public function buildFirebaseBridgeUrl(string $state, string $bridgeCallbackUrl): string
+    {
+        if (! $this->isFirebaseBridgeConfigured()) {
+            throw new GoogleAuthException('Jembatan autentikasi Google belum dikonfigurasi pada server ini.');
+        }
+
+        $baseUrl = trim((string) config('services.google.firebase_auth_bridge_url'));
+        $separator = str_contains($baseUrl, '?') ? '&' : '?';
+
+        return $baseUrl.$separator.http_build_query([
+            'action' => 'start',
+            'target' => $bridgeCallbackUrl,
+            'state' => $state,
+        ], '', '&', PHP_QUERY_RFC3986);
     }
 
     /**
@@ -97,7 +133,7 @@ class GoogleAuthService
 
     public function buildAuthorizationUrl(Request $request, string $state, string $nonce, string $codeChallenge): string
     {
-        if (! $this->isConfigured()) {
+        if (! $this->isDirectOAuthConfigured()) {
             throw new GoogleAuthException('Masuk dengan Google belum dikonfigurasi pada server ini.');
         }
 
@@ -122,7 +158,7 @@ class GoogleAuthService
      */
     public function exchangeAuthorizationCode(Request $request, string $code, string $codeVerifier): string
     {
-        if (! $this->isConfigured()) {
+        if (! $this->isDirectOAuthConfigured()) {
             throw new GoogleAuthException('Masuk dengan Google belum dikonfigurasi pada server ini.');
         }
 
@@ -154,6 +190,10 @@ class GoogleAuthService
     /**
      * Memverifikasi tanda tangan RS256 dan seluruh klaim wajib ID Token Google OIDC.
      *
+     * Untuk Mobile API tanpa nonce (`$expectedNonce === null`), token Firebase Google Sign-In
+     * (`iss === https://securetoken.google.com/{project_id}`) otomatis dialihkan ke
+     * `verifyFirebaseIdToken()` bila `services.google.firebase_project_id` aktif.
+     *
      * @return array{sub: string, email: string, name: string, avatar: ?string}
      */
     public function verifyIdToken(string $idToken, ?string $expectedNonce = null): array
@@ -162,20 +202,20 @@ class GoogleAuthService
             throw new GoogleAuthException('Verifikasi akun Google belum dikonfigurasi pada server ini.');
         }
 
-        $parts = explode('.', trim($idToken));
+        [$headerB64, $payloadB64, $header, $payload, $signature] = $this->parseJwtParts($idToken);
 
-        if (count($parts) !== 3) {
-            throw new GoogleAuthException('Format token Google tidak valid.');
+        $firebaseProjectId = trim((string) config('services.google.firebase_project_id', ''));
+
+        if (
+            $expectedNonce === null
+            && $firebaseProjectId !== ''
+            && ($payload['iss'] ?? null) === 'https://securetoken.google.com/'.$firebaseProjectId
+        ) {
+            return $this->verifyFirebaseIdToken($idToken);
         }
 
-        [$headerB64, $payloadB64, $signatureB64] = $parts;
-
-        $header = json_decode($this->base64UrlDecode($headerB64), true);
-        $payload = json_decode($this->base64UrlDecode($payloadB64), true);
-        $signature = $this->base64UrlDecode($signatureB64);
-
-        if (! is_array($header) || ! is_array($payload) || $signature === '') {
-            throw new GoogleAuthException('Isi token Google tidak dapat dibaca.');
+        if ($this->allowedClientIds() === []) {
+            throw new GoogleAuthException('Verifikasi akun Google belum dikonfigurasi pada server ini.');
         }
 
         // Kunci ketat ke RS256: menutup serangan alg=none dan confusion HS256.
@@ -189,7 +229,7 @@ class GoogleAuthService
             throw new GoogleAuthException('Penanda kunci tanda tangan token Google tidak ditemukan.');
         }
 
-        $pem = $this->resolvePublicKeyPem($kid);
+        $pem = $this->resolvePublicKeyPem($kid, self::JWKS_ENDPOINT, self::JWKS_CACHE_KEY);
         $validSignature = openssl_verify("{$headerB64}.{$payloadB64}", $signature, $pem, OPENSSL_ALGO_SHA256);
 
         if ($validSignature !== 1) {
@@ -208,17 +248,7 @@ class GoogleAuthService
             throw new GoogleAuthException('Token Google bukan ditujukan untuk aplikasi Memount.');
         }
 
-        $now = now()->timestamp;
-        $exp = $payload['exp'] ?? null;
-        $iat = $payload['iat'] ?? null;
-
-        if (! is_numeric($exp) || (int) $exp <= ($now - 60)) {
-            throw new GoogleAuthException('Token Google sudah kedaluwarsa. Silakan ulangi proses masuk.');
-        }
-
-        if (is_numeric($iat) && (int) $iat > ($now + 300)) {
-            throw new GoogleAuthException('Waktu terbit token Google tidak valid.');
-        }
+        $this->assertTokenTimestamps($payload);
 
         if ($expectedNonce !== null) {
             $tokenNonce = $payload['nonce'] ?? null;
@@ -234,6 +264,130 @@ class GoogleAuthService
             throw new GoogleAuthException('Identitas akun Google tidak valid.');
         }
 
+        return $this->extractVerifiedIdentity($payload, $sub);
+    }
+
+    /**
+     * Memverifikasi tanda tangan RS256 dan klaim Google Sign-In dari Firebase Identity Toolkit ID Token.
+     *
+     * @return array{sub: string, email: string, name: string, avatar: ?string}
+     */
+    public function verifyFirebaseIdToken(string $idToken): array
+    {
+        $projectId = trim((string) config('services.google.firebase_project_id', ''));
+
+        if ($projectId === '') {
+            throw new GoogleAuthException('Proyek verifikasi Google belum dikonfigurasi pada server ini.');
+        }
+
+        [$headerB64, $payloadB64, $header, $payload, $signature] = $this->parseJwtParts($idToken);
+
+        if (($header['alg'] ?? null) !== 'RS256') {
+            throw new GoogleAuthException('Algoritma tanda tangan token Google tidak didukung.');
+        }
+
+        $kid = $header['kid'] ?? null;
+
+        if (! is_string($kid) || trim($kid) === '') {
+            throw new GoogleAuthException('Penanda kunci tanda tangan token Google tidak ditemukan.');
+        }
+
+        $pem = $this->resolvePublicKeyPem($kid, self::FIREBASE_JWKS_ENDPOINT, self::FIREBASE_JWKS_CACHE_KEY);
+        $validSignature = openssl_verify("{$headerB64}.{$payloadB64}", $signature, $pem, OPENSSL_ALGO_SHA256);
+
+        if ($validSignature !== 1) {
+            throw new GoogleAuthException('Tanda tangan token Google tidak valid.');
+        }
+
+        $expectedIssuer = 'https://securetoken.google.com/'.$projectId;
+
+        if (($payload['iss'] ?? null) !== $expectedIssuer) {
+            throw new GoogleAuthException('Penerbit token Google tidak sah.');
+        }
+
+        if (($payload['aud'] ?? null) !== $projectId) {
+            throw new GoogleAuthException('Token Google bukan ditujukan untuk aplikasi Memount.');
+        }
+
+        $this->assertTokenTimestamps($payload);
+
+        $authTime = $payload['auth_time'] ?? null;
+
+        if (is_numeric($authTime) && (int) $authTime > (now()->timestamp + 300)) {
+            throw new GoogleAuthException('Waktu autentikasi token Google tidak valid.');
+        }
+
+        $firebaseClaim = $payload['firebase'] ?? null;
+
+        if (! is_array($firebaseClaim) || ($firebaseClaim['sign_in_provider'] ?? null) !== 'google.com') {
+            throw new GoogleAuthException('Token yang diterima bukan berasal dari autentikasi akun Google.');
+        }
+
+        $googleIdentities = $firebaseClaim['identities']['google.com'] ?? null;
+        $googleSub = is_array($googleIdentities) && isset($googleIdentities[0]) && is_string($googleIdentities[0])
+            ? trim($googleIdentities[0])
+            : '';
+
+        if ($googleSub === '') {
+            $firebaseSub = trim((string) ($payload['sub'] ?? ''));
+            $googleSub = $firebaseSub !== '' ? 'fb:'.$firebaseSub : '';
+        }
+
+        if ($googleSub === '' || strlen($googleSub) > 64) {
+            throw new GoogleAuthException('Identitas akun Google tidak valid.');
+        }
+
+        return $this->extractVerifiedIdentity($payload, $googleSub);
+    }
+
+    /**
+     * @return array{0: string, 1: string, 2: array<string, mixed>, 3: array<string, mixed>, 4: string}
+     */
+    private function parseJwtParts(string $idToken): array
+    {
+        $parts = explode('.', trim($idToken));
+
+        if (count($parts) !== 3) {
+            throw new GoogleAuthException('Format token Google tidak valid.');
+        }
+
+        [$headerB64, $payloadB64, $signatureB64] = $parts;
+
+        $header = json_decode($this->base64UrlDecode($headerB64), true);
+        $payload = json_decode($this->base64UrlDecode($payloadB64), true);
+        $signature = $this->base64UrlDecode($signatureB64);
+
+        if (! is_array($header) || ! is_array($payload) || $signature === '') {
+            throw new GoogleAuthException('Isi token Google tidak dapat dibaca.');
+        }
+
+        return [$headerB64, $payloadB64, $header, $payload, $signature];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function assertTokenTimestamps(array $payload): void
+    {
+        $now = now()->timestamp;
+        $exp = $payload['exp'] ?? null;
+        $iat = $payload['iat'] ?? null;
+
+        if (! is_numeric($exp) || (int) $exp <= ($now - 60)) {
+            throw new GoogleAuthException('Token Google sudah kedaluwarsa. Silakan ulangi proses masuk.');
+        }
+
+        if (is_numeric($iat) && (int) $iat > ($now + 300)) {
+            throw new GoogleAuthException('Waktu terbit token Google tidak valid.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{sub: string, email: string, name: string, avatar: ?string}
+     */
+    private function extractVerifiedIdentity(array $payload, string $sub): array
+    {
         $emailVerified = $payload['email_verified'] ?? false;
 
         if ($emailVerified !== true && $emailVerified !== 'true') {
@@ -334,14 +488,14 @@ class GoogleAuthService
         });
     }
 
-    private function resolvePublicKeyPem(string $kid): string
+    private function resolvePublicKeyPem(string $kid, string $jwksEndpoint, string $cacheKey): string
     {
-        $jwks = $this->getJwks(false);
+        $jwks = $this->getJwks(false, $jwksEndpoint, $cacheKey);
         $jwk = $this->findJwkByKid($jwks, $kid);
 
         if ($jwk === null) {
             // Rotasi kunci Google: muat ulang JWKS sekali bila kid belum ada di cache.
-            $jwks = $this->getJwks(true);
+            $jwks = $this->getJwks(true, $jwksEndpoint, $cacheKey);
             $jwk = $this->findJwkByKid($jwks, $kid);
         }
 
@@ -355,10 +509,10 @@ class GoogleAuthService
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function getJwks(bool $forceRefresh): array
+    private function getJwks(bool $forceRefresh, string $jwksEndpoint, string $cacheKey): array
     {
         if (! $forceRefresh) {
-            $cached = Cache::get(self::JWKS_CACHE_KEY);
+            $cached = Cache::get($cacheKey);
 
             if (is_array($cached) && $cached !== []) {
                 return $cached;
@@ -367,7 +521,7 @@ class GoogleAuthService
 
         $response = Http::acceptJson()
             ->timeout(8)
-            ->get(self::JWKS_ENDPOINT);
+            ->get($jwksEndpoint);
 
         if (! $response->successful()) {
             throw new GoogleAuthException('Gagal mengambil kunci verifikasi Google. Coba beberapa saat lagi.');
@@ -379,7 +533,7 @@ class GoogleAuthService
             throw new GoogleAuthException('Daftar kunci publik Google kosong.');
         }
 
-        Cache::put(self::JWKS_CACHE_KEY, $keys, now()->addHours(6));
+        Cache::put($cacheKey, $keys, now()->addHours(6));
 
         return $keys;
     }

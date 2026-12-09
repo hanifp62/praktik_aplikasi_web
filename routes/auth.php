@@ -21,13 +21,19 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
     Route::post('pratinjau/masuk-demo', PreviewDemoLoginController::class)->middleware('throttle:20,1,pratinjau-demo')->name('preview.demo-login');
 
-    // Google OAuth 2.0 Authorization Code + PKCE (Web & Mobile PWA).
+    // Google OAuth 2.0 Authorization Code + PKCE dan jembatan Firebase Identity Toolkit (Web & Mobile PWA).
     Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])
         ->middleware('throttle:20,1,google-oauth')
         ->name('auth.google.redirect');
     Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])
         ->middleware('throttle:20,1,google-oauth')
         ->name('auth.google.callback');
+    Route::get('auth/google/bridge', [GoogleAuthController::class, 'bridge'])
+        ->middleware('throttle:30,1,google-oauth')
+        ->name('auth.google.bridge');
+    Route::post('auth/google/firebase-callback', [GoogleAuthController::class, 'firebaseCallback'])
+        ->middleware('throttle:20,1,google-oauth')
+        ->name('auth.google.firebase-callback');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
     // Broker sandi membatasi per email; batas per alamat ini mencegah membanjiri banyak email.
