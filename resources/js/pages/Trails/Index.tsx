@@ -193,10 +193,17 @@ export default function Index() {
             <div className="mx-auto max-w-[1440px] px-4 sm:px-6">
                 <h1 className="sr-only">Jelajah &amp; peta jalur gunung Indonesia</h1>
 
-                <div className="mb-3 flex items-center justify-between gap-3 lg:hidden">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:hidden">
                     <p className="text-judul-kartu font-extrabold text-primary">Jelajah &amp; peta</p>
                     {adaPeta ? (
-                        <KontrolSegmen nama="tampilan-jelajah" label="Tampilan hasil" pilihan={pilihanTampilan} nilai={tampilan} onUbah={setTampilan} className="w-48" />
+                        <KontrolSegmen
+                            nama="tampilan-jelajah"
+                            label="Tampilan hasil"
+                            pilihan={pilihanTampilan}
+                            nilai={tampilan}
+                            onUbah={setTampilan}
+                            className="w-auto min-w-56 shrink-0"
+                        />
                     ) : null}
                 </div>
 
