@@ -41,3 +41,14 @@ database/*.dump
 
 tests
 docs
+LICENSE
+CHANGELOG.md
+CODE_OF_CONDUCT.md
+CONTRIBUTING.md
+SECURITY.md
+README.md
+CLAUDE.md
+AGENTS.md
+DESIGN.md
+PRODUCT.md
+HANDOVER.md

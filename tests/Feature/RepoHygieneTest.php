@@ -30,9 +30,9 @@ class RepoHygieneTest extends TestCase
      */
     private const ENTRI_ROOT = [
         '.agents', '.claude', '.dockerignore', '.editorconfig', '.env.example', '.gitattributes', '.github',
-        '.gitignore', '.ngodingpakeaiignore', '.npmrc', 'AGENTS.md', 'CLAUDE.md',
-        'CONTRIBUTING.md', 'DESIGN.md', 'Dockerfile', 'HANDOVER.md', 'PRODUCT.md', 'README.md',
-        'SECURITY.md',
+        '.gitignore', '.ngodingpakeaiignore', '.npmrc', 'AGENTS.md', 'CHANGELOG.md', 'CLAUDE.md',
+        'CODE_OF_CONDUCT.md', 'CONTRIBUTING.md', 'DESIGN.md', 'Dockerfile', 'HANDOVER.md', 'LICENSE',
+        'PRODUCT.md', 'README.md', 'SECURITY.md',
         'app', 'artisan', 'boost.json', 'bootstrap', 'composer.json', 'composer.lock',
         'config', 'database', 'docker', 'docker-compose.yml', 'docs', 'lang', 'mobile', 'package-lock.json', 'package.json',
         'phpunit.xml', 'public', 'resources', 'routes',
@@ -65,6 +65,8 @@ class RepoHygieneTest extends TestCase
         'database/cadangan.dump',
         'database/demo.sqlite',
         'public/_pratinjau/dasbor.html',
+        'storage/inertia-devtools/log.json',
+        'rahasia-lokal.pem',
     ];
 
     /**

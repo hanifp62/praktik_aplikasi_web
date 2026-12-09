@@ -1,0 +1,8 @@
+# Pemilik kode default dan peninjau wajib untuk area kritis keamanan dan skema
+* @hanifp62
+/.github/ @hanifp62
+/database/migrations/ @hanifp62
+/SECURITY.md @hanifp62
+/Dockerfile @hanifp62
+/vercel.json @hanifp62
+/config/ @hanifp62

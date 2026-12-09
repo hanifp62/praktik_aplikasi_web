@@ -16,7 +16,10 @@ benar pada hari itu dan tidak ditulis ulang.
 | [PRODUCT.md](PRODUCT.md) | Penunjuk ke `PRODUCT.md` di root |
 | [../README.md](../README.md) | Pintu masuk repo: stack, cara menjalankan, perintah harian |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Cara mengubah kode tanpa merusak yang lain; aturan yang ditegakkan test |
+| [../CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | Kode etik kolaborasi kontributor dan penguji |
 | [../SECURITY.md](../SECURITY.md) | Pelaporan kerentanan dan kebijakan rahasia |
+| [../CHANGELOG.md](../CHANGELOG.md) | Catatan rilis dan riwayat pembaruan utama |
+| [../LICENSE](../LICENSE) | Lisensi proyek (MIT) |
 | [../HANDOVER.md](../HANDOVER.md) | Keadaan terkini dan titik lanjut antarsesi |
 
 ## Aturan
@@ -55,7 +58,7 @@ benar pada hari itu dan tidak ditulis ulang.
 |---|---|
 | [fitur/](fitur/) | Delapan spesifikasi fitur beserta kriteria penerimaan |
 | [desain/prototype/](desain/prototype/) | Prototype pemilik 25 September 2026 dan 16 gambar acuan |
-| [desain/tangkapan/](desain/tangkapan/) | Tangkapan pratinjau per gelombang dan perbandingannya dengan gambar acuan prototype |
+| [screenshots/](screenshots/) | Tangkapan layar produksi terbaru untuk dokumentasi utama (`README.md`) |
 | [riset/](riset/) | Riset asal keputusan, bertanggal |
 | [superpowers/specs/](superpowers/specs/) | Spec desain per gelombang |
 | [superpowers/plans/](superpowers/plans/) | Rencana implementasi per gelombang |
