@@ -92,3 +92,16 @@ Thumbs.db
 /mobile/.expo/
 /mobile/dist/
 /mobile/web-build/
+
+# Keamanan & kebersihan berkas lokal: kunci privat, cadangan sementara, cache devtools, dan sisa IDE/OS.
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
+*.orig
+Desktop.ini
+._*
+/storage/inertia-devtools/
+/.github/agents/
+/.github/hooks/

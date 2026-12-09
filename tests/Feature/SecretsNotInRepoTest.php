@@ -68,6 +68,11 @@ class SecretsNotInRepoTest extends TestCase
             // Token CLI NgodingPakeAI (AGENTS.md, blok NgodingPakeAI): tempatnya
             // variabel lingkungan NGODINGPAKEAI_TOKEN, tidak pernah berkas.
             'token NgodingPakeAI' => ['/\bngpk_[A-Za-z0-9_\-]{8,}/', 'token NgodingPakeAI'],
+            'token akses pribadi GitHub' => ['/\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/', 'token akses pribadi GitHub'],
+            'kunci akses AWS' => ['/\bAKIA[0-9A-Z]{16}\b/', 'kunci akses AWS'],
+            'kunci API Google atau Firebase' => ['/\bAIza[0-9A-Za-z_\-]{35}\b/', 'kunci API Google atau Firebase'],
+            'kunci privat PEM' => ['/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/', 'kunci privat PEM'],
+            'kunci rahasia live sk_live' => ['/\bsk_live_[A-Za-z0-9]{16,}\b/', 'kunci rahasia sk_live'],
         ];
     }
 
@@ -87,6 +92,11 @@ class SecretsNotInRepoTest extends TestCase
             'URL koneksi berkata sandi' => ['URL koneksi berkata sandi', 'postgres'.'ql://pengguna:'.'sandi@db.contoh.test/app'],
             'URL koneksi pgsql berkata sandi' => ['URL koneksi pgsql berkata sandi', 'pg'.'sql://pengguna:'.'sandi@db.contoh.test/app'],
             'token NgodingPakeAI' => ['token NgodingPakeAI', 'ng'.'pk_'.str_repeat('c', 16)],
+            'token akses pribadi GitHub' => ['token akses pribadi GitHub', 'gh'.'p_'.str_repeat('D', 36)],
+            'kunci akses AWS' => ['kunci akses AWS', 'AK'.'IA'.str_repeat('9', 16)],
+            'kunci API Google atau Firebase' => ['kunci API Google atau Firebase', 'AI'.'za'.str_repeat('E', 35)],
+            'kunci privat PEM' => ['kunci privat PEM', '-----BEGIN '.'PRIVATE KEY-----'],
+            'kunci rahasia live sk_live' => ['kunci rahasia live sk_live', 'sk_'.'live_'.str_repeat('f', 24)],
         ];
     }
 
