@@ -2,6 +2,7 @@
 
 namespace App\Services\Trails;
 
+use App\Enums\InterestRegion;
 use App\Enums\OfficialStatusValue;
 use App\Enums\RouteFitLabel;
 use App\Enums\TechnicalDemand;
@@ -63,13 +64,15 @@ final class HalamanJelajah
         $terpotong = $kandidat->count() > $batas;
         $kandidat = $kandidat->take($batas)->values();
 
+        $pembaca->loadMissing(['profile', 'preference.targetMountain']);
+
         $dinilai = $pembaca->hasCompletedProfile();
         $fit = $dinilai ? $this->fit->forTrails($pembaca, $kandidat) : [];
         $status = $this->status->untuk($kandidat);
         $atribut = $kandidat->mapWithKeys(fn (Trail $t) => [$t->id => $this->atribut($t, $fit[$t->id] ?? null, $status[$t->id])])->all();
 
         $gagal = $kandidat->mapWithKeys(fn (Trail $t) => [$t->id => $cari->gagalPada($atribut[$t->id], $dinilai)])->all();
-        $hasil = $this->urutkan($kandidat->filter(fn (Trail $t) => $gagal[$t->id] === null), $atribut, $dinilai);
+        $hasil = $this->urutkan($kandidat->filter(fn (Trail $t) => $gagal[$t->id] === null), $atribut, $dinilai, $pembaca);
         $tersembunyi = $kandidat->reject(fn (Trail $t) => $gagal[$t->id] === null)->values();
         $daftar = $cari->tampilkanSemua() ? $hasil->concat($tersembunyi) : $hasil;
 
@@ -100,6 +103,7 @@ final class HalamanJelajah
                     $garis['garis'][$t->id] ?? null,
                     $catatan->get($t->id) !== null,
                     $gagal[$t->id] === null ? null : self::NAMA_SARINGAN[$gagal[$t->id]],
+                    $this->labelPreferensi($t, $pembaca),
                 ))->resolve($request))->values()->all(),
                 'total' => $halaman->total(),
                 'links' => $halaman->linkCollection()->map(fn (array $l) => ['url' => $l['url'], 'label' => $l['label'], 'active' => $l['active']])->all(),
@@ -139,6 +143,11 @@ final class HalamanJelajah
                 ->values()
                 ->all(),
             'preferensiWilayah' => $pembaca->profile?->region_preference ?? $pembaca->preference?->region_preference,
+            'preferensiKawasan' => array_map(
+                fn (InterestRegion $w) => ['nilai' => $w->value, 'label' => $w->label()],
+                InterestRegion::dari($pembaca->preference?->interest_regions),
+            ),
+            'preferensiGaya' => $pembaca->preference?->preferred_trip_type?->labelPendek(),
             'targetGunung' => $pembaca->preference?->targetMountain
                 ? [
                     'id' => $pembaca->preference->targetMountain->id,
@@ -222,27 +231,101 @@ final class HalamanJelajah
     }
 
     /**
-     * Hasil diurut kecocokan untuk pembaca yang dinilai (Cocok lebih dulu), lalu nama; untuk
-     * pembaca tanpa profil cukup nama, karena tidak ada kecocokan untuk diurutkan.
+     * Hasil diurut kecocokan untuk pembaca yang dinilai (Cocok lebih dulu; R-021 tetap utuh),
+     * lalu memprioritaskan gunung tujuan, daerah utama, kawasan minat, dan gaya favorit pendaki
+     * di dalam tiap tingkat kecocokan yang sama; untuk pembaca tanpa profil, preferensi daerah
+     * dan gunung tujuan tetap memprioritaskan daftar tanpa mengubah penilaian kecocokan.
      *
-     * Seri kecocokan tidak diputus pembanding string PHP (m1 tinjauan akhir W3): urutan byte
-     * PHP berbeda dari kolasi basis data. Sort PHP 8 stabil, jadi seri mengikuti urutan kandidat dari basis
-     * data (nama lalu id, TrailSearch::terapkan()).
+     * Seri tidak diputus pembanding string PHP (m1 tinjauan akhir W3): sort PHP 8 stabil,
+     * jadi seri mengikuti urutan kandidat dari basis data (nama lalu id, TrailSearch::terapkan()).
      *
      * @param  Collection<int, Trail>  $hasil
      * @param  array<int, array<string, mixed>>  $atribut
      * @return Collection<int, Trail>
      */
-    private function urutkan(Collection $hasil, array $atribut, bool $dinilai): Collection
+    private function urutkan(Collection $hasil, array $atribut, bool $dinilai, User $pembaca): Collection
     {
-        if (! $dinilai) {
+        $adaPreferensi = $this->punyaPreferensiAktif($pembaca);
+
+        if (! $dinilai && ! $adaPreferensi) {
             return $hasil->values();
         }
 
         return $hasil
             ->sortBy([
-                fn (Trail $a, Trail $b) => (self::PERINGKAT[$atribut[$a->id]['kecocokan']] ?? 3) <=> (self::PERINGKAT[$atribut[$b->id]['kecocokan']] ?? 3),
+                fn (Trail $a, Trail $b) => [
+                    $dinilai ? (self::PERINGKAT[$atribut[$a->id]['kecocokan']] ?? 3) : 0,
+                    $adaPreferensi ? $this->peringkatPreferensi($a, $pembaca, $atribut[$a->id]) : 0,
+                ] <=> [
+                    $dinilai ? (self::PERINGKAT[$atribut[$b->id]['kecocokan']] ?? 3) : 0,
+                    $adaPreferensi ? $this->peringkatPreferensi($b, $pembaca, $atribut[$b->id]) : 0,
+                ],
             ])
             ->values();
+    }
+
+    private function punyaPreferensiAktif(User $pembaca): bool
+    {
+        $daerah = $pembaca->profile?->region_preference ?? $pembaca->preference?->region_preference;
+        $kawasan = InterestRegion::dari($pembaca->preference?->interest_regions);
+
+        return filled($daerah) || $kawasan !== [] || $pembaca->preference?->target_mountain_id !== null;
+    }
+
+    /**
+     * Peringkat preferensi di dalam tingkat Route Fit yang sama (semakin kecil semakin diprioritaskan).
+     *
+     * @param  array<string, mixed>  $atributJalur
+     */
+    private function peringkatPreferensi(Trail $trail, User $pembaca, array $atributJalur): int
+    {
+        $pref = $pembaca->preference;
+        $targetId = $pref?->target_mountain_id;
+
+        if ($targetId !== null && (int) $trail->mountain_id === (int) $targetId) {
+            return 0;
+        }
+
+        $daerahUtama = $pembaca->profile?->region_preference ?? $pref?->region_preference;
+        $provinsiJalur = $trail->mountain?->province;
+        $gayaPref = $pref?->preferred_trip_type?->value;
+        $cocokGaya = $gayaPref !== null && in_array($gayaPref, $atributJalur['jenis'] ?? [], true);
+
+        if (filled($daerahUtama) && filled($provinsiJalur) && mb_strtolower((string) $daerahUtama) === mb_strtolower((string) $provinsiJalur)) {
+            return $cocokGaya ? 1 : 2;
+        }
+
+        $kawasan = InterestRegion::dari($pref?->interest_regions);
+        foreach ($kawasan as $w) {
+            if ($w->matchesProvince($provinsiJalur)) {
+                return $cocokGaya ? 3 : 4;
+            }
+        }
+
+        return $cocokGaya ? 5 : 6;
+    }
+
+    private function labelPreferensi(Trail $trail, User $pembaca): ?string
+    {
+        $pref = $pembaca->preference;
+
+        if ($pref?->target_mountain_id !== null && (int) $trail->mountain_id === (int) $pref->target_mountain_id) {
+            return 'Gunung tujuan';
+        }
+
+        $daerahUtama = $pembaca->profile?->region_preference ?? $pref?->region_preference;
+        $provinsiJalur = $trail->mountain?->province;
+
+        if (filled($daerahUtama) && filled($provinsiJalur) && mb_strtolower((string) $daerahUtama) === mb_strtolower((string) $provinsiJalur)) {
+            return 'Daerah pilihan';
+        }
+
+        foreach (InterestRegion::dari($pref?->interest_regions) as $w) {
+            if ($w->matchesProvince($provinsiJalur)) {
+                return 'Kawasan minat';
+            }
+        }
+
+        return null;
     }
 }

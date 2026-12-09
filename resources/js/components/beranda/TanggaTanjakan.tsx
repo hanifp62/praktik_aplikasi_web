@@ -1,4 +1,4 @@
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { tombolTautan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
 import { progress } from '@/routes';
@@ -25,7 +25,7 @@ export function TanggaTanjakan({ tangga }: { tangga: TanggaData }) {
                 </h2>
                 <Tautan
                     href={progress.url()}
-                    className={kelas('inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat)}
+                    className={tombolTautan}
                 >
                     Lihat progres
                 </Tautan>

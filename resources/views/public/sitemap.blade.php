@@ -7,6 +7,18 @@
         <loc>{{ url('/') }}</loc>
         <changefreq>weekly</changefreq>
     </url>
+    <url>
+        <loc>{{ route('public.explore') }}</loc>
+        <changefreq>daily</changefreq>
+    </url>
+    <url>
+        <loc>{{ route('public.data-resmi') }}</loc>
+        <changefreq>weekly</changefreq>
+    </url>
+    <url>
+        <loc>{{ route('public.mobile-app') }}</loc>
+        <changefreq>monthly</changefreq>
+    </url>
 @foreach ($jalur as $t)
     <url>
         <loc>{{ route('public.trail', $t) }}</loc>

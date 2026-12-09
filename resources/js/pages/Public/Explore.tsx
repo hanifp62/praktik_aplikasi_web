@@ -472,6 +472,8 @@ export default function Explore() {
                                                     <img
                                                         src={foto}
                                                         alt={`${item.nama}, ${item.gunung}`}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="h-22 w-24 shrink-0 rounded-kartu object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1">

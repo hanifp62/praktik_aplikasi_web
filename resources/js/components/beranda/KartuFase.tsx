@@ -1,13 +1,11 @@
 import { useId, type ReactNode } from 'react';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { kelas } from '@/lib/kelas';
 import { index as trailsIndex } from '@/routes/trails';
 import { AksiUtama } from './AksiUtama';
 import { KartuPerjalanan } from './KartuPerjalanan';
 import type { KartuFaseData } from './types';
-
-const tautanTeks =
-    'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /**
  * Kartu fase Beranda (spec v3 bagian 6.1): satu kartu per fase, masing-masing dengan tepat satu
@@ -28,7 +26,7 @@ export function KartuFase({ kartu }: { kartu: KartuFaseData }) {
                     <AksiUtama aksi={kartu.aksi} />
                     <p className="mt-2 text-kecil text-secondary">
                         Jelajah tetap dapat dibuka sekarang.{' '}
-                        <Tautan href={trailsIndex.url()} className={tautanTeks}>
+                        <Tautan href={trailsIndex.url()} className={kelas(tombolTautan, 'mt-2')}>
                             Lihat jalur tanpa penilaian
                         </Tautan>
                     </p>
@@ -75,7 +73,7 @@ export function KartuFase({ kartu }: { kartu: KartuFaseData }) {
                         Laporan kondisi Anda membantu pendaki yang berangkat sesudah Anda. Laporan tampil untuk pendaki lain sesudah lolos moderasi dan tidak mengubah status resmi.
                     </p>
                     <AksiUtama aksi={kartu.aksi} />
-                    <Tautan href={kartu.ringkasanUrl} className={kelas(tautanTeks, 'mt-2')}>
+                    <Tautan href={kartu.ringkasanUrl} className={kelas(tombolTautan, 'mt-2')}>
                         Lihat ringkasan pendakian
                     </Tautan>
                 </KartuPendek>

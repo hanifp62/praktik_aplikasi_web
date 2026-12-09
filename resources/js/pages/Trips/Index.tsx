@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { saved } from '@/routes/trails';
 import { create, index as indeksTrip } from '@/routes/trips';
@@ -25,9 +26,6 @@ interface Props extends PropsBersama {
     /** Mode "Lihat semua" (?selesai=semua): seluruh trip selesai dan batal, berhalaman. */
     arsip: { data: BarisTrip[]; total: number; links: TautanHalaman[]; kembali: string } | null;
 }
-
-const tautanTeks =
-    'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /**
  * Indeks trip (spec v3 bagian 6.9; tidak ada di prototype): trip terdekat sebagai kartu
@@ -75,7 +73,7 @@ export default function Index() {
                             // dihapus): daftarnya ada, hanya halaman ini yang kosong.
                             <div>
                                 <p className="text-kecil text-secondary">Tidak ada trip di halaman ini.</p>
-                                <Tautan href={indeksTrip.url({ query: { selesai: 'semua' } })} className={tautanTeks}>
+                                <Tautan href={indeksTrip.url({ query: { selesai: 'semua' } })} className={tombolTautan}>
                                     Buka halaman pertama
                                 </Tautan>
                             </div>
@@ -89,7 +87,7 @@ export default function Index() {
                             </ul>
                         )}
                         <Pagination links={arsip.links} />
-                        <Tautan href={arsip.kembali} className={tautanTeks}>
+                        <Tautan href={arsip.kembali} className={tombolTautan}>
                             Kembali ke semua trip
                         </Tautan>
                     </section>
@@ -124,12 +122,12 @@ export default function Index() {
                                 {k.kunci === 'selesai' && selesai ? (
                                     <div className="mt-3 flex flex-wrap gap-x-6">
                                         {selesai.semua ? (
-                                            <Tautan href={selesai.semua} className={tautanTeks}>
+                                            <Tautan href={selesai.semua} className={tombolTautan}>
                                                 Lihat semua {selesai.jumlah} trip selesai dan dibatalkan
                                             </Tautan>
                                         ) : null}
                                         {selesai.progres ? (
-                                            <Tautan href={selesai.progres} className={tautanTeks}>
+                                            <Tautan href={selesai.progres} className={tombolTautan}>
                                                 Riwayat pendakian di Progres
                                             </Tautan>
                                         ) : null}

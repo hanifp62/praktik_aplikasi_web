@@ -72,6 +72,16 @@ class MvpDatasetSeeder extends Seeder
             }
 
             foreach ($entry['trails'] as $trailData) {
+                $cpList = $trailData['checkpoints'];
+                $cpCount = count($cpList);
+                $profilElevasi = [];
+                if ($cpCount >= 2 && (float) $trailData['distance_km'] > 0) {
+                    foreach ($cpList as $idx => $cp) {
+                        $km = round(((float) $trailData['distance_km']) * ($idx / ($cpCount - 1)), 1);
+                        $profilElevasi[] = ['km' => $km, 'm' => (int) $cp[2]];
+                    }
+                }
+
                 $trail = Trail::updateOrCreate(
                     ['slug' => Str::slug($entry['name'].'-'.$trailData['name'])],
                     [
@@ -91,6 +101,7 @@ class MvpDatasetSeeder extends Seeder
                         'starting_point' => $trailData['starting_point'],
                         'weather_adm4_code' => $trailData['adm4'],
                         'weather_reference_area' => $trailData['weather_area'],
+                        'elevation_profile' => $profilElevasi !== [] ? $profilElevasi : null,
                         'data_source_id' => $source->id,
                         // F1(b): seeder membuat draf, bukan jalur terbit. Menerbitkan
                         // adalah tindakan kurasi yang melewati publishabilityReport(),

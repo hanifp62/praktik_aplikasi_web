@@ -200,7 +200,7 @@ class SavedTrailNoteTest extends TestCase
 
         $this->assertMatchesRegularExpression('/idPemicu = `pemicu-catatan-\$\{jalur\.id\}`/', $kartu);
         $this->assertStringContainsString(
-            '<Button id={idPemicu} variant="ghost" size="sm" className="-ml-4" onClick={mulaiSunting}>',
+            '<Button id={idPemicu} variant="ghost" size="sm" onClick={mulaiSunting}>',
             $kartu
         );
     }

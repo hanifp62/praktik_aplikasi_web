@@ -2,6 +2,7 @@
 
 namespace App\Services\Trails;
 
+use App\Enums\InterestRegion;
 use App\Enums\OfficialStatusValue;
 use App\Enums\RouteFitLabel;
 use App\Enums\TripType;
@@ -234,6 +235,13 @@ final class TrailSearch
             })
             ->when($technical !== '', fn (Builder $q) => $q->where('technical_demand', $technical))
             ->when($region !== '', function (Builder $q) use ($region) {
+                $kawasan = InterestRegion::tryFrom($region);
+                if ($kawasan !== null) {
+                    $q->whereHas('mountain', fn (Builder $m) => $m->whereIn('province', $kawasan->provinces()));
+
+                    return;
+                }
+
                 $q->whereHas('mountain', fn (Builder $m) => $m->where('region', $region)->orWhere('province', $region));
             })
             ->when($distance !== null, fn (Builder $q) => $q->where('distance_km', '<=', (float) $distance))

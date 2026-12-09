@@ -163,6 +163,8 @@ export default function Welcome() {
                             <img
                                 src={MEDIA_STATIS.heroPrau}
                                 alt="Punggungan Gunung Prau via Wates di atas lautan awan saat matahari terbit"
+                                fetchPriority="high"
+                                decoding="async"
                                 className="h-72 w-full object-cover sm:h-96 lg:h-[420px]"
                             />
                             <div

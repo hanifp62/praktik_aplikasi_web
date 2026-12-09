@@ -17,7 +17,7 @@
     $semuaGaya = [
         'primary' => 'bg-brand-700 text-on-brand hover:bg-brand-800 focus-visible:ring-brand-600',
         'secondary' => 'border border-control bg-surface text-primary hover:bg-surface-sunken focus-visible:ring-brand-600',
-        'ghost' => 'text-brand-ink underline underline-offset-2 hover:text-brand-900 focus-visible:ring-brand-600',
+        'ghost' => 'border border-control bg-surface-sunken text-brand-ink hover:bg-brand-100 hover:text-brand-900 focus-visible:ring-brand-600',
     ];
     $gaya = $semuaGaya[$variant] ?? $semuaGaya['primary'];
     $kelas = 'inline-flex items-center justify-center gap-2 rounded-tombol min-h-11 text-center font-bold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-[transform,scale,background-color,border-color,color] duration-sentuh ease-gerak active:scale-[0.98] disabled:active:scale-100 '.$ukuran.' '.$gaya;

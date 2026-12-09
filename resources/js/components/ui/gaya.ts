@@ -25,3 +25,9 @@ export const umpanTekan = 'transition-[transform,scale,background-color,border-c
 
 /** Umpan balik tekan untuk anak di dalam elemen berkelas group. */
 export const umpanTekanKelompok = 'transition-[transform,scale,background-color,border-color,color] duration-sentuh ease-gerak group-active:scale-[0.98]';
+
+/**
+ * Tautan aksi berbentuk tombol ringan dengan garis tepi dan isian latar agar pengguna
+ * langsung mengenali bahwa elemen dapat diklik (signifier jelas, target sentuh 44 px, AA).
+ */
+export const tombolTautan = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-tombol border border-control bg-surface-sunken px-3.5 py-2 text-kecil font-bold text-brand-ink hover:bg-brand-100 hover:text-brand-900 ${fokusTerlihat} ${umpanTekan}`;

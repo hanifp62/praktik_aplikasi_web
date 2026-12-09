@@ -16,7 +16,12 @@ export const permukaan = [
         label: 'Beranda',
         ikon: 'house' as const,
         href: dashboard.url(),
-        aktif: (p: string) => p === '/dashboard' || p.startsWith('/kabar'),
+        aktif: (p: string) =>
+            p === '/dashboard'
+            || p.startsWith('/kabar')
+            || p.startsWith('/trips')
+            || p.startsWith('/goals')
+            || p.startsWith('/recommendations'),
     },
     {
         kunci: 'jelajah',
@@ -39,11 +44,7 @@ export const permukaan = [
         label: 'Bandingkan',
         ikon: 'bookmark-simple' as const,
         href: trailsCompare.url(),
-        aktif: (p: string) =>
-            p.startsWith('/trails/compare')
-            || p.startsWith('/trips')
-            || p.startsWith('/goals')
-            || p.startsWith('/recommendations'),
+        aktif: (p: string) => p.startsWith('/trails/compare'),
     },
 ];
 

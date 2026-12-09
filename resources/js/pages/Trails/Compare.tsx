@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { PemilihBanding, type OpsiBanding } from '@/components/trails/banding/PemilihBanding';
+import { PemilihKatalogBanding } from '@/components/trails/banding/PemilihKatalogBanding';
 import type { BarisBanding, KolomJalur } from '@/components/trails/banding/TabelBanding';
 import type { TautanAktif } from '@/components/trails/banding/LembarBagikan';
 import { LabelKecocokan } from '@/components/trails/LabelKecocokan';
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { Tautan } from '@/components/ui/Tautan';
-import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
 import { fotoGunung } from '@/lib/mediaGunung';
@@ -54,7 +55,19 @@ export default function Compare() {
     const { flash, pilihan, pesan, jalur, baris, kataBelumDinilai, pengumuman } = usePage<Props>().props;
     const [sedangBuatTautan, setSedangBuatTautan] = useState(false);
     const [tautanDisalin, setTautanDisalin] = useState<string | null>(null);
+    const [katalogTerbuka, setKatalogTerbuka] = useState(jalur.length < 2);
     const [ubahPilihanTerbuka, setUbahPilihanTerbuka] = useState(false);
+
+    useEffect(() => {
+        if (jalur.length < 2) {
+            setKatalogTerbuka(true);
+        }
+    }, [jalur.length]);
+
+    const bukaPemilihKatalog = () => {
+        setKatalogTerbuka(true);
+        requestAnimationFrame(() => document.getElementById('pemilih-katalog-banding')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
 
     useEffect(() => {
         const baru = flash.tautanBagikan;
@@ -110,9 +123,23 @@ export default function Compare() {
                         </p>
                     </div>
 
-                    {jalur.length >= 2 ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {tautanDisalin ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            variant={jalur.length < 2 ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={() => setKatalogTerbuka((v) => !v)}
+                            className="rounded-full! px-5!"
+                        >
+                            <Icon name="sliders-horizontal" size={16} />
+                            {katalogTerbuka
+                                ? 'Tutup pemilih jalur'
+                                : jalur.length < pilihan.maks
+                                  ? `Pilih / tambah jalur (${jalur.length}/${pilihan.maks})`
+                                  : `Ganti pilihan jalur (${jalur.length}/${pilihan.maks})`}
+                        </Button>
+
+                        {jalur.length >= 2 ? (
+                            tautanDisalin ? (
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -140,10 +167,18 @@ export default function Compare() {
                                     <Icon name="link-simple" size={16} />
                                     Salin tautan banding
                                 </Button>
-                            )}
-                        </div>
-                    ) : null}
+                            )
+                        ) : null}
+                    </div>
                 </div>
+
+                {katalogTerbuka ? (
+                    <PemilihKatalogBanding
+                        terpilihAwal={jalur.map((j) => j.id)}
+                        maks={pilihan.maks}
+                        onTutup={jalur.length >= 2 ? () => setKatalogTerbuka(false) : undefined}
+                    />
+                ) : null}
 
                 {tautanDisalin ? (
                     <Alert variant="success">
@@ -154,13 +189,14 @@ export default function Compare() {
                                     {tautanDisalin}
                                 </a>
                             </p>
-                            <button
-                                type="button"
+                            <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setTautanDisalin(null)}
-                                className="inline-flex min-h-11 shrink-0 items-center font-bold underline"
+                                className="shrink-0 rounded-full!"
                             >
                                 Buat baru
-                            </button>
+                            </Button>
                         </div>
                     </Alert>
                 ) : null}
@@ -179,9 +215,9 @@ export default function Compare() {
                     <EmptyState
                         jenis="pertama"
                         title="Belum ada jalur yang dibandingkan"
-                        description={`Simpan minimal dua jalur (maksimal ${pilihan.maks} jalur) dari Jelajah & peta untuk membandingkannya secara netral.`}
+                        description={`Pilih 2 sampai ${pilihan.maks} jalur pada pemilih di atas atau dari Jelajah & peta untuk membandingkannya secara netral.`}
                     >
-                        <Button href={trailsIndex.url()} className="rounded-full!">
+                        <Button variant="secondary" href={trailsIndex.url()} className="rounded-full!">
                             Jelajah &amp; peta
                         </Button>
                     </EmptyState>
@@ -200,6 +236,8 @@ export default function Compare() {
                                                     <img
                                                         src={fotoGunung(j.slug || j.name, j.foto)}
                                                         alt={`${j.name}${j.mountain ? `, ${j.mountain}` : ''}`}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="h-32 w-full object-cover"
                                                     />
                                                 </div>
@@ -209,13 +247,43 @@ export default function Compare() {
                                                             {j.name}
                                                         </Tautan>
                                                     </p>
+                                                    {j.mountain ? (
+                                                        <p className="text-label font-medium text-secondary">
+                                                            {[j.mountain, j.province, j.mdpl].filter(Boolean).join(' · ')}
+                                                        </p>
+                                                    ) : null}
                                                     <div>
                                                         <LabelKecocokan nilai={j.fit?.label ?? null} label={j.fit?.labelText ?? kataBelumDinilai} />
+                                                    </div>
+                                                    <div className="pt-1">
+                                                        <Button variant="ghost" size="sm" href={j.hapus} className="w-full rounded-full!">
+                                                            Hapus dari perbandingan<span className="sr-only">: {j.name}</span>
+                                                        </Button>
                                                     </div>
                                                 </div>
                                             </div>
                                         </th>
                                     ))}
+                                    {jalur.length < pilihan.maks ? (
+                                        <th scope="col" className="p-5 align-middle">
+                                            <div className="flex min-h-56 flex-col items-center justify-center rounded-kartu border border-dashed border-control bg-surface-sunken/70 p-4 text-center">
+                                                <p className="text-meta font-bold text-primary">
+                                                    Tambah jalur ke-{jalur.length + 1}
+                                                </p>
+                                                <p className="mt-1 text-label text-secondary">
+                                                    Bandingkan hingga {pilihan.maks} jalur berdampingan.
+                                                </p>
+                                                <Button
+                                                    variant="secondary"
+                                                    size="sm"
+                                                    onClick={bukaPemilihKatalog}
+                                                    className="mt-3 rounded-full!"
+                                                >
+                                                    + Tambah jalur
+                                                </Button>
+                                            </div>
+                                        </th>
+                                    ) : null}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-subtle">
@@ -229,6 +297,9 @@ export default function Compare() {
                                                 {barisItem.ambil(j, idx)}
                                             </td>
                                         ))}
+                                        {jalur.length < pilihan.maks ? (
+                                            <td className="px-5 py-3.5 text-label text-muted">-</td>
+                                        ) : null}
                                     </tr>
                                 ))}
                             </tbody>
@@ -247,6 +318,18 @@ export default function Compare() {
                                             </Button>
                                         </td>
                                     ))}
+                                    {jalur.length < pilihan.maks ? (
+                                        <td className="p-5">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={bukaPemilihKatalog}
+                                                className="w-full rounded-full!"
+                                            >
+                                                + Pilih pembanding
+                                            </Button>
+                                        </td>
+                                    ) : null}
                                 </tr>
                             </tfoot>
                         </table>
@@ -262,10 +345,10 @@ export default function Compare() {
                         <button
                             type="button"
                             onClick={() => setUbahPilihanTerbuka((v) => !v)}
-                            className={kelas('inline-flex min-h-11 items-center gap-1.5 text-meta font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                            className={tombolTautan}
                         >
                             <Icon name="sliders-horizontal" size={16} />
-                            <span>{ubahPilihanTerbuka ? 'Tutup pemilih jalur' : `Ubah jalur yang dibandingkan (${pilihan.opsi.length} tersimpan)`}</span>
+                            <span>{ubahPilihanTerbuka ? 'Tutup pilihan dari simpanan' : `Pilih cepat dari simpanan (${pilihan.opsi.length})`}</span>
                         </button>
                         {ubahPilihanTerbuka ? <PemilihBanding pilihan={pilihan} urutan={jalur.map((j) => j.id)} /> : null}
                     </div>

@@ -60,6 +60,7 @@ class ProfileController extends Controller
                 'nama' => $m->name,
                 'slug' => $m->slug,
                 'provinsi' => $m->province ?? '',
+                'kawasan' => InterestRegion::fromProvince($m->province)?->value,
                 'mdpl' => $m->elevation_mdpl,
             ])
             ->values()
@@ -115,7 +116,11 @@ class ProfileController extends Controller
                 ],
                 'pilihan' => [
                     'provinsi' => $daftarProvinsi,
-                    'wilayah' => array_map(fn (InterestRegion $w) => ['nilai' => $w->value, 'label' => $w->label()], InterestRegion::cases()),
+                    'wilayah' => array_map(fn (InterestRegion $w) => [
+                        'nilai' => $w->value,
+                        'label' => $w->label(),
+                        'provinsi' => $w->provinces(),
+                    ], InterestRegion::cases()),
                     'gunung' => $daftarGunung,
                     'jenisTrip' => array_map(fn (TripType $j) => ['nilai' => $j->value, 'label' => $j->labelPendek()], TripType::cases()),
                     'durasi' => array_map(fn (PreferredDuration $d) => ['nilai' => $d->value, 'label' => $d->label()], PreferredDuration::cases()),
@@ -151,8 +156,23 @@ class ProfileController extends Controller
             ? trim((string) $data['region_preference'])
             : null;
         $targetMountainId = $data['target_mountain_id'] ?? null;
+        $targetMountain = $targetMountainId !== null ? Mountain::query()->find($targetMountainId) : null;
 
-        DB::transaction(function () use ($user, $data, $region, $targetMountainId, $request): void {
+        if ($region === null && $targetMountain !== null && filled($targetMountain->province)) {
+            $region = trim((string) $targetMountain->province);
+        }
+
+        // Selaraskan kawasan minat dengan daerah utama dan gunung tujuan agar tidak bertentangan.
+        $kodeWilayah = $request->wilayah() ?? [];
+        if ($region !== null && ($kawasanDaerah = InterestRegion::fromProvince($region)) !== null) {
+            $kodeWilayah[] = $kawasanDaerah->value;
+        }
+        if ($targetMountain !== null && ($kawasanGunung = InterestRegion::fromProvince($targetMountain->province)) !== null) {
+            $kodeWilayah[] = $kawasanGunung->value;
+        }
+        $wilayahSelaras = array_map(fn (InterestRegion $w) => $w->value, InterestRegion::dari($kodeWilayah));
+
+        DB::transaction(function () use ($user, $data, $region, $targetMountainId, $wilayahSelaras): void {
             $user->profile()->updateOrCreate(
                 ['user_id' => $user->id],
                 ['region_preference' => $region],
@@ -162,7 +182,7 @@ class ProfileController extends Controller
                 ['user_id' => $user->id],
                 [
                     'region_preference' => $region,
-                    'interest_regions' => $request->wilayah(),
+                    'interest_regions' => $wilayahSelaras === [] ? null : $wilayahSelaras,
                     'preferred_trip_type' => $data['preferred_trip_type'],
                     'preferred_duration' => ($data['preferred_duration'] ?? '') !== '' ? $data['preferred_duration'] : null,
                     'target_mountain_id' => $targetMountainId,

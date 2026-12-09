@@ -115,7 +115,7 @@ export function KepalaLebar({ item }: { item: ReadonlyArray<ItemTab> }) {
                         aria-label={sedangGelap ? 'Beralih ke mode terang' : 'Beralih ke mode gelap AAA'}
                         title={sedangGelap ? 'Mode terang' : 'Mode gelap AAA'}
                         className={kelas(
-                            'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-primary hover:bg-brand-100 hover:text-brand-900',
+                            'inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-control bg-surface-sunken text-primary hover:bg-brand-100 hover:text-brand-900',
                             fokusTerlihat,
                             umpanTekan,
                         )}

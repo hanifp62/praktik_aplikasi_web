@@ -148,7 +148,7 @@ export function PublicLayout({
                             aria-label={sedangGelap ? 'Beralih ke mode terang' : 'Beralih ke mode gelap AAA'}
                             title={sedangGelap ? 'Mode terang' : 'Mode gelap AAA'}
                             className={kelas(
-                                'hidden min-h-11 min-w-11 items-center justify-center rounded-full bg-surface-sunken text-primary hover:bg-brand-100 hover:text-brand-900 sm:inline-flex',
+                                'hidden min-h-11 min-w-11 items-center justify-center rounded-full border border-control bg-surface-sunken text-primary hover:bg-brand-100 hover:text-brand-900 sm:inline-flex',
                                 fokusTerlihat,
                                 umpanTekan,
                             )}
@@ -156,18 +156,26 @@ export function PublicLayout({
                             <Icon name={sedangGelap ? 'sun' : 'moon'} size={20} />
                         </button>
 
-                        <div className="hidden items-center gap-3 sm:flex">
+                        <div className="hidden items-center gap-2.5 sm:flex">
                             {auth.user ? (
                                 <Tautan
                                     href={dashboard.url()}
-                                    className={kelas('inline-flex min-h-11 items-center px-2 text-kecil font-bold text-primary hover:text-brand-ink', fokusTerlihat)}
+                                    className={kelas(
+                                        'inline-flex min-h-11 items-center justify-center rounded-full border border-control bg-surface px-4 text-kecil font-bold text-primary hover:bg-surface-sunken hover:text-brand-ink',
+                                        fokusTerlihat,
+                                        umpanTekan,
+                                    )}
                                 >
                                     Dasbor
                                 </Tautan>
                             ) : (
                                 <Tautan
                                     href={login.url()}
-                                    className={kelas('inline-flex min-h-11 items-center px-2 text-kecil font-bold text-primary hover:text-brand-ink', fokusTerlihat)}
+                                    className={kelas(
+                                        'inline-flex min-h-11 items-center justify-center rounded-full border border-control bg-surface px-4 text-kecil font-bold text-primary hover:bg-surface-sunken hover:text-brand-ink',
+                                        fokusTerlihat,
+                                        umpanTekan,
+                                    )}
                                 >
                                     Masuk
                                 </Tautan>

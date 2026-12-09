@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { useFokusSesudahRender } from '@/components/ui/ToastUrungkan';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
@@ -51,9 +52,6 @@ interface Props extends PropsBersama {
     keselamatan: KeselamatanHalaman | null;
     kelola: KelolaRencana;
 }
-
-const tautanTeks =
-    'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /**
  * Ruang kerja satu trip (spec v3 bagian 6.9): empat langkah prototype di kolom kiri mulai
@@ -165,7 +163,7 @@ export default function Show() {
                             <Card title="Kecocokan jalur">
                                 <FitTrip fit={fit} className="mb-6" />
                                 {penilaian ? (
-                                    <Tautan href={penilaian} className={tautanTeks}>
+                                    <Tautan href={penilaian} className={tombolTautan}>
                                         Lihat penilaian lengkap
                                     </Tautan>
                                 ) : null}
@@ -182,7 +180,7 @@ export default function Show() {
                                 <p className={izin.keadaan === 'DITUTUP' ? 'text-isi font-bold text-warn-900' : 'text-isi font-bold text-primary'}>{izin.judul}</p>
                                 <p className="mt-1 text-kecil text-secondary">{izin.keterangan}</p>
                                 {izin.tautan ? (
-                                    <a href={izin.tautan.href} rel="noopener noreferrer" target="_blank" className={tautanTeks}>
+                                    <a href={izin.tautan.href} rel="noopener noreferrer" target="_blank" className={kelas(tombolTautan, 'mt-3')}>
                                         {izin.tautan.teks}
                                         <span className="sr-only"> (membuka tab baru)</span>
                                     </a>

@@ -8,7 +8,7 @@ import { StatusAkses } from '@/components/trails/StatusAkses';
 import type { GunungApi } from '@/components/trails/types';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { Lencana } from '@/components/ui/Lencana';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tautan } from '@/components/ui/Tautan';
@@ -31,7 +31,6 @@ interface Props extends PropsBersama {
 const judulBagian = 'scroll-mt-4 text-bagian text-primary';
 const pengantar = 'mt-1 max-w-prose text-kecil text-secondary';
 const kosong = 'mt-3 max-w-prose text-kecil text-secondary';
-const tautanTeks = kelas('inline-flex min-h-11 items-center rounded-control text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat);
 
 /**
  * Kabar dari gunung yang diikuti (spec v3 bagian 5 dan 7; PRD §92; redesain W8, W5-C9), dalam
@@ -77,19 +76,19 @@ export default function TrailNews() {
                                     </li>
                                 ))}
                             </ul>
-                            <nav aria-label="Bagian kabar" className="flex flex-wrap gap-x-4">
-                                <a href="#kabar-resmi" className={tautanTeks}>
+                            <nav aria-label="Bagian kabar" className="flex flex-wrap gap-2">
+                                <a href="#kabar-resmi" className={tombolTautan}>
                                     Status resmi ({resmi.length})
                                 </a>
                                 {gunungApi.length > 0 ? (
-                                    <a href="#kabar-gunung-api" className={tautanTeks}>
+                                    <a href="#kabar-gunung-api" className={tombolTautan}>
                                         Gunung api ({gunungApi.length})
                                     </a>
                                 ) : null}
-                                <a href="#kabar-cuaca" className={tautanTeks}>
+                                <a href="#kabar-cuaca" className={tombolTautan}>
                                     Prakiraan cuaca
                                 </a>
-                                <a href="#kabar-komunitas" className={tautanTeks}>
+                                <a href="#kabar-komunitas" className={tombolTautan}>
                                     Laporan pendaki ({komunitas.length})
                                 </a>
                             </nav>
@@ -256,7 +255,7 @@ function ButirLaporan({ butir }: { butir: ButirKomunitas }) {
                 {butir.terimaKasih > 0 ? `. ${butir.terimaKasih} pendaki terbantu.` : '.'}
             </p>
             {butir.jalurSlug ? (
-                <Tautan href={trailShow.url({ trail: butir.jalurSlug })} className={tautanTeks}>
+                <Tautan href={trailShow.url({ trail: butir.jalurSlug })} className={tombolTautan}>
                     Buka halaman jalur
                 </Tautan>
             ) : null}

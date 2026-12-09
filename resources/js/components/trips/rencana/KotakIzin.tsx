@@ -1,4 +1,4 @@
-import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { tombolTautan } from '@/components/ui/gaya';
 import { Icon } from '@/components/ui/Icon';
 import { kelas } from '@/lib/kelas';
 
@@ -35,7 +35,7 @@ export function KotakIzin({ izin, className }: { izin: IzinRencana; className?: 
                             href={izin.tautan.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={kelas('mt-2 inline-flex min-h-11 items-center gap-2 text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat, umpanTekan)}
+                            className={kelas(tombolTautan, 'mt-2')}
                         >
                             {izin.tautan.teks}
                             <Icon name="arrow-square-out" size={16} />

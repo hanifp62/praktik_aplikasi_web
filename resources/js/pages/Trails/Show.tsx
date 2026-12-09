@@ -31,7 +31,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon, type NamaIkon } from '@/components/ui/Icon';
 import { ModalPasangMobile } from '@/components/ui/ModalPasangMobile';
 import { Tautan } from '@/components/ui/Tautan';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { useKerangka } from '@/layouts/Kerangka';
 import { kelas } from '@/lib/kelas';
@@ -135,7 +135,7 @@ export default function Show() {
             <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-8">
                 <Tautan
                     href={trailsIndex.url()}
-                    className={kelas('mb-4 inline-flex min-h-11 items-center gap-1.5 text-meta font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                    className={kelas('mb-4 min-h-11', tombolTautan)}
                 >
                     <Icon name="arrow-left" size={16} />
                     <span>Kembali ke Jelajah &amp; peta</span>
@@ -202,7 +202,7 @@ export default function Show() {
                                 <LaporanKomunitas komunitas={komunitas} />
                                 <Tautan
                                     href={reportsCreate.url({ query: { trail: trail.id } })}
-                                    className="inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline"
+                                    className={kelas(tombolTautan, 'w-full')}
                                 >
                                     Laporkan kondisi setelah mendaki
                                 </Tautan>
@@ -334,14 +334,13 @@ export default function Show() {
                                 >
                                     Bandingkan dengan jalur lain
                                 </Button>
-                                <div className="pt-1 text-center">
-                                    <Tautan
-                                        href={rencanaUrl}
-                                        className="inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline"
-                                    >
-                                        Rencanakan trip di jalur ini
-                                    </Tautan>
-                                </div>
+                                <Button
+                                    variant="ghost"
+                                    href={rencanaUrl}
+                                    className="w-full rounded-full!"
+                                >
+                                    Rencanakan trip di jalur ini
+                                </Button>
                             </div>
                         </div>
                     </aside>

@@ -79,6 +79,8 @@ export interface KartuJalur extends Omit<BarisJalur, 'fit'> {
     adaCatatan: boolean;
     /** Nama saringan yang menyembunyikannya, bila kartu ini tampil lewat "Tampilkan juga". */
     tersembunyiOleh: string | null;
+    /** Penanda bila jalur sesuai gunung tujuan, daerah utama, atau kawasan minat pendaki. */
+    cocokPreferensi?: string | null;
 }
 
 /** Baris halaman Simpanan: baris jalur ditambah keadaan terbit dan catatan pribadi (FR-22). */

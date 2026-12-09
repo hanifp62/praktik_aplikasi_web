@@ -1,4 +1,4 @@
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { tombolTautan } from '@/components/ui/gaya';
 import { Icon } from '@/components/ui/Icon';
 import { kelas } from '@/lib/kelas';
 import type { TenggatBeranda } from './types';
@@ -56,7 +56,7 @@ export function TenggatTerdekat({ tenggat }: { tenggat: TenggatBeranda }) {
                                     href={b.tautan.href}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className={kelas('mt-1 inline-flex min-h-11 items-center gap-1 text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat)}
+                                    className={kelas(tombolTautan, 'mt-2')}
                                 >
                                     {b.tautan.label}
                                     <Icon name="arrow-square-out" size={16} />

@@ -13,6 +13,7 @@
         "^/kurator/status/[^/]+/bukti$",
         "^/mountains/[^/]+/foto$",
         "^/profile/foto$",
+        "^/trails/compare/katalog$",
         "^/storage/",
         "^/up$",
         "^/b/[^/]+$",

@@ -18,13 +18,13 @@ export function fotoGunung(slugAtauNama?: string | null, fotoResmi?: string | nu
 
     const teks = (slugAtauNama ?? '').toLowerCase();
 
-    if (teks.includes('prau')) return '/images/gunung/prau.webp';
-    if (teks.includes('andong')) return '/images/gunung/andong.webp';
-    if (teks.includes('papandayan')) return '/images/gunung/papandayan.webp';
-    if (teks.includes('pangrango')) return '/images/gunung/gede-hutan.webp';
-    if (teks.includes('gede')) return '/images/gunung/gede.webp';
-    if (teks.includes('batur')) return '/images/gunung/batur.webp';
-    if (teks.includes('rinjani')) return '/images/gunung/kawah-satelit.webp';
+    if (teks.includes('prau') || teks.includes('merbabu') || teks.includes('lawu')) return '/images/gunung/prau.webp';
+    if (teks.includes('andong') || teks.includes('ungaran')) return '/images/gunung/andong.webp';
+    if (teks.includes('papandayan') || teks.includes('sibayak') || teks.includes('raung')) return '/images/gunung/papandayan.webp';
+    if (teks.includes('pangrango') || teks.includes('salak') || teks.includes('halau') || teks.includes('binaiya')) return '/images/gunung/gede-hutan.webp';
+    if (teks.includes('gede') || teks.includes('latimojong') || teks.includes('kerinci')) return '/images/gunung/gede.webp';
+    if (teks.includes('batur') || teks.includes('agung') || teks.includes('sumbing') || teks.includes('sindoro')) return '/images/gunung/batur.webp';
+    if (teks.includes('rinjani') || teks.includes('semeru') || teks.includes('slamet') || teks.includes('arjuno')) return '/images/gunung/kawah-satelit.webp';
 
     return '/images/gunung/andong.webp';
 }

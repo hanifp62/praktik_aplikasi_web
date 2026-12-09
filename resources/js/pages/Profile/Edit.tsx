@@ -1,4 +1,4 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { FormInformasiProfil } from '@/components/akun/FormInformasiProfil';
 import { FormKataSandi } from '@/components/akun/FormKataSandi';
@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/Card';
 import { FormField } from '@/components/ui/Field';
 import { Icon } from '@/components/ui/Icon';
 import { ModalPasangMobile } from '@/components/ui/ModalPasangMobile';
-import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
 import { keluar, useKeadaanKeluar } from '@/luring/keluar';
@@ -38,8 +38,8 @@ interface PreferensiJelajahData {
     };
     pilihan: {
         provinsi: string[];
-        wilayah: Array<{ nilai: string; label: string }>;
-        gunung: Array<{ id: number; nama: string; slug: string; provinsi: string; mdpl: number | null }>;
+        wilayah: Array<{ nilai: string; label: string; provinsi?: string[] }>;
+        gunung: Array<{ id: number; nama: string; slug: string; provinsi: string; kawasan?: string | null; mdpl: number | null }>;
         jenisTrip: Array<{ nilai: string; label: string }>;
         durasi: Array<{ nilai: string; label: string }>;
     };
@@ -171,6 +171,72 @@ export default function Edit() {
         target_mountain_id: preferensiJelajah?.nilai.target_mountain_id ? String(preferensiJelajah.nilai.target_mountain_id) : '',
     });
 
+    const kawasanUntukProvinsi = (provinsi: string): string | null => {
+        if (!provinsi || !preferensiJelajah) return null;
+        const target = provinsi.trim().toLowerCase();
+        const cocok = preferensiJelajah.pilihan.wilayah.find((w) =>
+            (w.provinsi ?? []).some((p) => p.toLowerCase() === target),
+        );
+        return cocok?.nilai ?? null;
+    };
+
+    const ubahDaerahUtama = (provinsiBaru: string) => {
+        const kawasanBaru = kawasanUntukProvinsi(provinsiBaru);
+        const gunungSaatIni = preferensiJelajah?.pilihan.gunung.find(
+            (g) => String(g.id) === formPreferensi.data.target_mountain_id,
+        );
+        const resetGunung = Boolean(
+            provinsiBaru !== '' && gunungSaatIni && gunungSaatIni.provinsi.toLowerCase() !== provinsiBaru.toLowerCase(),
+        );
+
+        formPreferensi.setData((data) => {
+            const wilayahBerikut =
+                kawasanBaru === null
+                    ? data.interest_regions
+                    : data.interest_regions.includes(kawasanBaru)
+                      ? data.interest_regions
+                      : [kawasanBaru, ...data.interest_regions];
+
+            return {
+                ...data,
+                region_preference: provinsiBaru,
+                target_mountain_id: resetGunung ? '' : data.target_mountain_id,
+                interest_regions: wilayahBerikut,
+            };
+        });
+    };
+
+    const ubahGunungTujuan = (idStr: string) => {
+        const terpilih = preferensiJelajah?.pilihan.gunung.find((g) => String(g.id) === idStr);
+        const provinsiGunung = terpilih?.provinsi ?? '';
+        const kawasanGunung = terpilih?.kawasan ?? kawasanUntukProvinsi(provinsiGunung);
+
+        formPreferensi.setData((data) => {
+            const wilayahBerikut =
+                kawasanGunung === null
+                    ? data.interest_regions
+                    : data.interest_regions.includes(kawasanGunung)
+                      ? data.interest_regions
+                      : [kawasanGunung, ...data.interest_regions];
+
+            return {
+                ...data,
+                target_mountain_id: idStr,
+                region_preference: provinsiGunung !== '' ? provinsiGunung : data.region_preference,
+                interest_regions: wilayahBerikut,
+            };
+        });
+    };
+
+    const resetPreferensiLokasi = () => {
+        formPreferensi.setData((data) => ({
+            ...data,
+            region_preference: '',
+            target_mountain_id: '',
+            interest_regions: [],
+        }));
+    };
+
     const toggleWilayahMinat = (kode: string) => {
         const kini = formPreferensi.data.interest_regions;
         const baru = kini.includes(kode) ? kini.filter((w) => w !== kode) : [...kini, kode];
@@ -263,7 +329,7 @@ export default function Edit() {
         });
     };
 
-    const pilihTema = (target: 'light' | 'dark') => {
+    const pilihTema = (target: 'light' | 'dark' | 'system') => {
         router.post(
             simpanTema.url(),
             { tema: target },
@@ -295,6 +361,31 @@ export default function Edit() {
     const jelajahSesuaiPilihanUrl = formPreferensi.data.region_preference
         ? trailsIndex.url({ query: { region: formPreferensi.data.region_preference } })
         : trailsIndex.url();
+
+    const gunungTerpilih = preferensiJelajah?.pilihan.gunung.find(
+        (g) => String(g.id) === formPreferensi.data.target_mountain_id,
+    );
+    const gunungDiDaerah =
+        formPreferensi.data.region_preference !== ''
+            ? (preferensiJelajah?.pilihan.gunung ?? []).filter(
+                  (g) => g.provinsi.toLowerCase() === formPreferensi.data.region_preference.toLowerCase(),
+              )
+            : [];
+    const gunungLainnya =
+        formPreferensi.data.region_preference !== ''
+            ? (preferensiJelajah?.pilihan.gunung ?? []).filter(
+                  (g) => g.provinsi.toLowerCase() !== formPreferensi.data.region_preference.toLowerCase(),
+              )
+            : (preferensiJelajah?.pilihan.gunung ?? []);
+    const kawasanDaerahUtama = kawasanUntukProvinsi(formPreferensi.data.region_preference);
+    const labelKawasanTerpilih = (preferensiJelajah?.pilihan.wilayah ?? [])
+        .filter((w) => formPreferensi.data.interest_regions.includes(w.nilai))
+        .map((w) => w.label);
+    const labelGayaTerpilih =
+        preferensiJelajah?.pilihan.jenisTrip.find((j) => j.nilai === formPreferensi.data.preferred_trip_type)?.label ??
+        formPreferensi.data.preferred_trip_type;
+    const temaPilihanSaatIni: 'light' | 'dark' | 'system' =
+        tema === 'dark' ? 'dark' : tema === 'light' ? 'light' : 'system';
 
     return (
         <div className="py-6 lg:py-8">
@@ -469,25 +560,34 @@ export default function Edit() {
                                             <div>
                                                 <h2 className="text-bagian font-extrabold text-primary">Ubah preferensi daerah &amp; gunung tujuan</h2>
                                                 <p className="mt-1 text-kecil text-secondary">
-                                                    Ganti daerah pilihan atau gunung tujuan Anda kapan saja agar Jelajah dan Peta menyesuaikan rencana terbaru Anda.
+                                                    Pilih daerah utama atau langsung pilih gunung tujuan. Keduanya otomatis selaras dan menjadi prioritas rekomendasi di Beranda serta Jelajah &amp; peta.
                                                 </p>
                                             </div>
-                                            <Button variant="secondary" size="sm" href={jelajahSesuaiPilihanUrl} className="rounded-full!">
-                                                Buka Jelajah &amp; peta
-                                            </Button>
+                                            {(formPreferensi.data.region_preference !== '' ||
+                                                formPreferensi.data.target_mountain_id !== '' ||
+                                                formPreferensi.data.interest_regions.length > 0) ? (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={resetPreferensiLokasi}
+                                                    className="rounded-full!"
+                                                >
+                                                    Reset ke semua daerah
+                                                </Button>
+                                            ) : null}
                                         </div>
 
                                         <form onSubmit={simpanPreferensiJelajah} className="mt-5 space-y-5">
                                             <div className="grid gap-4 sm:grid-cols-2">
                                                 <div>
                                                     <label htmlFor="pref_region" className="block text-meta font-semibold text-primary">
-                                                        Daerah / provinsi utama
+                                                        1. Daerah / provinsi utama
                                                     </label>
                                                     <select
                                                         id="pref_region"
                                                         name="region_preference"
                                                         value={formPreferensi.data.region_preference}
-                                                        onChange={(e) => formPreferensi.setData('region_preference', e.target.value)}
+                                                        onChange={(e) => ubahDaerahUtama(e.target.value)}
                                                         className={kelas(
                                                             'mt-1.5 min-h-11 w-full rounded-control border border-control bg-surface px-3.5 text-kecil text-primary',
                                                             fokusTerlihat,
@@ -500,6 +600,9 @@ export default function Edit() {
                                                             </option>
                                                         ))}
                                                     </select>
+                                                    <p className="mt-1 text-label text-muted">
+                                                        Memilih provinsi otomatis menyelaraskan daftar gunung dan kawasan minat.
+                                                    </p>
                                                     {formPreferensi.errors.region_preference ? (
                                                         <p className="mt-1 text-label text-danger-900">{formPreferensi.errors.region_preference}</p>
                                                     ) : null}
@@ -507,32 +610,39 @@ export default function Edit() {
 
                                                 <div>
                                                     <label htmlFor="pref_target_mountain" className="block text-meta font-semibold text-primary">
-                                                        Gunung tujuan utama
+                                                        2. Gunung tujuan utama
                                                     </label>
                                                     <select
                                                         id="pref_target_mountain"
                                                         name="target_mountain_id"
                                                         value={formPreferensi.data.target_mountain_id}
-                                                        onChange={(e) => {
-                                                            const idStr = e.target.value;
-                                                            formPreferensi.setData('target_mountain_id', idStr);
-                                                            const terpilih = preferensiJelajah.pilihan.gunung.find((g) => String(g.id) === idStr);
-                                                            if (terpilih && terpilih.provinsi) {
-                                                                formPreferensi.setData('region_preference', terpilih.provinsi);
-                                                            }
-                                                        }}
+                                                        onChange={(e) => ubahGunungTujuan(e.target.value)}
                                                         className={kelas(
                                                             'mt-1.5 min-h-11 w-full rounded-control border border-control bg-surface px-3.5 text-kecil text-primary',
                                                             fokusTerlihat,
                                                         )}
                                                     >
                                                         <option value="">Belum memilih gunung tujuan</option>
-                                                        {preferensiJelajah.pilihan.gunung.map((g) => (
-                                                            <option key={g.id} value={String(g.id)}>
-                                                                {g.nama} ({g.provinsi}{g.mdpl ? ` · ${g.mdpl} mdpl` : ''})
-                                                            </option>
-                                                        ))}
+                                                        {gunungDiDaerah.length > 0 ? (
+                                                            <optgroup label={`Di ${formPreferensi.data.region_preference}`}>
+                                                                {gunungDiDaerah.map((g) => (
+                                                                    <option key={g.id} value={String(g.id)}>
+                                                                        {g.nama}{g.mdpl ? ` (${g.mdpl} mdpl)` : ''}
+                                                                    </option>
+                                                                ))}
+                                                            </optgroup>
+                                                        ) : null}
+                                                        <optgroup label={gunungDiDaerah.length > 0 ? 'Gunung Indonesia lainnya' : 'Daftar gunung Indonesia'}>
+                                                            {gunungLainnya.map((g) => (
+                                                                <option key={g.id} value={String(g.id)}>
+                                                                    {g.nama} ({g.provinsi}{g.mdpl ? ` · ${g.mdpl} mdpl` : ''})
+                                                                </option>
+                                                            ))}
+                                                        </optgroup>
                                                     </select>
+                                                    <p className="mt-1 text-label text-muted">
+                                                        Memilih gunung tujuan otomatis menyesuaikan daerah utamanya.
+                                                    </p>
                                                     {formPreferensi.errors.target_mountain_id ? (
                                                         <p className="mt-1 text-label text-danger-900">{formPreferensi.errors.target_mountain_id}</p>
                                                     ) : null}
@@ -541,7 +651,7 @@ export default function Edit() {
 
                                             <div className="grid gap-4 sm:grid-cols-2">
                                                 <div>
-                                                    <span className="block text-meta font-semibold text-primary">Gaya pendakian favorit</span>
+                                                    <span className="block text-meta font-semibold text-primary">3. Gaya pendakian favorit</span>
                                                     <div role="group" aria-label="Gaya pendakian favorit" className="mt-2 flex flex-wrap gap-2">
                                                         {preferensiJelajah.pilihan.jenisTrip.length === 0 ? (
                                                             <p className="text-label text-muted">Pilihan gaya belum tersedia.</p>
@@ -558,7 +668,7 @@ export default function Edit() {
                                                                             'min-h-11 rounded-full border px-4 text-label font-semibold transition-colors',
                                                                             aktif
                                                                                 ? 'border-brand-700 bg-brand-700 text-on-brand'
-                                                                                : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                                                                : 'border-control bg-surface text-secondary hover:bg-surface-sunken hover:text-primary',
                                                                             fokusTerlihat,
                                                                             umpanTekan,
                                                                         )}
@@ -596,14 +706,17 @@ export default function Edit() {
                                             </div>
 
                                             <div>
-                                                <span className="block text-meta font-semibold text-primary">Wilayah minat pendakian</span>
-                                                <p className="mt-0.5 text-label text-muted">Pilih satu atau lebih kawasan yang ingin Anda jelajahi.</p>
+                                                <span className="block text-meta font-semibold text-primary">Kawasan jelajah tambahan (opsional)</span>
+                                                <p className="mt-0.5 text-label text-muted">
+                                                    Kawasan dari daerah utama otomatis terpilih. Anda boleh menambahkan kawasan lain untuk memperluas rekomendasi.
+                                                </p>
                                                 <div role="group" aria-label="Wilayah minat pendakian" className="mt-2 flex flex-wrap gap-2">
                                                     {preferensiJelajah.pilihan.wilayah.length === 0 ? (
                                                         <p className="text-label text-muted">Pilihan wilayah belum tersedia.</p>
                                                     ) : (
                                                         preferensiJelajah.pilihan.wilayah.map((w) => {
                                                             const aktif = formPreferensi.data.interest_regions.includes(w.nilai);
+                                                            const otomatisDariDaerah = kawasanDaerahUtama === w.nilai;
                                                             return (
                                                                 <button
                                                                     key={w.nilai}
@@ -614,12 +727,12 @@ export default function Edit() {
                                                                         'min-h-11 rounded-full border px-3.5 text-label font-semibold transition-colors',
                                                                         aktif
                                                                             ? 'border-brand-700 bg-brand-700 text-on-brand'
-                                                                            : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                                                            : 'border-control bg-surface text-secondary hover:bg-surface-sunken hover:text-primary',
                                                                         fokusTerlihat,
                                                                         umpanTekan,
                                                                     )}
                                                                 >
-                                                                    {w.label}
+                                                                    {w.label}{otomatisDariDaerah ? ' (utama)' : ''}
                                                                 </button>
                                                             );
                                                         })
@@ -627,16 +740,31 @@ export default function Edit() {
                                                 </div>
                                             </div>
 
+                                            <div className="rounded-kartu border border-subtle bg-surface-sunken px-4 py-3 text-kecil text-secondary">
+                                                <p className="font-bold text-primary">Ringkasan arah rekomendasi</p>
+                                                <p className="mt-1">
+                                                    {gunungTerpilih
+                                                        ? `Memprioritaskan ${gunungTerpilih.nama} (${gunungTerpilih.provinsi})`
+                                                        : formPreferensi.data.region_preference
+                                                          ? `Memprioritaskan jalur di ${formPreferensi.data.region_preference}`
+                                                          : labelKawasanTerpilih.length > 0
+                                                            ? `Memprioritaskan kawasan ${labelKawasanTerpilih.join(', ')}`
+                                                            : 'Menampilkan seluruh jalur gunung di Indonesia'}
+                                                    {labelGayaTerpilih ? ` dengan gaya favorit ${labelGayaTerpilih}.` : '.'}
+                                                </p>
+                                            </div>
+
                                             <div className="flex flex-wrap items-center gap-3 pt-1">
                                                 <Button type="submit" processing={formPreferensi.processing} className="rounded-full! px-5!">
                                                     Simpan preferensi
                                                 </Button>
-                                                <Link
+                                                <Button
+                                                    variant="secondary"
                                                     href={jelajahSesuaiPilihanUrl}
-                                                    className={kelas('inline-flex min-h-11 items-center text-meta font-semibold text-brand-ink hover:underline', fokusTerlihat)}
+                                                    className="rounded-full! px-5!"
                                                 >
                                                     Lihat rekomendasi di Jelajah &amp; peta
-                                                </Link>
+                                                </Button>
                                             </div>
                                         </form>
                                     </section>
@@ -644,58 +772,64 @@ export default function Edit() {
                             </div>
                         ) : null}
 
-                        {/* TAB 2: Tema tampilan */}
+                        {/* TAB 2: Tema tampilan ringkas */}
                         {tabAktif === 'tema' ? (
                             <section className="rounded-utama border border-subtle bg-surface p-6 sm:p-7">
-                                <h2 className="text-bagian font-extrabold text-primary">Tema tampilan Web</h2>
-
-                                <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                                    <div
-                                        className={kelas(
-                                            'flex flex-col justify-between rounded-utama border-2 p-5 transition-colors',
-                                            !sedangGelap ? 'border-brand-700 bg-surface' : 'border-subtle bg-surface-sunken',
-                                        )}
-                                    >
-                                        <div>
-                                            <p className="text-subjudul font-extrabold text-primary">
-                                                Mode Terang{!sedangGelap ? ' · Aktif' : ''}
-                                            </p>
-                                            <p className="mt-1.5 text-meta text-secondary">
-                                                Latar bersih kontras tinggi untuk tinjauan jalur di dalam ruangan.
-                                            </p>
-                                        </div>
-                                        {sedangGelap ? (
-                                            <div className="mt-5">
-                                                <Button size="sm" onClick={() => pilihTema('light')} className="rounded-full!">
-                                                    Gunakan Mode Terang
-                                                </Button>
-                                            </div>
-                                        ) : null}
+                                <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="min-w-0">
+                                        <h2 className="text-bagian font-extrabold text-primary">Tema tampilan Web</h2>
+                                        <p className="mt-1 text-kecil text-secondary">
+                                            Pilih tampilan terang, gelap kontras tinggi AAA, atau ikuti pengaturan perangkat Anda.
+                                        </p>
                                     </div>
 
                                     <div
-                                        className={kelas(
-                                            'flex flex-col justify-between rounded-utama border-2 bg-surface-forest p-5 text-forest transition-colors',
-                                            sedangGelap ? 'border-brand-400' : 'border-transparent',
-                                        )}
+                                        role="group"
+                                        aria-label="Pilih tema tampilan Web"
+                                        className="inline-flex shrink-0 flex-wrap items-center gap-1 rounded-full border border-control bg-surface-sunken p-1"
                                     >
-                                        <div>
-                                            <p className="text-subjudul font-extrabold text-forest">
-                                                Mode Gelap AAA{sedangGelap ? ' · Aktif' : ''}
-                                            </p>
-                                            <p className="mt-1.5 text-meta text-forest-muted">
-                                                Kontras tinggi hemat mata, selaras dengan Mode Lapangan di ponsel.
-                                            </p>
-                                        </div>
-                                        {!sedangGelap ? (
-                                            <div className="mt-5">
-                                                <Button size="sm" onClick={() => pilihTema('dark')} className="rounded-full!">
-                                                    Gunakan Mode Gelap
-                                                </Button>
-                                            </div>
-                                        ) : null}
+                                        {(
+                                            [
+                                                { id: 'light', label: 'Terang', ikon: 'sun' },
+                                                { id: 'dark', label: 'Gelap AAA', ikon: 'moon' },
+                                                { id: 'system', label: 'Sistem', ikon: 'sliders-horizontal' },
+                                            ] as const
+                                        ).map((opsi) => {
+                                            const aktif = temaPilihanSaatIni === opsi.id;
+                                            return (
+                                                <button
+                                                    key={opsi.id}
+                                                    type="button"
+                                                    aria-pressed={aktif}
+                                                    onClick={() => pilihTema(opsi.id)}
+                                                    className={kelas(
+                                                        'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-meta font-bold transition-colors',
+                                                        aktif
+                                                            ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                            : 'border-transparent bg-transparent text-secondary hover:bg-surface hover:text-primary',
+                                                        fokusTerlihat,
+                                                        umpanTekan,
+                                                    )}
+                                                >
+                                                    <Icon name={opsi.ikon} size={16} />
+                                                    <span>{opsi.label}</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
+
+                                <p className="mt-4 border-t border-subtle pt-3 text-meta text-secondary">
+                                    Tema aktif saat ini:{' '}
+                                    <strong className="text-primary">
+                                        {temaPilihanSaatIni === 'system'
+                                            ? `Ikuti perangkat (${sedangGelap ? 'Gelap AAA' : 'Terang'})`
+                                            : sedangGelap
+                                              ? 'Mode Gelap AAA'
+                                              : 'Mode Terang'}
+                                    </strong>
+                                    . Anda juga dapat menggantinya langsung dari ikon matahari/bulan di bilah atas.
+                                </p>
                             </section>
                         ) : null}
 
@@ -771,7 +905,7 @@ export default function Edit() {
                                             <button
                                                 type="button"
                                                 onClick={() => setUbahPhoneTerbuka((v) => !v)}
-                                                className="min-h-11 text-meta font-bold text-brand-ink hover:underline"
+                                                className={tombolTautan}
                                             >
                                                 {ubahPhoneTerbuka ? 'Tutup' : keamanan?.phone ? 'Ubah nomor' : 'Tambahkan nomor'}
                                             </button>
@@ -787,7 +921,7 @@ export default function Edit() {
                                             <button
                                                 type="button"
                                                 onClick={() => setUbahSandiTerbuka((v) => !v)}
-                                                className="min-h-11 text-meta font-bold text-brand-ink hover:underline"
+                                                className={tombolTautan}
                                             >
                                                 {ubahSandiTerbuka ? 'Tutup' : hasManualPassword ? 'Ubah sandi' : 'Atur sandi via OTP'}
                                             </button>
@@ -809,7 +943,7 @@ export default function Edit() {
                                             <button
                                                 type="button"
                                                 onClick={() => setKelolaMfaTerbuka((v) => !v)}
-                                                className="min-h-11 text-meta font-bold text-brand-ink hover:underline"
+                                                className={tombolTautan}
                                             >
                                                 {kelolaMfaTerbuka ? 'Tutup' : keamanan?.mfaAktif ? 'Kelola MFA' : 'Aktifkan MFA'}
                                             </button>
@@ -822,7 +956,7 @@ export default function Edit() {
                                             <button
                                                 type="button"
                                                 onClick={() => setUbahIdentitasTerbuka((v) => !v)}
-                                                className="min-h-11 text-meta font-bold text-brand-ink hover:underline"
+                                                className={tombolTautan}
                                             >
                                                 {ubahIdentitasTerbuka ? 'Tutup' : 'Ubah nama / email'}
                                             </button>

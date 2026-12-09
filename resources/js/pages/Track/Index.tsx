@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Lencana } from '@/components/ui/Lencana';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
 import { index as trailsIndex } from '@/routes/trails';
@@ -53,8 +54,6 @@ interface Props extends PropsBersama {
     paket: { aktif: boolean; kalimat: string };
     potong: { terpotong: boolean; kalimat: string; url: string };
 }
-
-const tautanTeks = 'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /**
  * Pintu tab Mendaki (spec v3 bagian 6.12; rencana induk W6 butir 1): pratinjau hari-H trip
@@ -105,20 +104,20 @@ export default function TrackIndex() {
                             <Butir judul="Lokasi">{lokasi}</Butir>
                             <Butir judul="Rekam jejak">
                                 {jejak.kalimat}{' '}
-                                <Tautan href={jejak.url} className={tautanTeks}>
+                                <Tautan href={jejak.url} className={tombolTautan}>
                                     Atur di Profil
                                 </Tautan>
                             </Butir>
                             <Butir judul="Cek kesiapan">
                                 {hariH.cek}{' '}
-                                <Tautan href={hariH.urls.cek} className={tautanTeks}>
+                                <Tautan href={hariH.urls.cek} className={tombolTautan}>
                                     Buka cek kesiapan
                                 </Tautan>
                             </Butir>
                         </dl>
 
                         <MulaiPendakian id={hariH.id} nama={hariH.nama} gunung={hariH.gunung} url={hariH.urls.mulai} tanggalRencana={hariH.hariBerangkat ? null : hariH.tanggalRencana} besar />
-                        <Tautan href={hariH.urls.lapangan} className={kelas(tautanTeks, 'mt-2')}>
+                        <Tautan href={hariH.urls.lapangan} className={kelas(tombolTautan, 'mt-2')}>
                             Tinjau peta dan pos sebelum mulai
                         </Tautan>
                     </section>
@@ -154,7 +153,7 @@ export default function TrackIndex() {
                 {potong.terpotong ? (
                     <p className="text-kecil text-secondary">
                         {potong.kalimat}{' '}
-                        <Tautan href={potong.url} className={tautanTeks}>
+                        <Tautan href={potong.url} className={tombolTautan}>
                             Buka tab Trip
                         </Tautan>
                     </p>

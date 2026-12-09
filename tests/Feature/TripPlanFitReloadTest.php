@@ -472,7 +472,7 @@ class TripPlanFitReloadTest extends TestCase
             $this->assertStringContainsString($penanda, $halaman);
         }
 
-        $this->assertStringContainsString('text-brand-ink underline underline-offset-4', $langkah);
+        $this->assertStringContainsString('border-control bg-surface font-bold text-brand-ink', $langkah);
     }
 
     /**

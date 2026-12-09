@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Sakelar } from '@/components/ui/Sakelar';
 import { Stepper } from '@/components/ui/Stepper';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { index as trailsIndex } from '@/routes/trails';
 import { index as tripsIndex, store } from '@/routes/trips';
@@ -73,9 +74,6 @@ interface Props extends PropsBersama {
     jadwal: { rentang: string; ringkas: string; lama: string; prakiraan: string } | null;
     izin: IzinRencana | null;
 }
-
-const tautanTeks =
-    'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /** Tanggal Y-m-d ditambah sekian hari, dihitung di UTC supaya zona peramban tidak menggeser hari. */
 function tambahHari(tanggal: string, hari: number): string {
@@ -266,13 +264,12 @@ export default function Create() {
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-4 text-kecil text-secondary">
-                                Jalur lain dapat dipilih dari{' '}
-                                <Tautan href={trailsIndex.url()} className="font-bold text-brand-ink underline underline-offset-2">
-                                    Jelajah
-                                </Tautan>
-                                .
-                            </p>
+                            <div className="mt-4 flex flex-wrap items-center gap-3 text-kecil text-secondary">
+                                <span>Ingin memilih jalur lain?</span>
+                                <Button variant="secondary" size="sm" href={trailsIndex.url()}>
+                                    Buka Jelajah &amp; peta
+                                </Button>
+                            </div>
                         </section>
                     )
                 ) : (
@@ -290,7 +287,7 @@ export default function Create() {
                                         {jalur.ringkas}
                                     </p>
                                 </div>
-                                <Tautan href={jalur.ganti} className={tautanTeks}>
+                                <Tautan href={jalur.ganti} className={tombolTautan}>
                                     Ganti
                                 </Tautan>
                             </div>

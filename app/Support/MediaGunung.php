@@ -33,13 +33,13 @@ final class MediaGunung
         $teks = strtolower((string) $slugAtauNama);
 
         return match (true) {
-            str_contains($teks, 'prau') => '/images/gunung/prau.webp',
-            str_contains($teks, 'andong') => '/images/gunung/andong.webp',
-            str_contains($teks, 'papandayan') => '/images/gunung/papandayan.webp',
-            str_contains($teks, 'pangrango') => '/images/gunung/gede-hutan.webp',
-            str_contains($teks, 'gede') => '/images/gunung/gede.webp',
-            str_contains($teks, 'batur') => '/images/gunung/batur.webp',
-            str_contains($teks, 'rinjani') => '/images/gunung/kawah-satelit.webp',
+            str_contains($teks, 'prau'), str_contains($teks, 'merbabu'), str_contains($teks, 'lawu') => '/images/gunung/prau.webp',
+            str_contains($teks, 'andong'), str_contains($teks, 'ungaran') => '/images/gunung/andong.webp',
+            str_contains($teks, 'papandayan'), str_contains($teks, 'sibayak'), str_contains($teks, 'raung') => '/images/gunung/papandayan.webp',
+            str_contains($teks, 'pangrango'), str_contains($teks, 'salak'), str_contains($teks, 'halau'), str_contains($teks, 'binaiya') => '/images/gunung/gede-hutan.webp',
+            str_contains($teks, 'gede'), str_contains($teks, 'latimojong'), str_contains($teks, 'kerinci') => '/images/gunung/gede.webp',
+            str_contains($teks, 'batur'), str_contains($teks, 'agung'), str_contains($teks, 'sumbing'), str_contains($teks, 'sindoro') => '/images/gunung/batur.webp',
+            str_contains($teks, 'rinjani'), str_contains($teks, 'semeru'), str_contains($teks, 'slamet'), str_contains($teks, 'arjuno') => '/images/gunung/kawah-satelit.webp',
             default => '/images/gunung/andong.webp',
         };
     }

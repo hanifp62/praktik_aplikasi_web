@@ -1,7 +1,8 @@
 import { LabelKecocokan } from '@/components/trails/LabelKecocokan';
 import type { KartuJalur as DataKartu } from '@/components/trails/types';
 import { Button } from '@/components/ui/Button';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { Icon } from '@/components/ui/Icon';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
 import { fotoGunung } from '@/lib/mediaGunung';
@@ -11,6 +12,9 @@ interface KartuJalurProps {
     kataBelumDinilai: string;
     disorot?: boolean;
     onPilih?: (id: number) => void;
+    dibandingkan?: boolean;
+    bandingPenuh?: boolean;
+    onToggleBanding?: (jalur: DataKartu) => void;
 }
 
 /**
@@ -19,7 +23,15 @@ interface KartuJalurProps {
  * metrik jarak/tanjakan/durasi, serta dua tombol aksi aktif (Detail jalur & Rencanakan).
  * Klik area kartu menyorot rute di peta dan memperbarui panel detail jalur.
  */
-export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }: KartuJalurProps) {
+export function KartuJalur({
+    jalur,
+    kataBelumDinilai,
+    disorot = false,
+    onPilih,
+    dibandingkan = false,
+    bandingPenuh = false,
+    onToggleBanding,
+}: KartuJalurProps) {
     const fit = jalur.fit;
     const foto = fotoGunung(`${jalur.slug} ${jalur.mountain}`);
     const metrik = [
@@ -45,6 +57,8 @@ export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }
                     src={foto}
                     alt=""
                     aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
                     className="h-22 w-24 shrink-0 rounded-kartu object-cover"
                 />
 
@@ -71,8 +85,13 @@ export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }
                         </p>
                     ) : null}
 
-                    {(jalur.gaya || jalur.tingkatTeknis) ? (
+                    {(jalur.cocokPreferensi || jalur.gaya || jalur.tingkatTeknis) ? (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {jalur.cocokPreferensi ? (
+                                <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-label font-bold text-brand-900">
+                                    {jalur.cocokPreferensi}
+                                </span>
+                            ) : null}
                             {jalur.gaya ? (
                                 <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-label font-semibold text-secondary">
                                     {jalur.gaya}
@@ -95,6 +114,26 @@ export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }
                 <Button href={jalur.rencanaUrl ?? jalur.url} size="sm" variant="primary" className="min-h-11 flex-1 rounded-full!">
                     Rencanakan
                 </Button>
+                {onToggleBanding ? (
+                    <button
+                        type="button"
+                        aria-pressed={dibandingkan}
+                        disabled={bandingPenuh && !dibandingkan}
+                        onClick={() => onToggleBanding(jalur)}
+                        className={kelas(
+                            'inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-full border px-3 text-label font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                            dibandingkan
+                                ? 'border-brand-700 bg-brand-100 text-brand-900'
+                                : 'border-control bg-surface-sunken text-brand-ink hover:bg-brand-100 hover:text-brand-900',
+                            fokusTerlihat,
+                            umpanTekan,
+                        )}
+                    >
+                        {dibandingkan ? <Icon name="check" size={16} /> : null}
+                        <span>{dibandingkan ? 'Dipilih' : 'Banding'}</span>
+                        <span className="sr-only"> {jalur.name}</span>
+                    </button>
+                ) : null}
             </div>
         </article>
     );
