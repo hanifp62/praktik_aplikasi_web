@@ -18,6 +18,24 @@
             $judul = $page['props']['title'] ?? null;
             $merek = config('app.name');
             $judulPenuh = ! $judul ? $merek : (str_contains($judul, $merek) ? $judul : $judul.' · '.$merek);
+            $komponen = $page['component'] ?? null;
+            $halamanPublik = in_array($komponen, ['Welcome', 'Public/Explore', 'Public/DataResmi', 'Public/AplikasiMobile'], true);
+            $kanonik = match ($komponen) {
+                'Welcome' => url('/'),
+                'Public/Explore' => url('/jelajah'),
+                'Public/DataResmi' => url('/data-resmi'),
+                'Public/AplikasiMobile' => url('/aplikasi-mobile'),
+                default => null,
+            };
+            $deskripsi = $page['props']['description'] ?? 'Pendamping keputusan pendakian gunung Indonesia berbasis profil pendaki, prakiraan BMKG, dan status resmi pengelola jalur.';
+            $jsonLdBeranda = $komponen === 'Welcome' ? [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebSite',
+                'name' => $merek,
+                'url' => url('/'),
+                'inLanguage' => 'id-ID',
+                'description' => $deskripsi,
+            ] : null;
         @endphp
         <x-inertia::head>
             {{-- Format sama dengan callback title di resources/js/app.tsx. --}}
@@ -25,18 +43,21 @@
             @isset($page['props']['description'])
                 <meta name="description" content="{{ $page['props']['description'] }}">
             @endisset
-            @if (($page['component'] ?? null) === 'Welcome')
-                <link rel="canonical" href="{{ url('/') }}">
+            @if ($halamanPublik && $kanonik !== null)
+                <link rel="canonical" href="{{ $kanonik }}">
                 <meta property="og:type" content="website">
                 <meta property="og:site_name" content="{{ $merek }}">
                 <meta property="og:title" content="{{ $judulPenuh }}">
-                @isset($page['props']['description'])
-                    <meta property="og:description" content="{{ $page['props']['description'] }}">
-                @endisset
-                <meta property="og:url" content="{{ url('/') }}">
+                <meta property="og:description" content="{{ $deskripsi }}">
+                <meta property="og:url" content="{{ $kanonik }}">
                 <meta property="og:image" content="{{ url('/icons/app-512.png') }}">
                 <meta property="og:locale" content="id_ID">
-                <meta name="twitter:card" content="summary">
+                <meta name="twitter:card" content="summary_large_image">
+                @if ($jsonLdBeranda !== null)
+                    <script type="application/ld+json">{!! json_encode($jsonLdBeranda, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}</script>
+                @endif
+            @elseif ($komponen !== 'Public/SharedComparison')
+                <meta name="robots" content="noindex, nofollow">
             @endif
         </x-inertia::head>
 

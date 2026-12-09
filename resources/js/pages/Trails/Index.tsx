@@ -15,11 +15,11 @@ import { Icon } from '@/components/ui/Icon';
 import { KontrolSegmen } from '@/components/ui/KontrolSegmen';
 import { Pagination } from '@/components/ui/Pagination';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
 import { profile } from '@/routes';
-import { index as trailsIndex } from '@/routes/trails';
+import { compare as trailsCompare, index as trailsIndex } from '@/routes/trails';
 import type { PropsBersama } from '@/types';
 
 interface Props extends PropsBersama {
@@ -42,6 +42,8 @@ interface Props extends PropsBersama {
     kataBelumDinilai: string;
     daftarWilayah?: string[];
     preferensiWilayah?: string | null;
+    preferensiKawasan?: Array<{ nilai: string; label: string }>;
+    preferensiGaya?: string | null;
     targetGunung?: { id: number; nama: string; provinsi: string } | null;
     pengumuman: string;
 }
@@ -72,6 +74,8 @@ export default function Index() {
         kataBelumDinilai,
         daftarWilayah = [],
         preferensiWilayah = null,
+        preferensiKawasan = [],
+        preferensiGaya = null,
         targetGunung = null,
         pengumuman,
     } = props;
@@ -84,7 +88,20 @@ export default function Index() {
     const [sorot, setSorot] = useState<number | null>(trails.data[0]?.id ?? null);
     const [draf, setDraf] = useState<DrafSaringan>(() => drafDari(filter, saringan.teknisRendah.aktif));
     const [memuat, setMemuat] = useState(false);
+    const [bandingPilihan, setBandingPilihan] = useState<Array<{ id: number; name: string }>>([]);
     const pertama = useRef(true);
+
+    const toggleBanding = (jalur: DataKartu) => {
+        setBandingPilihan((sekarang) => {
+            if (sekarang.some((item) => item.id === jalur.id)) {
+                return sekarang.filter((item) => item.id !== jalur.id);
+            }
+            if (sekarang.length >= 3) {
+                return sekarang;
+            }
+            return [...sekarang, { id: jalur.id, name: jalur.name }];
+        });
+    };
 
     const kunjungi = (kueri: Record<string, string | number>) =>
         router.get(trailsIndex.url({ query: kueri }), {}, { preserveState: true, preserveScroll: true, replace: true });
@@ -233,14 +250,25 @@ export default function Index() {
 
                         {/* Pemilih wilayah / daerah yang bebas diganti kapan saja + pintasan ubah preferensi */}
                         {daftarWilayah.length > 0 ? (
-                            <div className="space-y-2 rounded-kartu border border-subtle bg-surface-sunken/70 p-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="text-label font-semibold text-secondary">
-                                        Daerah tujuan{preferensiWilayah ? ` (preferensi: ${preferensiWilayah})` : ''}
-                                    </span>
+                            <div className="space-y-2.5 rounded-kartu border border-subtle bg-surface-sunken/70 p-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                        <span className="block text-label font-bold text-primary">
+                                            Daerah &amp; minat pendakian
+                                        </span>
+                                        {(preferensiWilayah || targetGunung || preferensiKawasan.length > 0) ? (
+                                            <span className="mt-0.5 block text-label text-secondary">
+                                                Prioritas: {[
+                                                    targetGunung ? targetGunung.nama : null,
+                                                    preferensiWilayah || (preferensiKawasan[0]?.label ?? null),
+                                                    preferensiGaya,
+                                                ].filter(Boolean).join(' · ')}
+                                            </span>
+                                        ) : null}
+                                    </div>
                                     <Link
                                         href={profile.url()}
-                                        className={kelas('inline-flex min-h-8 items-center text-label font-semibold text-brand-ink hover:underline', fokusTerlihat)}
+                                        className={kelas(tombolTautan, 'px-3 py-1.5 text-label')}
                                     >
                                         Ubah preferensi
                                     </Link>
@@ -261,27 +289,46 @@ export default function Index() {
                                     >
                                         Semua daerah
                                     </button>
-                                    {daftarWilayah.map((provinsi) => {
-                                        const aktif = filter.region === provinsi;
-                                        return (
-                                            <button
-                                                key={provinsi}
-                                                type="button"
-                                                aria-pressed={aktif}
-                                                onClick={() => terapkan(draf, aktif ? '' : provinsi)}
-                                                className={kelas(
-                                                    'min-h-11 rounded-full border px-3 text-label font-semibold transition-colors',
-                                                    aktif
-                                                        ? 'border-brand-700 bg-brand-700 text-on-brand'
-                                                        : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
-                                                    fokusTerlihat,
-                                                    umpanTekan,
-                                                )}
-                                            >
-                                                {provinsi}
-                                            </button>
-                                        );
-                                    })}
+                                    {preferensiWilayah && daftarWilayah.includes(preferensiWilayah) ? (
+                                        <button
+                                            type="button"
+                                            aria-pressed={filter.region === preferensiWilayah}
+                                            onClick={() => terapkan(draf, filter.region === preferensiWilayah ? '' : preferensiWilayah)}
+                                            className={kelas(
+                                                'min-h-11 rounded-full border px-3 text-label font-bold transition-colors',
+                                                filter.region === preferensiWilayah
+                                                    ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                    : 'border-brand-300 bg-brand-50 text-brand-900 hover:bg-brand-100',
+                                                fokusTerlihat,
+                                                umpanTekan,
+                                            )}
+                                        >
+                                            Daerah saya: {preferensiWilayah}
+                                        </button>
+                                    ) : null}
+                                    {daftarWilayah
+                                        .filter((prov) => prov !== preferensiWilayah)
+                                        .map((provinsi) => {
+                                            const aktif = filter.region === provinsi;
+                                            return (
+                                                <button
+                                                    key={provinsi}
+                                                    type="button"
+                                                    aria-pressed={aktif}
+                                                    onClick={() => terapkan(draf, aktif ? '' : provinsi)}
+                                                    className={kelas(
+                                                        'min-h-11 rounded-full border px-3 text-label font-semibold transition-colors',
+                                                        aktif
+                                                            ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                            : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                                        fokusTerlihat,
+                                                        umpanTekan,
+                                                    )}
+                                                >
+                                                    {provinsi}
+                                                </button>
+                                            );
+                                        })}
                                     {targetGunung ? (
                                         <button
                                             type="button"
@@ -290,7 +337,7 @@ export default function Index() {
                                                 kunjungi({ search: targetGunung.nama });
                                             }}
                                             className={kelas(
-                                                'min-h-11 rounded-full border border-brand-300 bg-brand-50 px-3 text-label font-semibold text-brand-900 transition-colors hover:bg-brand-100',
+                                                'min-h-11 rounded-full border border-brand-300 bg-brand-50 px-3 text-label font-bold text-brand-900 transition-colors hover:bg-brand-100',
                                                 fokusTerlihat,
                                                 umpanTekan,
                                             )}
@@ -329,11 +376,49 @@ export default function Index() {
                             <ul className="space-y-3">
                                 {trails.data.map((t) => (
                                     <li key={t.id} onMouseEnter={() => setSorot(t.id)} onFocusCapture={() => setSorot(t.id)}>
-                                        <KartuJalur jalur={t} kataBelumDinilai={kataBelumDinilai} disorot={sorot === t.id} onPilih={setSorot} />
+                                        <KartuJalur
+                                            jalur={t}
+                                            kataBelumDinilai={kataBelumDinilai}
+                                            disorot={sorot === t.id}
+                                            onPilih={setSorot}
+                                            dibandingkan={bandingPilihan.some((item) => item.id === t.id)}
+                                            bandingPenuh={bandingPilihan.length >= 3}
+                                            onToggleBanding={toggleBanding}
+                                        />
                                     </li>
                                 ))}
                             </ul>
                         )}
+
+                        {bandingPilihan.length > 0 ? (
+                            <div
+                                role="region"
+                                aria-label="Baki pilihan banding jalur"
+                                className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-2.5 rounded-utama border border-brand-700 bg-surface p-3.5 shadow-overlay"
+                            >
+                                <div className="min-w-0">
+                                    <p data-angka="" className="text-meta font-extrabold text-primary">
+                                        {bandingPilihan.length} dari 3 jalur dipilih
+                                    </p>
+                                    <p className="wrap-break-word text-label text-secondary">
+                                        {bandingPilihan.map((j) => j.name).join(' · ')}
+                                    </p>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2">
+                                    <Button variant="ghost" size="sm" onClick={() => setBandingPilihan([])} className="rounded-full!">
+                                        Reset
+                                    </Button>
+                                    <Button
+                                        variant="primary"
+                                        size="sm"
+                                        href={trailsCompare.url({ query: { trails: bandingPilihan.map((j) => j.id).join(',') } })}
+                                        className="rounded-full! px-4!"
+                                    >
+                                        {bandingPilihan.length >= 2 ? `Bandingkan (${bandingPilihan.length})` : 'Pilih di Bandingkan'}
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : null}
 
                         <Pagination links={trails.links} />
                     </section>

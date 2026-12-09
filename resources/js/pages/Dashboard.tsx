@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import type { TitikElevasiRingkas } from '@/components/ui/VisualGunung';
 import { AppLayout } from '@/layouts/AppLayout';
 import { kelas } from '@/lib/kelas';
@@ -150,7 +151,7 @@ export default function Dashboard() {
                             </p>
                             <Tautan
                                 href={progress.url()}
-                                className="mt-2 inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
+                                className={kelas(tombolTautan, 'mt-3 w-full')}
                             >
                                 Lihat statistik lengkap
                             </Tautan>
@@ -170,7 +171,7 @@ export default function Dashboard() {
                                         </p>
                                         <Tautan
                                             href={fase.tripLewat.url}
-                                            className="inline-flex min-h-11 items-center font-bold text-brand-ink underline underline-offset-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
+                                            className={kelas(tombolTautan, 'mt-2')}
                                         >
                                             Ubah tanggal atau batalkan
                                         </Tautan>
@@ -227,6 +228,8 @@ export default function Dashboard() {
                                                     <img
                                                         src={fotoGunung(item.slug || item.namaJalur)}
                                                         alt={`${item.namaJalur}, ${item.gunung}`}
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="h-44 w-full object-cover"
                                                     />
                                                 </div>
@@ -244,7 +247,7 @@ export default function Dashboard() {
                                                 </p>
                                                 <Tautan
                                                     href={item.urlDetail}
-                                                    className="inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
+                                                    className={tombolTautan}
                                                 >
                                                     Lihat detail aktivitas
                                                 </Tautan>

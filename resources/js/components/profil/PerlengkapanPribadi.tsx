@@ -114,7 +114,7 @@ export function PerlengkapanPribadi({ perlengkapan, kabar }: { perlengkapan: Per
                 aksi={
                     <>
                         {sasaran?.id != null ? (
-                            <Button variant="ghost" className="mr-auto text-danger-900" processing={menghapus} onClick={hapus}>
+                            <Button variant="ghost" className="mr-auto border-danger-300! bg-danger-50! text-danger-900! hover:bg-danger-100!" processing={menghapus} onClick={hapus}>
                                 Hapus dari daftar
                             </Button>
                         ) : null}

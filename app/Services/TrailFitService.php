@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\InterestRegion;
 use App\Enums\OfficialStatusValue;
 use App\Enums\RouteFitLabel;
 use App\Models\HikingGoal;
@@ -10,6 +11,7 @@ use App\Models\User;
 use App\Services\RouteFit\FactorScore;
 use App\Services\RouteFit\RouteFitResult;
 use App\Services\RouteFit\TrailFitSummary;
+use App\Support\GayaPendakianJalur;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Lang;
 
@@ -81,13 +83,29 @@ class TrailFitService
             return [];
         }
 
+        $user->loadMissing(['profile', 'preference']);
+        $jalurById = $trails->keyBy('id');
+
         $ditawarkan = array_filter(
             $this->hasil($user, $trails),
             fn (RouteFitResult $hasil) => $hasil->eligible && isset(self::URUTAN_TAWARAN[$hasil->label?->value]),
         );
 
-        uasort($ditawarkan, fn (RouteFitResult $a, RouteFitResult $b) => [self::URUTAN_TAWARAN[$a->label->value], $b->internalScore]
-            <=> [self::URUTAN_TAWARAN[$b->label->value], $a->internalScore]);
+        $peringkatPref = [];
+        foreach (array_keys($ditawarkan) as $id) {
+            $trail = $jalurById->get($id);
+            $peringkatPref[$id] = $trail instanceof Trail ? $this->peringkatPreferensi($trail, $user) : 6;
+        }
+
+        uksort($ditawarkan, fn (int $idA, int $idB) => [
+            self::URUTAN_TAWARAN[$ditawarkan[$idA]->label->value],
+            $peringkatPref[$idA],
+            -$ditawarkan[$idA]->internalScore,
+        ] <=> [
+            self::URUTAN_TAWARAN[$ditawarkan[$idB]->label->value],
+            $peringkatPref[$idB],
+            -$ditawarkan[$idB]->internalScore,
+        ]);
 
         $tawaran = [];
         $dipakai = [];
@@ -104,6 +122,44 @@ class TrailFitService
         }
 
         return $tawaran;
+    }
+
+    /**
+     * Memutus seri di dalam tingkat Route Fit yang sama (Cocok tetap selalu di atas
+     * Perlu persiapan sesuai R-021) berdasarkan target gunung, daerah utama, kawasan minat,
+     * dan gaya pendakian favorit. Ketika pengguna belum memilih preferensi wilayah/gunung,
+     * semua jalur mendapat peringkat 0 sehingga urutan skor internal tetap utuh.
+     */
+    private function peringkatPreferensi(Trail $trail, User $user): int
+    {
+        $pref = $user->preference;
+        $daerahUtama = $user->profile?->region_preference ?? $pref?->region_preference;
+        $kawasan = InterestRegion::dari($pref?->interest_regions);
+        $targetId = $pref?->target_mountain_id;
+
+        if (! filled($daerahUtama) && $kawasan === [] && $targetId === null) {
+            return 0;
+        }
+
+        if ($targetId !== null && (int) $trail->mountain_id === (int) $targetId) {
+            return 0;
+        }
+
+        $provinsiJalur = $trail->mountain?->province;
+        $gayaPref = $pref?->preferred_trip_type?->value;
+        $cocokGaya = $gayaPref !== null && in_array($gayaPref, GayaPendakianJalur::jenisUntuk($trail), true);
+
+        if (filled($daerahUtama) && filled($provinsiJalur) && mb_strtolower((string) $daerahUtama) === mb_strtolower((string) $provinsiJalur)) {
+            return $cocokGaya ? 1 : 2;
+        }
+
+        foreach ($kawasan as $w) {
+            if ($w->matchesProvince($provinsiJalur)) {
+                return $cocokGaya ? 3 : 4;
+            }
+        }
+
+        return $cocokGaya ? 5 : 6;
     }
 
     /**

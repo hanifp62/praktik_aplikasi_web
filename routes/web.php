@@ -181,6 +181,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('trails/saved/{trail}/catatan', [SavedTrailNoteController::class, 'update'])->where('trail', '[0-9]{1,18}')->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,catatan-simpanan')->name('trails.saved.note.update');
     Route::delete('trails/saved/{trail}/catatan', [SavedTrailNoteController::class, 'destroy'])->where('trail', '[0-9]{1,18}')->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,catatan-simpanan')->name('trails.saved.note.destroy');
     Route::get('trails/compare', [RouteComparisonController::class, 'show'])->name('trails.compare');
+    Route::get('trails/compare/katalog', [RouteComparisonController::class, 'katalog'])->name('trails.compare.katalog');
     Route::get('trails/{trail:slug}', TrailDetailController::class)->name('trails.show');
     // Penilaian kecocokan satu jalur (spec v3 bagian 6.5), opsional ?trip= milik pembaca.
     Route::get('trails/{trail:slug}/kecocokan', TrailFitAssessmentController::class)->name('trails.fit');

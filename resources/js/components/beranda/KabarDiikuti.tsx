@@ -4,7 +4,7 @@ import { KondisiPendaki } from '@/components/trails/gunung/KondisiPendaki';
 import { LabelSumber } from '@/components/trails/LabelSumber';
 import { StatusAkses } from '@/components/trails/StatusAkses';
 import { Button } from '@/components/ui/Button';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
 import { news } from '@/routes';
@@ -53,7 +53,7 @@ export function KabarDiikuti({ kabar }: { kabar: KabarBerandaData }) {
                 {kabar.diikuti ? (
                     <Tautan
                         href={news.url()}
-                        className={kelas('inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat)}
+                        className={tombolTautan}
                     >
                         Semua kabar
                     </Tautan>

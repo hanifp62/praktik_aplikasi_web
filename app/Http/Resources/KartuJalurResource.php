@@ -32,6 +32,7 @@ class KartuJalurResource extends TrailRowResource
         private readonly ?array $garis,
         private readonly bool $adaCatatan,
         private readonly ?string $tersembunyiOleh,
+        private readonly ?string $cocokPreferensi = null,
     ) {
         parent::__construct($trail, $fit, $ditimbang);
     }
@@ -56,6 +57,7 @@ class KartuJalurResource extends TrailRowResource
             'garis' => $this->garis,
             'adaCatatan' => $this->adaCatatan,
             'tersembunyiOleh' => $this->tersembunyiOleh,
+            'cocokPreferensi' => $this->cocokPreferensi,
         ];
     }
 }

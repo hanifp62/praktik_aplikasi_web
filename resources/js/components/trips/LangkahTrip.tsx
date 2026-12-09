@@ -1,5 +1,6 @@
 import { Icon } from '@/components/ui/Icon';
 import { Tautan } from '@/components/ui/Tautan';
+import { tombolTautan } from '@/components/ui/gaya';
 import { kelas } from '@/lib/kelas';
 import type { KeadaanLangkah, Langkah } from './types';
 
@@ -36,10 +37,7 @@ export function LangkahTrip({ langkah }: { langkah: Langkah[] }) {
                             <p className={kelas('mt-0.5 wrap-break-word text-kecil', l.peringatan ? 'font-bold text-warn-900' : 'text-secondary')}>{l.keterangan}</p>
                             {l.catatan ? <p className="mt-1 text-meta text-secondary">{l.catatan}</p> : null}
                             {l.tautan ? (
-                                <Tautan
-                                    href={l.tautan.href}
-                                    className="mt-1 inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
-                                >
+                                <Tautan href={l.tautan.href} className={kelas(tombolTautan, 'mt-2')}>
                                     {l.tautan.teks}
                                 </Tautan>
                             ) : null}

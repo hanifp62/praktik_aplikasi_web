@@ -95,6 +95,8 @@ export function TabelBanding({ jalur, baris, beda, profil, hariLaporan, sorotBed
                                         src={fotoGunung(`${j.name} ${j.mountain ?? ''}`)}
                                         alt=""
                                         aria-hidden="true"
+                                        loading="lazy"
+                                        decoding="async"
                                         className="h-32 w-full object-cover"
                                     />
                                 </div>
@@ -106,7 +108,7 @@ export function TabelBanding({ jalur, baris, beda, profil, hariLaporan, sorotBed
                                 </Tautan>
                                 <span className="block text-meta font-normal text-secondary">{j.mountain}</span>
                                 {j.tersimpan ? null : <span className="block text-meta font-normal text-muted">Bukan simpanan Anda</span>}
-                                <Button variant="ghost" size="sm" className="-ml-4 font-normal" href={j.hapus}>
+                                <Button variant="ghost" size="sm" className="mt-2" href={j.hapus}>
                                     Hapus dari perbandingan<span className="sr-only">: {j.name}</span>
                                 </Button>
                             </th>

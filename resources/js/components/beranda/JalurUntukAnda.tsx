@@ -1,5 +1,5 @@
 import { LabelKecocokan } from '@/components/trails/LabelKecocokan';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
 import { fotoGunung } from '@/lib/mediaGunung';
@@ -20,7 +20,7 @@ export function JalurUntukAnda({ data }: { data: JalurLainData }) {
                 </h2>
                 <Tautan
                     href={trailsIndex.url()}
-                    className={kelas('inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                    className={kelas(tombolTautan, 'px-3 py-1.5 text-meta')}
                 >
                     Semua
                 </Tautan>
@@ -29,14 +29,14 @@ export function JalurUntukAnda({ data }: { data: JalurLainData }) {
             {data.tanpaProfil ? (
                 <div className="mt-2 space-y-2">
                     <p className="text-meta text-secondary">Jalur dinilai menurut profil pendaki Anda.</p>
-                    <Tautan href={onboarding.url()} className={kelas('inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink hover:underline', fokusTerlihat)}>
+                    <Tautan href={onboarding.url()} className={tombolTautan}>
                         Isi profil pendaki
                     </Tautan>
                 </div>
             ) : data.jalur.length === 0 ? (
                 <div className="mt-2 space-y-2">
                     <p className="text-meta text-secondary">Jelajah memuat seluruh jalur terbit beserta penilaiannya.</p>
-                    <Tautan href={trailsIndex.url()} className={kelas('inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink hover:underline', fokusTerlihat)}>
+                    <Tautan href={trailsIndex.url()} className={tombolTautan}>
                         Buka Jelajah &amp; peta
                     </Tautan>
                 </div>
@@ -55,6 +55,8 @@ export function JalurUntukAnda({ data }: { data: JalurLainData }) {
                                     src={fotoGunung(`${j.name} ${j.mountain ?? ''}`)}
                                     alt=""
                                     aria-hidden="true"
+                                    loading="lazy"
+                                    decoding="async"
                                     className="size-11 shrink-0 rounded-control object-cover"
                                 />
                                 <div className="min-w-0 flex-1">

@@ -38,10 +38,10 @@ class NavigationConsistencyTest extends TestCase
      * @var array<string, string>
      */
     private const AKTIF = [
-        'Beranda' => "aktif: (p: string) => p === '/dashboard' || p.startsWith('/kabar')",
+        'Beranda' => "p === '/dashboard'",
         'Jelajah & peta' => "((p === '/trails' || p.startsWith('/trails/')) && !p.startsWith('/trails/compare'))",
         'Riwayat & progres' => "aktif: (p: string) => p.startsWith('/progres') || p.startsWith('/history') || p.startsWith('/reports'),",
-        'Bandingkan' => "p.startsWith('/trails/compare')",
+        'Bandingkan' => "aktif: (p: string) => p.startsWith('/trails/compare'),",
     ];
 
     /**
@@ -199,11 +199,13 @@ class NavigationConsistencyTest extends TestCase
     }
 
     /**
-     * Mode lapangan GPS hidup di Aplikasi Mobile terpisah (/mobile), sementara rute /trips tetap berada di bawah tab Bandingkan.
+     * Mode lapangan GPS hidup di Aplikasi Mobile terpisah (/mobile), sementara rute /trips menyalakan
+     * tab Beranda dan tidak lagi salah menyalakan tab Bandingkan.
      */
     public function test_hike_mode_lights_mendaki_not_trip(): void
     {
-        $this->assertStringContainsString("p.startsWith('/trips')", $this->aturan('Bandingkan'));
+        $this->assertStringContainsString("p.startsWith('/trips')", $this->aturan('Beranda'));
+        $this->assertStringNotContainsString('/trips', $this->aturan('Bandingkan'));
         $this->assertStringNotContainsString('/mendaki', $this->daftarPermukaan());
     }
 
@@ -358,10 +360,10 @@ class NavigationConsistencyTest extends TestCase
         $mendaki = preg_match('#^/trips/[^/]+/hike#', $p) === 1;
 
         $nyala = array_keys(array_filter([
-            'Beranda' => $p === '/dashboard' || str_starts_with($p, '/kabar'),
+            'Beranda' => $p === '/dashboard' || str_starts_with($p, '/kabar') || str_starts_with($p, '/trips') || str_starts_with($p, '/goals') || str_starts_with($p, '/recommendations'),
             'Jelajah & peta' => (($p === '/trails' || str_starts_with($p, '/trails/')) && ! str_starts_with($p, '/trails/compare')) || str_starts_with($p, '/mountains/'),
             'Riwayat & progres' => str_starts_with($p, '/progres') || str_starts_with($p, '/history') || str_starts_with($p, '/reports'),
-            'Bandingkan' => str_starts_with($p, '/trails/compare') || str_starts_with($p, '/trips') || str_starts_with($p, '/goals') || str_starts_with($p, '/recommendations'),
+            'Bandingkan' => str_starts_with($p, '/trails/compare'),
         ]));
 
         $this->assertLessThanOrEqual(1, count($nyala), "Dua tab menyala di {$p}.");

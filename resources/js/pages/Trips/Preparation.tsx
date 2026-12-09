@@ -11,6 +11,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { KotakCentang } from '@/components/ui/KotakCentang';
 import { Lencana } from '@/components/ui/Lencana';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { tombolTautan } from '@/components/ui/gaya';
 import { kelas } from '@/lib/kelas';
 import { AppLayout } from '@/layouts/AppLayout';
 import { useKerangka } from '@/layouts/Kerangka';
@@ -65,9 +66,6 @@ const kataStatus: Record<StatusButir, string> = {
     NOT_CONFIRMED: 'Belum dikonfirmasi',
     NOT_APPLICABLE: 'Tidak berlaku',
 };
-
-const tautanTeks =
-    'mt-1 inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /** Hitungan dari status yang tampil: "Tidak berlaku" tidak dihitung, sama dengan TripSteps::hitungPersiapan(). */
 function hitung(items: Butir[], statusKini: (item: Butir) => StatusButir): { dikonfirmasi: number; berlaku: number } {
@@ -492,7 +490,7 @@ export default function Preparation() {
                                                     </p>
                                                 ) : null}
                                                 {item.tautan ? (
-                                                    <a href={item.tautan.href} target="_blank" rel="noopener noreferrer" className={kelas(tautanTeks, 'ml-10')}>
+                                                    <a href={item.tautan.href} target="_blank" rel="noopener noreferrer" className={kelas(tombolTautan, 'mt-2 ml-10')}>
                                                         {item.tautan.teks}
                                                         <span className="sr-only"> (membuka tab baru)</span>
                                                     </a>

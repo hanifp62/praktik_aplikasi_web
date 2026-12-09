@@ -9,7 +9,9 @@ use App\Models\TrailConsideration;
 use App\Services\ConsiderationService;
 use App\Services\Trails\RouteComparisonTable;
 use App\Services\Trails\TautanBagikan;
+use App\Support\GayaPendakianJalur;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -75,6 +77,60 @@ class RouteComparisonController extends Controller
             'hariBerlakuTautan' => $tautan->hariBerlaku(),
             'pengumuman' => session('pengumuman', ''),
         ] + $susunan);
+    }
+
+    /**
+     * Daftar katalog jalur terbit (JSON on-demand) agar pendaki dapat langsung memilih dan
+     * menambahkan 2 sampai 3 jalur berdampingan di halaman Bandingkan tanpa harus menyimpannya
+     * lebih dulu.
+     */
+    public function katalog(Request $request, ConsiderationService $consideration): JsonResponse
+    {
+        $user = $request->user();
+        $idTersimpan = $consideration->simpanan($user)->pluck('trail_id')->map(fn ($id) => (int) $id)->all();
+
+        $semua = Trail::query()
+            ->published()
+            ->with('mountain')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get();
+
+        $terurut = $semua->sortBy(function (Trail $t) use ($idTersimpan): array {
+            $simpan = in_array($t->id, $idTersimpan, true) ? 0 : 1;
+
+            return [$simpan, mb_strtolower((string) ($t->mountain?->name ?? '')), mb_strtolower($t->name)];
+        })->values();
+
+        $provinsi = $semua
+            ->map(fn (Trail $t) => $t->mountain?->province)
+            ->filter(fn (?string $p) => filled($p))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
+
+        return response()->json([
+            'data' => $terurut->map(fn (Trail $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'slug' => $t->slug,
+                'mountain' => $t->mountain?->name ?? '',
+                'province' => $t->mountain?->province ?? '',
+                'mdpl' => ($t->mountain?->elevation_mdpl ?? 0) > 0
+                    ? number_format((int) $t->mountain->elevation_mdpl, 0, ',', '.').' mdpl'
+                    : null,
+                'jarak' => $t->distance_km !== null && (float) $t->distance_km > 0
+                    ? number_format((float) $t->distance_km, 1, ',', '.').' km'
+                    : '-',
+                'tanjakan' => $t->elevation_gain_m !== null && $t->elevation_gain_m > 0
+                    ? '↑'.number_format((int) $t->elevation_gain_m, 0, ',', '.').' m'
+                    : '-',
+                'gaya' => GayaPendakianJalur::labelUtama($t),
+                'tersimpan' => in_array($t->id, $idTersimpan, true),
+            ])->values()->all(),
+            'provinsi' => $provinsi,
+        ]);
     }
 
     /**

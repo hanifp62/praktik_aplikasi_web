@@ -34,6 +34,91 @@ enum InterestRegion: string
     }
 
     /**
+     * Daftar provinsi resmi yang termasuk dalam kawasan ini, untuk menyelaraskan
+     * preferensi provinsi tunggal dengan kawasan minat tanpa tumpang tindih.
+     *
+     * @return list<string>
+     */
+    public function provinces(): array
+    {
+        return match ($this) {
+            self::JAWA_BARAT_BANTEN => ['Jawa Barat', 'Banten', 'DKI Jakarta'],
+            self::JAWA_TENGAH_DIY => ['Jawa Tengah', 'DI Yogyakarta'],
+            self::JAWA_TIMUR => ['Jawa Timur'],
+            self::BALI_NUSA_TENGGARA => ['Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur'],
+            self::SUMATERA => [
+                'Aceh',
+                'Sumatera Utara',
+                'Sumatera Barat',
+                'Riau',
+                'Kepulauan Riau',
+                'Jambi',
+                'Bengkulu',
+                'Sumatera Selatan',
+                'Kepulauan Bangka Belitung',
+                'Lampung',
+            ],
+            self::KALIMANTAN => [
+                'Kalimantan Barat',
+                'Kalimantan Tengah',
+                'Kalimantan Selatan',
+                'Kalimantan Timur',
+                'Kalimantan Utara',
+            ],
+            self::SULAWESI => [
+                'Sulawesi Utara',
+                'Gorontalo',
+                'Sulawesi Tengah',
+                'Sulawesi Barat',
+                'Sulawesi Selatan',
+                'Sulawesi Tenggara',
+            ],
+            self::MALUKU_PAPUA => [
+                'Maluku',
+                'Maluku Utara',
+                'Papua',
+                'Papua Barat',
+                'Papua Barat Daya',
+                'Papua Selatan',
+                'Papua Tengah',
+                'Papua Pegunungan',
+            ],
+        };
+    }
+
+    public function matchesProvince(?string $province): bool
+    {
+        if ($province === null || trim($province) === '') {
+            return false;
+        }
+
+        $target = mb_strtolower(trim($province));
+
+        foreach ($this->provinces() as $p) {
+            if (mb_strtolower($p) === $target) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function fromProvince(?string $province): ?self
+    {
+        if ($province === null || trim($province) === '') {
+            return null;
+        }
+
+        foreach (self::cases() as $wilayah) {
+            if ($wilayah->matchesProvince($province)) {
+                return $wilayah;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Nilai tersimpan menjadi kasus enum dalam urutan daftar ini; nilai yang tidak dikenal
      * dilewati, bukan menjatuhkan halaman.
      *

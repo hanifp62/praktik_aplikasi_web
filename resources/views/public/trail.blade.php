@@ -100,8 +100,8 @@
                     <a href="{{ route('public.mobile-app') }}" class="inline-flex min-h-11 items-center px-1 text-kecil font-medium text-secondary hover:text-primary">Aplikasi Mobile</a>
                 </nav>
 
-                <div class="flex items-center justify-end gap-3">
-                    <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center px-2 text-kecil font-bold text-primary hover:text-brand-ink">Masuk</a>
+                <div class="flex items-center justify-end gap-2.5">
+                    <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center justify-center rounded-full border border-control bg-surface px-4 text-kecil font-bold text-primary hover:bg-surface-sunken hover:text-brand-ink">Masuk</a>
                     <a href="{{ route('public.mobile-app') }}" class="inline-flex min-h-11 items-center rounded-full bg-brand-700 px-5 text-kecil font-bold text-on-brand hover:bg-brand-800">
                         Pasang Mobile
                     </a>
@@ -110,7 +110,7 @@
         </header>
 
         <main class="mx-auto max-w-[1360px] px-4 py-6 sm:px-6 lg:py-8">
-            <a href="{{ route('public.explore') }}" class="inline-flex min-h-11 items-center gap-2 text-kecil font-bold text-brand-ink hover:underline">
+            <a href="{{ route('public.explore') }}" class="inline-flex min-h-11 items-center gap-2 rounded-tombol border border-control bg-surface-sunken px-3.5 py-2 text-kecil font-bold text-brand-ink hover:bg-brand-100 hover:text-brand-900">
                 <x-ui.icon name="arrow-left" :size="16" />
                 <span>Kembali ke Jelajah jalur</span>
             </a>
@@ -122,6 +122,8 @@
                         <img
                             src="{{ $fotoHero }}"
                             alt="{{ $trail->name }}, {{ $trail->mountain->name }}"
+                            fetchpriority="high"
+                            decoding="async"
                             class="h-64 w-full object-cover sm:h-88 lg:h-[390px]"
                         >
                         <a
@@ -283,9 +285,9 @@
                                 <p class="mt-1 text-meta text-secondary">
                                     Pasang langsung aplikasi mobile untuk mulai rekam jalur GPS dan peta luring di gunung.
                                 </p>
-                                <a href="{{ route('public.mobile-app') }}" class="mt-2 inline-flex min-h-11 items-center text-meta font-bold text-brand-ink hover:underline">
+                                <x-ui.button variant="ghost" size="sm" :href="route('public.mobile-app')" class="mt-3">
                                     Lihat panduan pasang
-                                </a>
+                                </x-ui.button>
                             </div>
                         </div>
                     </section>

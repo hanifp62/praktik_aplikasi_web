@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { ChipPilihan } from '@/components/ui/Chip';
 import { InputError, Label, Textarea } from '@/components/ui/Field';
-import { fokusDiDalam, fokusTerlihat } from '@/components/ui/gaya';
+import { fokusDiDalam, fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { useFokusSesudahRender } from '@/components/ui/ToastUrungkan';
 import { kelas } from '@/lib/kelas';
@@ -38,8 +38,6 @@ interface FormulirSelesaiProps {
      */
     pantauTahan?: (perbarui: (hasil: SelesaiTertahan | null) => void) => () => void;
 }
-
-const tautanTeks = kelas('inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900', fokusTerlihat);
 
 /**
  * Menyelesaikan pendakian (spec v3 bagian 6.13, DK-50): hasilnya, alasan bila berbalik di
@@ -278,7 +276,7 @@ export function FormulirSelesai({ tripId, url, hasil, alasan, id, tahan, pantauT
                 </p>
                 {tertahan?.tautan ? (
                     <p className="mb-2">
-                        <Tautan href={tertahan.tautan.href} className={tautanTeks}>
+                        <Tautan href={tertahan.tautan.href} className={tombolTautan}>
                             {tertahan.tautan.label}
                         </Tautan>
                     </p>

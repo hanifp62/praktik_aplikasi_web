@@ -93,7 +93,7 @@ export function Button({
         primary: 'bg-brand-700 text-on-brand hover:bg-brand-800 focus-visible:ring-brand-600',
         secondary: 'border border-control bg-surface text-primary hover:bg-surface-sunken focus-visible:ring-brand-600',
         danger: 'bg-danger-600 text-white hover:bg-danger-700 focus-visible:ring-danger-600',
-        ghost: 'text-brand-ink underline underline-offset-2 hover:text-brand-900 focus-visible:ring-brand-600',
+        ghost: 'border border-control bg-surface-sunken text-brand-ink hover:bg-brand-100 hover:text-brand-900 focus-visible:ring-brand-600',
     };
 
     const semua = kelas(

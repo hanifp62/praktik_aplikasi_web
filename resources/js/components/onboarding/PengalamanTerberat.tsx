@@ -79,19 +79,19 @@ export function PengalamanTerberat({ data, ubah, jalur, setJalur, pilihan, galat
     };
 
     const pindahCara = (
-        <div role="group" aria-label="Cara lain mengisi pengalaman" aria-describedby={galat.cara_pengalaman ? 'pengalaman-cara-galat' : undefined} className="flex flex-wrap gap-x-2">
+        <div role="group" aria-label="Cara lain mengisi pengalaman" aria-describedby={galat.cara_pengalaman ? 'pengalaman-cara-galat' : undefined} className="flex flex-wrap gap-2">
             {cara !== 'KATALOG' ? (
-                <Button variant="ghost" size="sm" className="-ml-4" onClick={() => keCara('KATALOG')}>
+                <Button variant="ghost" size="sm" onClick={() => keCara('KATALOG')}>
                     {cara === 'BELUM' ? 'Saya pernah mendaki' : 'Cari di katalog'}
                 </Button>
             ) : null}
             {cara === 'KATALOG' ? (
-                <Button variant="ghost" size="sm" className="-ml-4" onClick={() => keCara('MANUAL')}>
+                <Button variant="ghost" size="sm" onClick={() => keCara('MANUAL')}>
                     Jalurnya tidak ada di daftar
                 </Button>
             ) : null}
             {cara !== 'BELUM' ? (
-                <Button variant="ghost" size="sm" className="-ml-4" onClick={() => keCara('BELUM')}>
+                <Button variant="ghost" size="sm" onClick={() => keCara('BELUM')}>
                     Saya belum pernah mendaki
                 </Button>
             ) : null}
@@ -126,7 +126,7 @@ export function PengalamanTerberat({ data, ubah, jalur, setJalur, pilihan, galat
                             <p className="mt-2 text-kecil text-secondary">
                                 Nilai ini dicatat sebagai pengalaman Anda. Bila tidak sesuai, misalnya karena Anda dipandu, ubah sendiri.
                             </p>
-                            <Button variant="ghost" size="sm" className="-ml-4" onClick={ubahNilai}>
+                            <Button variant="ghost" size="sm" className="mt-2" onClick={ubahNilai}>
                                 Ubah nilai
                             </Button>
                         </>

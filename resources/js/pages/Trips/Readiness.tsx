@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Lencana } from '@/components/ui/Lencana';
 import { PageHeader } from '@/components/ui/PageHeader';
-import { fokusTerlihat } from '@/components/ui/gaya';
+import { fokusTerlihat, tombolTautan } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { useFokusSesudahRender } from '@/components/ui/ToastUrungkan';
 import { kelas } from '@/lib/kelas';
@@ -117,9 +117,6 @@ const lencanaPrakiraan: Record<Prakiraan['keadaan'], string | null> = {
     belumTersedia: 'Belum ada',
     tersedia: null,
 };
-
-const tautanTeks =
-    'inline-flex min-h-11 items-center text-kecil font-bold text-brand-ink underline underline-offset-2 hover:text-brand-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600';
 
 /** Satu dari tiga hal yang diperiksa: nomor dalam cincin pos dan isinya. */
 function HalDiperiksa({ nomor, judul, children }: { nomor: number; judul: string; children: ReactNode }) {
@@ -224,11 +221,11 @@ export default function Readiness() {
                             {!kecocokan.layak ? <p className="text-kecil font-bold text-primary">Tidak memenuhi syarat dasar untuk rencana ini.</p> : null}
                             <p className="text-kecil text-secondary">{kecocokan.alasan}</p>
                             {!kecocokan.profilLengkap && kecocokan.tautanOnboarding ? (
-                                <Tautan href={kecocokan.tautanOnboarding} className={tautanTeks}>
+                                <Tautan href={kecocokan.tautanOnboarding} className={tombolTautan}>
                                     Isi profil pendaki
                                 </Tautan>
                             ) : kecocokan.tautan ? (
-                                <Tautan href={kecocokan.tautan} className={tautanTeks}>
+                                <Tautan href={kecocokan.tautan} className={tombolTautan}>
                                     Lihat penilaian lengkap
                                 </Tautan>
                             ) : null}
@@ -267,14 +264,14 @@ export default function Readiness() {
                                                 {b.keterangan ? <span className="mt-0.5 block wrap-break-word text-meta text-secondary">{b.keterangan}</span> : null}
                                             </span>
                                             {b.aksi && b.aksi.luar ? (
-                                                <a href={b.aksi.href} target="_blank" rel="noopener noreferrer" className={kelas(tautanTeks, 'shrink-0 gap-1')}>
+                                                <a href={b.aksi.href} target="_blank" rel="noopener noreferrer" className={kelas(tombolTautan, 'shrink-0 gap-1')}>
                                                     {b.aksi.label}
                                                     <Icon name="arrow-square-out" size={16} />
                                                     <span className="sr-only"> {b.label} di sistem resmi (membuka tab baru)</span>
                                                 </a>
                                             ) : null}
                                             {b.aksi && !b.aksi.luar ? (
-                                                <Tautan href={b.aksi.href} className={kelas(tautanTeks, 'shrink-0')}>
+                                                <Tautan href={b.aksi.href} className={kelas(tombolTautan, 'shrink-0')}>
                                                     {b.aksi.label}
                                                     <span className="sr-only"> {b.label}</span>
                                                 </Tautan>
@@ -296,11 +293,11 @@ export default function Readiness() {
                                 grup aksi di bawah (R2 W4-6l); rencana yang tidak lagi di depan tidak
                                 ditawari aksi persiapan (W4-4d). */}
                             {tindakLanjut && persiapan.semuaTidakBerlaku ? (
-                                <Tautan href={persiapan.tautan} className={tautanTeks}>
+                                <Tautan href={persiapan.tautan} className={tombolTautan}>
                                     Tinjau daftar persiapan
                                 </Tautan>
                             ) : tindakLanjut && persiapan.lanjutkan ? (
-                                <Tautan href={persiapan.tautan} className={tautanTeks}>
+                                <Tautan href={persiapan.tautan} className={tombolTautan}>
                                     Lanjutkan persiapan
                                 </Tautan>
                             ) : null}
