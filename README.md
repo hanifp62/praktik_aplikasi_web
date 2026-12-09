@@ -153,7 +153,7 @@ Rincian kontainer uji ada di [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - `.github/workflows/security.yml`: `composer audit --locked`, `npm audit --audit-level=high`, dan pemindai rahasia `SecretsNotInRepoTest` pada setiap push, PR, dan jadwal mingguan Senin.
 - `.github/workflows/migrate-supabase.yml`: pratinjau dan penerapan migrasi skema kanonis ke Supabase secara manual lewat `workflow_dispatch`.
 - `.github/workflows/deploy.yml`: verifikasi kandidat rilis manual dan pengunggahan artefak build.
-- `.github/dependabot.yml`: pemantauan pembaruan dependensi mingguan untuk Composer, npm (`/` dan `/mobile`), Docker, dan GitHub Actions.
+- `.github/dependabot.yml`: pembaruan keamanan (security-only sesuai R-020) untuk Composer, npm (`/` dan `/mobile`), Docker, dan GitHub Actions tanpa membanjiri daftar pull request.
 
 ### Deploy Produksi di Vercel + Supabase
 
