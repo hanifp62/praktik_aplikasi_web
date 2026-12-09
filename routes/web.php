@@ -38,6 +38,7 @@ use App\Http\Controllers\HikeTrackController;
 use App\Http\Controllers\MobileAppController;
 use App\Http\Controllers\Moderation\ModerationQueueController;
 use App\Http\Controllers\Onboarding\ProfileSetupController;
+use App\Http\Controllers\Profile\AccountSecurityController;
 use App\Http\Controllers\Profile\OwnedItemController;
 use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Profile\ProfilePhotoController;
@@ -133,7 +134,13 @@ Route::middleware(['auth'])->group(function () {
     // Batas tulisan pribadi per kelompok: sandi dan hapus akun punya hitungan sendiri,
     // jadi menyunting profil tidak menghabiskan jatah keduanya.
     Route::patch('profile', [ProfileController::class, 'update'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,profil')->name('profile.update');
+    Route::put('profile/preferensi-jelajah', [ProfileController::class, 'updateHikingPreferences'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,profil')->name('profile.hiking-preferences');
     Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,sandi')->name('profile.password');
+    Route::post('profile/security/otp', [AccountSecurityController::class, 'sendOtp'])->middleware('throttle:5,1,keamanan-otp')->name('profile.security.otp');
+    Route::put('profile/security/phone', [AccountSecurityController::class, 'updatePhone'])->middleware('throttle:10,1,keamanan-akun')->name('profile.security.phone');
+    Route::post('profile/security/mfa/setup', [AccountSecurityController::class, 'beginMfaSetup'])->middleware('throttle:10,1,keamanan-mfa')->name('profile.security.mfa.setup');
+    Route::post('profile/security/mfa/enable', [AccountSecurityController::class, 'enableMfa'])->middleware('throttle:10,1,keamanan-mfa')->name('profile.security.mfa.enable');
+    Route::post('profile/security/mfa/disable', [AccountSecurityController::class, 'disableMfa'])->middleware('throttle:10,1,keamanan-mfa')->name('profile.security.mfa.disable');
     Route::post('profile/logout-all', [ProfileController::class, 'logoutAll'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,keluar-semua')->name('profile.logout-all');
     Route::put('profile/preference', [ProfileController::class, 'preference'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,profil')->name('profile.preference');
     Route::delete('profile', [ProfileController::class, 'destroy'])->middleware('throttle:'.config('hiking.rate_limits.personal_writes_per_minute').',1,hapus-akun')->name('profile.destroy');

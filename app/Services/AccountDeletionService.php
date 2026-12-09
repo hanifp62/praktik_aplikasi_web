@@ -43,6 +43,7 @@ class AccountDeletionService
 
             DB::table('sessions')->where('user_id', $user->id)->delete();
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+            DB::table('account_security_codes')->where('user_id', $user->id)->delete();
 
             $user->delete();
 

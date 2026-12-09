@@ -82,6 +82,7 @@ sampai Sprint 3 (termasuk W7 dan W8) yang menunggu izin pemilik per migrasi.
 | 32 | `2026_10_15_001800_mark_permit_preparation_items` | Sprint 3 / W8 | Migrasi data: menandai `kind = 'permit'` dan menyelaraskan label butir izin lama |
 | 33 | `2026_10_15_001900_create_mobile_api_tokens_table` | Pendamping Mobile (PWA + Expo) | Aditif, menyimpan hash token Bearer perangkat Mobile dan RLS menyala pada PostgreSQL |
 | 34 | `2026_10_15_002000_add_google_auth_to_users_table` | Autentikasi Google & Pendaftaran Web + Mobile | Aditif (`google_id` unik nullable dan `google_avatar_url` nullable pada `users`; RLS `users` tetap aktif pada PostgreSQL) |
+| 35 | `2026_10_15_002100_add_account_security_and_preferences` | Audit E2E Keamanan Akun (OTP/MFA/HP) & Preferensi Gunung Tujuan | Aditif (kolom `phone`, `phone_verified_at`, `has_manual_password`, `mfa_*` pada `users`; `target_mountain_id` pada `user_preferences`; tabel `account_security_codes` dengan RLS aktif pada PostgreSQL) |
 
 ## Ringkasan perubahan per gelombang dan sprint
 

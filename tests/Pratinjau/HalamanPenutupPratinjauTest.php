@@ -8,6 +8,7 @@ use App\Enums\ModerationStatus;
 use App\Enums\TripStatus;
 use App\Enums\UserRole;
 use App\Enums\VerificationStatus;
+use App\Http\Controllers\Auth\MfaChallengeController;
 use App\Models\Authority;
 use App\Models\ExpertCredential;
 use App\Models\HikingGoal;
@@ -40,6 +41,20 @@ class HalamanPenutupPratinjauTest extends PratinjauTestCase
         $this->tulisPratinjau('daftar', $this->get(self::ASAL.'/register'), 'Auth/Register');
         $this->tulisPratinjau('lupa-sandi', $this->get(self::ASAL.'/forgot-password'), 'Auth/ForgotPassword');
         $this->tulisPratinjau('atur-ulang-sandi', $this->get(self::ASAL.'/reset-password/token-pratinjau?email=budi%40contoh.test'), 'Auth/ResetPassword');
+
+        $mfaUser = User::factory()->create();
+        $mfaUser->forceFill([
+            'mfa_enabled_at' => now(),
+            'mfa_method' => 'totp',
+            'mfa_secret' => 'JBSWY3DPEHPK3PXP',
+        ])->save();
+
+        $this->withSession([
+            MfaChallengeController::SESSION_USER_ID => $mfaUser->id,
+            MfaChallengeController::SESSION_REMEMBER => false,
+            MfaChallengeController::SESSION_STARTED_AT => now()->timestamp,
+            MfaChallengeController::SESSION_ATTEMPTS => 0,
+        ])->tulisPratinjau('verifikasi-2-langkah', $this->get(self::ASAL.'/two-factor-challenge'), 'Auth/TwoFactorChallenge');
     }
 
     public function test_verifikasi_email_dan_konfirmasi_sandi(): void

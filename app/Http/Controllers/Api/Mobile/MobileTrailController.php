@@ -14,6 +14,7 @@ use App\Services\Trails\StatusJalurRingkas;
 use App\Services\Trails\TrailDetailPage;
 use App\Services\WeatherService;
 use App\Support\Durasi;
+use App\Support\GayaPendakianJalur;
 use App\Support\MediaGunung;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,13 +34,14 @@ class MobileTrailController extends Controller
         /** @var User $user */
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
+        $region = trim((string) $request->query('region', ''));
         $gaya = strtoupper(trim((string) $request->query('gaya', '')));
         $kecocokan = strtoupper(trim((string) $request->query('kecocokan', '')));
 
         $query = Trail::query()
             ->published()
             ->tanpaGeometri()
-            ->with('mountain:id,name,slug,province,elevation_mdpl,latitude,longitude')
+            ->with('mountain:id,name,slug,province,region,elevation_mdpl,latitude,longitude')
             ->withCount('checkpoints')
             ->orderBy('name');
 
@@ -54,12 +56,14 @@ class MobileTrailController extends Controller
             });
         }
 
-        if ($gaya === 'CAMPING') {
-            $query->where('camping_available', true);
-        } elseif ($gaya === 'TEKTOK') {
-            $query->where(function ($sub): void {
-                $sub->whereNull('estimated_duration_minutes')->orWhere('estimated_duration_minutes', '<=', 480);
+        if ($region !== '') {
+            $query->whereHas('mountain', function ($m) use ($region): void {
+                $m->where('province', $region)->orWhere('region', $region);
             });
+        }
+
+        if ($gaya !== '') {
+            GayaPendakianJalur::terapkanPadaKueri($query, $gaya);
         }
 
         $trails = $query->limit(50)->get();
@@ -85,7 +89,9 @@ class MobileTrailController extends Controller
                     'elevation_gain_m' => $trail->elevation_gain_m !== null ? (int) $trail->elevation_gain_m : null,
                     'duration_minutes' => $trail->estimated_duration_minutes,
                     'duration_label' => Durasi::pendek($trail->estimated_duration_minutes),
-                    'trip_style' => $trail->camping_available ? 'Camping' : 'Tektok',
+                    'trip_style' => GayaPendakianJalur::labelUtama($trail),
+                    'technical_demand' => $trail->technical_demand?->label(),
+                    'beginner_guide' => GayaPendakianJalur::panduanPemula($trail),
                     'checkpoints_count' => (int) ($trail->checkpoints_count ?? 0),
                     'photo_url' => MediaGunung::fotoUntuk($trail->slug.' '.($trail->mountain?->slug ?? '')),
                     'route_fit' => $fit === null ? null : [

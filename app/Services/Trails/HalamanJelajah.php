@@ -7,11 +7,13 @@ use App\Enums\RouteFitLabel;
 use App\Enums\TechnicalDemand;
 use App\Enums\TripType;
 use App\Http\Resources\KartuJalurResource;
+use App\Models\Mountain;
 use App\Models\Trail;
 use App\Models\User;
 use App\Services\ConsiderationService;
 use App\Services\RouteFit\TrailFitSummary;
 use App\Services\TrailFitService;
+use App\Support\GayaPendakianJalur;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -127,6 +129,23 @@ final class HalamanJelajah
             // Bentuk jalur, bukan titik gunung (keputusan F2), untuk satu halaman hasil.
             'petaSebaran' => $this->peta->untuk($isi),
             'kataBelumDinilai' => RouteFitLabel::UNRATED_TEXT,
+            'daftarWilayah' => Mountain::query()
+                ->whereHas('trails', fn ($q) => $q->published())
+                ->whereNotNull('province')
+                ->where('province', '!=', '')
+                ->distinct()
+                ->orderBy('province')
+                ->pluck('province')
+                ->values()
+                ->all(),
+            'preferensiWilayah' => $pembaca->profile?->region_preference ?? $pembaca->preference?->region_preference,
+            'targetGunung' => $pembaca->preference?->targetMountain
+                ? [
+                    'id' => $pembaca->preference->targetMountain->id,
+                    'nama' => $pembaca->preference->targetMountain->name,
+                    'provinsi' => $pembaca->preference->targetMountain->province ?? '',
+                ]
+                : null,
         ];
     }
 
@@ -153,14 +172,9 @@ final class HalamanJelajah
      */
     private function atribut(Trail $t, ?TrailFitSummary $fit, array $status): array
     {
-        $durasi = $t->estimated_duration_minutes;
-
         return [
             'kecocokan' => $fit?->label?->value,
-            'jenis' => array_values(array_filter([
-                $durasi !== null && $durasi > 0 && $durasi <= TripType::TEKTOK->typicalMaxDurationMinutes() ? TripType::TEKTOK->value : null,
-                $t->camping_available ? TripType::CAMPING->value : null,
-            ])),
+            'jenis' => GayaPendakianJalur::jenisUntuk($t),
             'teknisRendah' => $t->technical_demand === TechnicalDemand::LOW,
             'status' => $status['status'] ?? OfficialStatusValue::UNKNOWN->value,
             'naik' => $t->elevation_gain_m,

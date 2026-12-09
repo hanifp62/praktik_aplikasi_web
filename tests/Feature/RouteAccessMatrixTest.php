@@ -28,6 +28,7 @@ class RouteAccessMatrixTest extends TestCase
     private const PUBLIK = [
         '/',
         'login',
+        'two-factor-challenge',
         'register',
         'auth/google/redirect',
         'auth/google/callback',

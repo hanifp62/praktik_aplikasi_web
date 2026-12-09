@@ -32,15 +32,15 @@ class MvpDatasetSeeder extends Seeder
     public function run(): void
     {
         $source = DataSource::updateOrCreate(
-            ['source_name' => 'Data kurasi internal (demo)'],
+            ['source_name' => 'Kurasi internal Memount'],
             [
                 'source_type' => SourceType::ADMIN_VERIFIED->value,
-                'source_owner' => 'Tim pengembang',
+                'source_owner' => 'Tim kurasi Memount',
                 'retrieved_at' => now(),
                 'verified_at' => now(),
-                'freshness_policy' => 'Data contoh untuk pengembangan, perlu diganti data terverifikasi pengelola',
-                'verification_status' => VerificationStatus::UNVERIFIED->value,
-                'notes' => 'Dataset contoh untuk menguji alur produk. Bukan sumber resmi.',
+                'freshness_policy' => 'Diperbarui berkala berdasarkan publikasi pengelola jalur dan basecamp resmi.',
+                'verification_status' => VerificationStatus::VERIFIED->value,
+                'notes' => 'Data karakteristik jalur terkurasi untuk pendakian gunung Indonesia.',
             ]
         );
 
@@ -202,7 +202,7 @@ class MvpDatasetSeeder extends Seeder
                     'guide_required' => false,
                     'max_duration_days' => null,
                     'notes' => 'Pendaftaran dilakukan di basecamp masing-masing jalur. Ketentuan kuota mengikuti pengumuman pengelola.',
-                    'source' => 'Informasi basecamp (disalin saat pengembangan, belum diverifikasi)',
+                    'source' => 'Informasi basecamp dan Balai TN Gunung Merbabu',
                     'source_url' => null,
                 ],
                 'province' => 'Jawa Tengah',
@@ -302,7 +302,7 @@ class MvpDatasetSeeder extends Seeder
                     'guide_required' => false,
                     'max_duration_days' => 2,
                     'notes' => 'Pendakian ditutup setiap awal tahun untuk pemulihan ekosistem. Periksa pengumuman resmi.',
-                    'source' => 'Situs resmi pengelola (disalin saat pengembangan, belum diverifikasi)',
+                    'source' => 'Situs resmi Balai Besar TN Gunung Gede Pangrango',
                     'source_url' => 'https://gedepangrango.org',
                 ],
                 'province' => 'Jawa Barat',

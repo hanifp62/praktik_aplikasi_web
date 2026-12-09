@@ -57,6 +57,7 @@ Rendering DevTools. Hentikan server `php -S` sesudah selesai.
 | `Auth/ResetPassword` | `atur-ulang-sandi` | tamu | terang, gelap | Isian email, kata sandi baru, dan konfirmasi |
 | `Auth/VerifyEmail` | `verifikasi-email` | pendaki belum verifikasi | terang, gelap | Tombol kirim ulang email verifikasi dan keluar |
 | `Auth/ConfirmPassword` | `konfirmasi-sandi` | pendaki | terang, gelap | Isian kata sandi sebelum aksi sensitif |
+| `Auth/TwoFactorChallenge` | `verifikasi-2-langkah` | tamu pra-sesi MFA | terang, gelap | Isian kode 6 digit Authenticator / OTP email atau kode pemulihan 8 karakter, kirim ulang OTP |
 | `Onboarding/ProfileSetup` | `onboarding`, `onboarding-pengalaman`, `onboarding-rencana`, `onboarding-selesai` | pendaki | terang, gelap | Pemilih kartu langkah 1 sampai 3, lewati, dan layar selesai dengan tiga jalur pertama |
 | `Profile/Edit` | `profil`, `profil-kosong` | pendaki | terang, gelap | Tab identitas, pengalaman, preferensi, dan perlengkapan; unggah foto profil; sakelar tema dan rekam jejak; hapus akun |
 | `Dashboard` | `dasbor`, `dasbor-b0`, `dasbor-b1`, `dasbor-b3`, `dasbor-b4` | pendaki | terang, gelap | Kartu fase, tombol Pengingat di kepala, tautan tenggat, kabar, dan tangga tanjakan |

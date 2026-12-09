@@ -1,5 +1,6 @@
 import { LabelKecocokan } from '@/components/trails/LabelKecocokan';
 import type { KartuJalur as DataKartu } from '@/components/trails/types';
+import { Button } from '@/components/ui/Button';
 import { fokusTerlihat } from '@/components/ui/gaya';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
@@ -13,9 +14,10 @@ interface KartuJalurProps {
 }
 
 /**
- * Kartu jalur horizontal ringkas sesuai prototipe Figma (W2-02 & W3-02):
- * foto gunung di kiri, judul + Provinsi · Status · mdpl + jarak · tanjakan · durasi di tengah,
- * dan pil Route Fit di kanan atas.
+ * Kartu jalur horizontal interaktif (Jelajah & peta):
+ * menampilkan foto gunung, judul, lokasi, status akses, Route Fit, gaya pendakian,
+ * metrik jarak/tanjakan/durasi, serta dua tombol aksi aktif (Detail jalur & Rencanakan).
+ * Klik area kartu menyorot rute di peta dan memperbarui panel detail jalur.
  */
 export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }: KartuJalurProps) {
     const fit = jalur.fit;
@@ -26,24 +28,24 @@ export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }
         jalur.durasi !== '-' ? jalur.durasi : null,
     ].filter(Boolean);
 
-    const subbaris = [jalur.province, jalur.status?.label, jalur.mdpl].filter(Boolean).join(' · ');
+    const subbaris = [jalur.mountain, jalur.province, jalur.status?.label, jalur.mdpl].filter(Boolean).join(' · ');
 
     return (
         <article
             id={`jalur-${jalur.id}`}
             onClick={() => onPilih?.(jalur.id)}
             className={kelas(
-                'group relative cursor-pointer rounded-utama border bg-surface p-3 transition-colors duration-sentuh',
+                'group relative cursor-pointer rounded-utama border bg-surface p-3.5 transition-colors duration-sentuh',
                 disorot ? 'border-brand-700 bg-brand-50/40' : 'border-subtle hover:border-control',
                 jalur.tersembunyiOleh !== null && 'opacity-75',
             )}
         >
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-start gap-3.5">
                 <img
                     src={foto}
                     alt=""
                     aria-hidden="true"
-                    className="h-20 w-24 shrink-0 rounded-kartu object-cover"
+                    className="h-22 w-24 shrink-0 rounded-kartu object-cover"
                 />
 
                 <div className="min-w-0 flex-1">
@@ -68,7 +70,31 @@ export function KartuJalur({ jalur, kataBelumDinilai, disorot = false, onPilih }
                             {metrik.join(' · ')}
                         </p>
                     ) : null}
+
+                    {(jalur.gaya || jalur.tingkatTeknis) ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {jalur.gaya ? (
+                                <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-label font-semibold text-secondary">
+                                    {jalur.gaya}
+                                </span>
+                            ) : null}
+                            {jalur.tingkatTeknis ? (
+                                <span className="rounded-full border border-subtle bg-surface px-2.5 py-0.5 text-label text-secondary">
+                                    Teknis: {jalur.tingkatTeknis}
+                                </span>
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-subtle pt-3" onClick={(e) => e.stopPropagation()}>
+                <Button href={jalur.url} size="sm" variant="secondary" className="min-h-11 flex-1 rounded-full!">
+                    Detail jalur
+                </Button>
+                <Button href={jalur.rencanaUrl ?? jalur.url} size="sm" variant="primary" className="min-h-11 flex-1 rounded-full!">
+                    Rencanakan
+                </Button>
             </div>
         </article>
     );
