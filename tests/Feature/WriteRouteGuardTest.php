@@ -29,6 +29,8 @@ class WriteRouteGuardTest extends TestCase
         'tampilan.simpan' => 'cookie tampilan, bukan data akun',
         'preview.demo-login' => 'masuk akun contoh khusus pratinjau SQLite di luar produksi (404 di produksi)',
         'api.mobile.auth.login' => 'masuk akun Mobile API stateless yang menerbitkan token Bearer (throttle 20/menit)',
+        'api.mobile.auth.register' => 'pendaftaran akun Mobile API stateless yang menerbitkan token Bearer (throttle 6/menit)',
+        'api.mobile.auth.google' => 'masuk/daftar Google OIDC Mobile API stateless berverifikasi RS256 JWKS (throttle 20/menit)',
         'api.mobile.auth.demo' => 'masuk contoh Mobile API khusus pratinjau SQLite di luar produksi (403 di produksi, throttle 20/menit)',
     ];
 

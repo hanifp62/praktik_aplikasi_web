@@ -1,5 +1,6 @@
 import { router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { TombolGoogle } from '@/components/akun/TombolGoogle';
 import { fokusGalat } from '@/components/akun/fokusGalat';
 import { judulTamu, tautanTeks } from '@/components/akun/gaya';
 import { Button } from '@/components/ui/Button';
@@ -17,19 +18,21 @@ import type { PropsBersama } from '@/types';
 interface Props extends PropsBersama {
     status: string | null;
     bolehMasukContoh?: boolean;
+    googleAuthTersedia?: boolean;
 }
 
 /**
  * Halaman Masuk sesuai prototipe Figma (W1-04):
  * isian latar sumur bersih, pengalih tampilkan sandi berikon mata di sisi kanan,
- * tombol penuh bulat Masuk ke Memount, dan opsi masuk satu-klik akun pratinjau
- * khusus di lingkungan data contoh SQLite.
+ * tombol penuh bulat Masuk ke Memount, autentikasi Google OAuth 2.0 + PKCE, dan
+ * opsi masuk satu-klik akun pratinjau khusus di lingkungan data contoh SQLite.
  */
 export default function Login() {
-    const { status, bolehMasukContoh } = usePage<Props>().props;
+    const { status, bolehMasukContoh, googleAuthTersedia, errors } = usePage<Props>().props;
     const [sandiTerlihat, setSandiTerlihat] = useState(false);
     const [masukContoh, setMasukContoh] = useState(false);
     const form = useForm({ email: '', password: '', remember: false });
+    const galatGoogle = typeof errors.google === 'string' ? errors.google : null;
 
     const kirim = (e: FormEvent) => {
         e.preventDefault();
@@ -54,6 +57,13 @@ export default function Login() {
             {status ? (
                 <p role="status" className="mt-4 rounded-control bg-brand-100 px-3.5 py-2.5 text-kecil font-semibold text-brand-900">
                     {status}
+                </p>
+            ) : null}
+
+            {galatGoogle ? (
+                <p role="alert" className="mt-4 flex items-start gap-2 rounded-control border border-danger-300 bg-danger-100 px-3.5 py-2.5 text-kecil font-semibold text-danger-900">
+                    <Icon name="warning" size={20} className="mt-0.5 shrink-0" />
+                    <span>{galatGoogle}</span>
                 </p>
             ) : null}
 
@@ -141,6 +151,10 @@ export default function Login() {
                     </Button>
                 ) : null}
             </form>
+
+            <div className="mt-5">
+                <TombolGoogle intent="web" mode="login" tersedia={Boolean(googleAuthTersedia)} bulatPenuh />
+            </div>
 
             <p className="mt-5 text-kecil text-secondary">
                 Belum punya akun?{' '}

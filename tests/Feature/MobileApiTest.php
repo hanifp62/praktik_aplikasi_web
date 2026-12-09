@@ -79,6 +79,46 @@ class MobileApiTest extends TestCase
             ->assertUnauthorized();
     }
 
+    public function test_mobile_register_creates_hiker_account_normalizes_email_and_issues_bearer_token(): void
+    {
+        $register = $this->postJson('/api/v1/mobile/auth/register', [
+            'name' => '  Rina Pendaki  ',
+            'email' => '  Rina.Baru@Contoh.ID  ',
+            'password' => 'SandiBaru123',
+            'password_confirmation' => 'SandiBaru123',
+            'role' => 'admin',
+            'device_name' => 'Memount Mobile · PWA',
+            'platform' => 'pwa',
+        ]);
+
+        $register->assertCreated()
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('is_new_user', true)
+            ->assertJsonPath('user.name', 'Rina Pendaki')
+            ->assertJsonPath('user.email', 'rina.baru@contoh.id')
+            ->assertJsonPath('device.platform', 'pwa');
+
+        $token = (string) $register->json('token');
+        $this->assertStringStartsWith('mm_', $token);
+
+        $created = User::query()->where('email', 'rina.baru@contoh.id')->firstOrFail();
+        $this->assertFalse($created->isAdmin());
+
+        $this->withToken($token)
+            ->getJson('/api/v1/mobile/me')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'rina.baru@contoh.id');
+
+        // Email sama dengan huruf besar berbeda tetap ditolak.
+        $this->postJson('/api/v1/mobile/auth/register', [
+            'name' => 'Duplikat',
+            'email' => 'RINA.BARU@CONTOH.ID',
+            'password' => 'SandiBaru123',
+            'password_confirmation' => 'SandiBaru123',
+        ])->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
+    }
+
     public function test_full_mobile_hike_lifecycle_syncs_directly_to_web_history(): void
     {
         $user = User::factory()->create([

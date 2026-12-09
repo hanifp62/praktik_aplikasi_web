@@ -40,6 +40,22 @@ class RegistrationTest extends TestCase
         Event::assertDispatched(Registered::class);
     }
 
+    public function test_mixed_case_and_padded_email_is_normalized_during_registration(): void
+    {
+        Event::fake([Registered::class]);
+
+        $response = $this->post(route('register.store'), [
+            'name' => '  Hanif Pendaki  ',
+            'email' => '  Hanif.Pendaki@Contoh.ID  ',
+            'password' => 'SandiKuat123',
+            'password_confirmation' => 'SandiKuat123',
+        ]);
+
+        $response->assertSessionHasNoErrors()->assertRedirect(route('onboarding', absolute: false));
+        $this->assertAuthenticated();
+        $this->assertDatabaseHas('users', ['email' => 'hanif.pendaki@contoh.id', 'name' => 'Hanif Pendaki']);
+    }
+
     public function test_an_email_that_is_already_registered_is_refused_with_a_clear_message(): void
     {
         User::factory()->create(['email' => 'rani@contoh.id']);

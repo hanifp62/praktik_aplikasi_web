@@ -15,7 +15,7 @@ import type {
 const TOKEN_STORAGE_KEY = 'memount_mobile_bearer_token';
 const DEFAULT_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ??
-  'https://memount-git-feat-rilis-w7-w9-hanifp62.vercel.app';
+  'https://memount-zeta.vercel.app';
 
 export function getApiBaseUrl(): string {
   return DEFAULT_BASE_URL;
@@ -65,10 +65,17 @@ async function requestJson<T>(
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    const fieldErrors =
+      payload?.errors && typeof payload.errors === 'object'
+        ? Object.values(payload.errors as Record<string, string[]>)
+            .flat()
+            .find((v) => typeof v === 'string' && v.trim() !== '')
+        : undefined;
     const message =
-      typeof payload?.message === 'string'
+      fieldErrors ??
+      (typeof payload?.message === 'string'
         ? payload.message
-        : `Permintaan gagal dengan kode HTTP ${response.status}.`;
+        : `Permintaan gagal dengan kode HTTP ${response.status}.`);
     throw new MobileApiError(message, response.status);
   }
 
@@ -85,6 +92,36 @@ export function createMobileApi(token: string | null) {
         body: {
           email,
           password,
+          device_name: deviceName ?? `Memount Native (${Platform.OS})`,
+          platform,
+        },
+      }),
+
+    register: (
+      name: string,
+      email: string,
+      password: string,
+      passwordConfirmation: string,
+      deviceName?: string,
+    ) =>
+      requestJson<{ token: string; is_new_user: boolean; device: MobileDevice; user: MobileUser }>('/auth/register', {
+        method: 'POST',
+        body: {
+          name,
+          email,
+          password,
+          password_confirmation: passwordConfirmation,
+          device_name: deviceName ?? `Memount Native (${Platform.OS})`,
+          platform,
+        },
+      }),
+
+    googleLogin: (idToken: string, nonce?: string, deviceName?: string) =>
+      requestJson<{ token: string; is_new_user: boolean; device: MobileDevice; user: MobileUser }>('/auth/google', {
+        method: 'POST',
+        body: {
+          id_token: idToken,
+          ...(nonce ? { nonce } : {}),
           device_name: deviceName ?? `Memount Native (${Platform.OS})`,
           platform,
         },
@@ -234,6 +271,13 @@ interface AuthContextValue {
   api: ReturnType<typeof createMobileApi>;
   refreshMe: () => Promise<void>;
   signInWithPassword: (email: string, password: string) => Promise<void>;
+  signUpWithPassword: (
+    name: string,
+    email: string,
+    password: string,
+    passwordConfirmation: string,
+  ) => Promise<void>;
+  signInWithGoogle: (idToken: string, nonce?: string) => Promise<void>;
   signInDemo: () => Promise<void>;
   signOut: () => Promise<void>;
   signOutAll: () => Promise<void>;
@@ -291,6 +335,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setDevices([res.device]);
   }, []);
 
+  const signUpWithPassword = useCallback(
+    async (name: string, email: string, password: string, passwordConfirmation: string) => {
+      const res = await createMobileApi(null).register(name, email, password, passwordConfirmation);
+      await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, res.token);
+      setToken(res.token);
+      setUser(res.user);
+      setDevices([res.device]);
+    },
+    [],
+  );
+
+  const signInWithGoogle = useCallback(async (idToken: string, nonce?: string) => {
+    const res = await createMobileApi(null).googleLogin(idToken, nonce);
+    await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, res.token);
+    setToken(res.token);
+    setUser(res.user);
+    setDevices([res.device]);
+  }, []);
+
   const signInDemo = useCallback(async () => {
     const res = await createMobileApi(null).demoLogin();
     await SecureStore.setItemAsync(TOKEN_STORAGE_KEY, res.token);
@@ -332,11 +395,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       api,
       refreshMe,
       signInWithPassword,
+      signUpWithPassword,
+      signInWithGoogle,
       signInDemo,
       signOut,
       signOutAll,
     }),
-    [token, user, devices, loading, api, refreshMe, signInWithPassword, signInDemo, signOut, signOutAll],
+    [token, user, devices, loading, api, refreshMe, signInWithPassword, signUpWithPassword, signInWithGoogle, signInDemo, signOut, signOutAll],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
