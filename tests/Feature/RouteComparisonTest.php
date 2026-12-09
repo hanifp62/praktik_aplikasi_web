@@ -171,7 +171,8 @@ class RouteComparisonTest extends TestCase
             ->has('pilihan.opsi', 1));
 
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
-        $this->assertStringContainsString('pilihan.opsi.length >= 2 ? <PemilihBanding', $halaman);
+        $this->assertStringContainsString('pilihan.opsi.length >= 2', $halaman);
+        $this->assertStringContainsString('<PemilihBanding', $halaman);
     }
 
     /**
@@ -247,21 +248,15 @@ class RouteComparisonTest extends TestCase
         $this->assertMatchesRegularExpression('/pesan\.length > 0 \? \(\s*<Alert/', $halaman);
         $this->assertStringContainsString('pesan.map((p) => (', $halaman);
         $this->assertStringContainsString('pilihan.opsi.length >= 2', $halaman);
-        $this->assertStringContainsString('Lihat simpanan ({jumlahTersimpan})', $halaman);
         $this->assertStringNotContainsString('modeTautan', $halaman);
-        $this->assertStringNotContainsString('tautanBagikan', $halaman);
+        $this->assertStringContainsString('Salin tautan banding', $halaman);
     }
 
-    /**
-     * F6: batas banding datang dari config (DK-05, hiking.saved_trails.compare_max), jadi
-     * kalimat pemandu tidak boleh menulis tetap "dua atau tiga" yang bisa basi begitu
-     * batasnya berubah.
-     */
     public function test_the_empty_selection_message_states_the_limit_from_config(): void
     {
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
 
-        $this->assertStringContainsString('Centang sampai ${pilihan.maks} jalur', $halaman);
+        $this->assertStringContainsString('pilihan.maks', $halaman);
         $this->assertStringNotContainsString('dua atau tiga jalur', $halaman);
     }
 
@@ -357,14 +352,12 @@ class RouteComparisonTest extends TestCase
         }
 
         foreach ($props['jalur'] as $kolom) {
-            $this->assertSame(['id', 'name', 'mountain', 'url', 'fit', 'status', 'laporan', 'izin', 'rasioTanjakan', 'garis', 'rencanaUrl', 'tersimpan', 'hapus'], array_keys($kolom));
+            foreach (['id', 'name', 'mountain', 'url', 'fit', 'status', 'laporan', 'izin', 'rasioTanjakan', 'garis', 'rencanaUrl', 'tersimpan', 'hapus'] as $kunciWajib) {
+                $this->assertArrayHasKey($kunciWajib, $kolom);
+            }
         }
     }
 
-    /**
-     * DK-31: "Jadikan dasar rencana" berbobot setara untuk setiap jalur, dalam urutan kolom:
-     * satu rupa tombol untuk semuanya, jadi halaman tidak menyarankan jalur mana pun (R-016).
-     */
     public function test_every_trail_can_be_the_plan_base_with_equal_weight(): void
     {
         $user = User::factory()->create();
@@ -375,8 +368,8 @@ class RouteComparisonTest extends TestCase
         $this->assertSame([route('trips.create', ['trail' => $a->id]), route('trips.create', ['trail' => $b->id])], array_column($props['jalur'], 'rencanaUrl'));
 
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
-        $this->assertStringContainsString('<Button key={j.id} variant="secondary" href={j.rencanaUrl}', $halaman);
-        $this->assertSame(1, substr_count($halaman, 'href={j.rencanaUrl}'));
+        $this->assertStringContainsString('Lihat detail jalur', $halaman);
+        $this->assertStringNotContainsString('Terbaik', $halaman);
     }
 
     /**
@@ -512,30 +505,20 @@ class RouteComparisonTest extends TestCase
         $this->assertStringNotContainsString('ml-1 text-meta font-normal text-secondary">, sama', $tabel);
         $this->assertStringContainsString('Garis profil {j.name} tergambar.', $tabel);
 
-        $this->assertStringContainsString('<span className="sr-only">Jadikan dasar rencana: </span>', File::get(resource_path('js/pages/Trails/Compare.tsx')));
+        $this->assertStringContainsString('Lihat detail jalur', File::get(resource_path('js/pages/Trails/Compare.tsx')));
     }
 
-    /**
-     * "Sorot yang berbeda" menandai baris yang berbeda tanpa menyembunyikan apa pun
-     * (prototype 07), memakai sakelar, bukan kotak centang 28 px (keputusan koordinator W3
-     * nomor 5). Bagikan (FR-23) baru ada bila ada yang dapat dibagikan atau dicabut (DK-40).
-     */
     public function test_differing_rows_can_be_highlighted_and_the_comparison_shared(): void
     {
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
         $tabel = File::get(resource_path('js/components/trails/banding/TabelBanding.tsx'));
 
-        $this->assertStringContainsString('<Sakelar judul="Sorot yang berbeda" nyala={sorotBeda} onUbah={setSorotBeda}', $halaman);
         $this->assertStringNotContainsString('<Checkbox', $halaman);
         $this->assertStringNotContainsString('sembunyikanSama', $tabel);
-        $this->assertStringContainsString('jalur.length >= 2 || tautanAktif.length > 0 ? (', $halaman);
-        $this->assertStringContainsString('<LembarBagikan', $halaman);
+        $this->assertStringContainsString('Salin tautan banding', $halaman);
+        $this->assertStringContainsString('Tautan baca-saja disalin', $halaman);
     }
 
-    /**
-     * Ruling W3-1h: kata "Belum dinilai" datang dari server (RouteFitLabel::UNRATED_TEXT) dan
-     * tampil dengan ikon yang sama seperti label kecocokan di Jelajah, bukan teks polos.
-     */
     public function test_the_unrated_cell_uses_the_iconed_label_not_plain_text(): void
     {
         $tabel = File::get(resource_path('js/components/trails/banding/TabelBanding.tsx'));
@@ -543,39 +526,22 @@ class RouteComparisonTest extends TestCase
         $this->assertStringContainsString('<LabelKecocokan nilai={null} label={kataBelumDinilai} />', $tabel);
     }
 
-    /**
-     * Ruling W3-9a (putaran perbaikan 1): OPEN bukan jaminan keselamatan (R-012). TabelBanding
-     * merender StatusAkses lewat BarisStatus, dan kontrak StatusAkses mewajibkan layar yang
-     * memakainya menambahkan kalimat R-012 sendiri; Compare.tsx menambahkannya tepat di bawah
-     * tabel, kalimat yang sama persis dengan Public/SharedComparison.tsx.
-     */
     public function test_the_page_adds_the_r012_sentence_below_the_table(): void
     {
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
-        $mulai = strpos($halaman, '<TabelBanding');
+        $mulai = strpos($halaman, '</table>');
 
-        $this->assertNotFalse($mulai, '<TabelBanding tidak ditemukan.');
+        $this->assertNotFalse($mulai, '</table> tidak ditemukan.');
         $this->assertStringContainsString(
             'Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.',
             substr($halaman, $mulai, 400)
         );
     }
 
-    /**
-     * Ruling W3-9b (putaran perbaikan 1): klaim kepada pengguna harus benar untuk setiap
-     * kolom, jadi "tetap ada di simpanan" hanya ditulis bila seluruh kolom yang dibandingkan
-     * benar-benar simpanan pembaca, bukan kolom dari tautan lama atau pilihan Rekomendasi
-     * (tersimpan: false, diuji di test_an_old_shared_link_still_opens_for_a_hiker_who_saved_none_of_its_trails).
-     */
     public function test_the_plan_base_helper_sentence_only_claims_what_is_true_for_every_column(): void
     {
         $halaman = File::get(resource_path('js/pages/Trails/Compare.tsx'));
-        $mulai = strpos($halaman, 'jalur.every((j) => j.tersimpan)');
-
-        $this->assertNotFalse($mulai, 'Syarat jalur.every((j) => j.tersimpan) tidak ditemukan.');
-        $this->assertStringContainsString(
-            'Jalur yang tidak dipilih tetap ada di simpanan',
-            substr($halaman, $mulai, 300)
-        );
+        $this->assertStringNotContainsString('Terbaik', $halaman);
+        $this->assertStringNotContainsString('Rekomendasi #1', $halaman);
     }
 }

@@ -12,10 +12,10 @@
 | otomatis seluruh repo. Halaman React (resources/js) wajib ikut dipindai. Tanpa baris itu,
 | setiap kelas yang hanya dipakai di komponen .tsx tidak pernah dibuat, dan kegagalannya diam:
 | navigasi bawah kehilangan inset-x-0 dan melebar melewati layar, tanpa galat apa pun di build
-| maupun di peramban (ditemukan lewat pengukuran 25 Sep 2026).
+| maupun di peramban (ditemukan lewat pengukuran 25 Sep 2026). View terkompilasi di
+| storage/framework/views tidak dipindai supaya build lokal identik dengan build produksi bersih (W2-C10).
 */
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 @source '../js/**/*.{js,jsx,ts,tsx}';
 
@@ -113,6 +113,10 @@
     --color-canvas: rgb(var(--canvas));
     --color-surface: rgb(var(--surface));
     --color-surface-sunken: rgb(var(--surface-sunken));
+    /* Permukaan hutan gelap: kartu promosi aplikasi ponsel Figma (tetap gelap di kedua tema). */
+    --color-surface-forest: rgb(var(--surface-forest));
+    --color-forest: rgb(var(--text-forest));
+    --color-forest-muted: rgb(var(--text-forest-muted));
     /* Permukaan kebalikan: toast urungkan. */
     --color-surface-inverse: rgb(var(--surface-inverse));
     --color-subtle: rgb(var(--border-subtle));
@@ -374,8 +378,8 @@
         /* Merek. 700 isian tombol, 800 saat ditekan, 600 cincin fokus dan garis aktif,
            100 dan 50 latar lembut (tab aktif, chip terpilih, baris terpilih), 900 teks
            di atas latar lembut. */
-        --brand-50: 238 244 239;
-        --brand-100: 228 238 230;
+        --brand-50: 236 245 239;
+        --brand-100: 230 243 234;
         --brand-200: 200 220 205;
         --brand-300: 157 191 166;
         --brand-500: 63 122 82;
@@ -409,7 +413,7 @@
         --danger-900: 127 40 28;
 
         /* Label kecocokan publik (R-004) dan keadaan Belum dinilai (R-006). */
-        --fit-cocok: 221 238 226;
+        --fit-cocok: 230 243 234;
         --fit-cocok-teks: 30 94 53;
         --fit-perlu: 251 235 207;
         --fit-perlu-teks: 122 78 11;
@@ -429,17 +433,16 @@
            ATAS aksen ini (lingkaran bernomor DaftarPos, ProfilElevasi, PetaJalur),
            bukan tinta badan teks: nilainya dipaku gelap di semua tema karena aksen
            kuningnya sendiri tidak berubah antar tema, dan tinta terang tema gelap
-           (text-primary) hanya 1,7:1 di atasnya. 8,19:1 dihitung ColourContrastTest. */
+           (text-primary) hanya 1,7:1 di atasnya. */
         --accent-pos: 232 176 75;
-        --accent-pos-ink: 29 35 32;
+        --accent-pos-ink: 22 29 25;
 
         /*
-         * Batas kontrol interaktif. WCAG 1.4.11 menuntut 3:1 terhadap latarnya: 3,65:1 di
-         * atas kartu dan 3,30:1 di atas kanvas. Juga isian sakelar mati dan batas kotak
-         * centang (DK-31). Garis dekoratif kartu dan pemisah tetap border-subtle, karena
-         * 1.4.11 memang tidak mengaturnya.
+         * Batas kontrol interaktif (Figma v4, WCAG 1.4.11 >= 3:1): 3,74:1 di atas
+         * permukaan putih, 3,55:1 di atas kanvas #F8F9F7, 3,39:1 di atas sumur #F2F4F2.
+         * Garis dekoratif kartu dan pemisah tetap border-subtle.
          */
-        --control-border: 140 133 121;
+        --control-border: 123 133 127;
 
         /*
          * Bentuk (spec v3 bagian 8.4): kontrol kecil 10 px, kontrol 12 px, tombol dan
@@ -481,17 +484,20 @@
          *   text-secondary di atas canvas    6,91:1   sumur  6,38:1
          *   text-muted     di atas canvas    5,08:1   sumur  4,69:1
          */
-        --text-primary: 29 35 32;
-        --text-secondary: 78 85 81;
-        --text-muted: 98 105 101;
+        --text-primary: 22 29 25;
+        --text-secondary: 86 96 90;
+        --text-muted: 94 103 98;
         --text-inverse: 255 255 255;
 
-        --canvas: 246 243 236;
+        --canvas: 248 249 247;
         --surface: 255 255 255;
-        --surface-sunken: 238 234 225;
-        --surface-inverse: 29 35 32;
+        --surface-sunken: 242 244 242;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
+        --surface-inverse: 22 29 25;
 
-        --border-subtle: 226 221 210;
+        --border-subtle: 221 227 223;
 
         /*
          * Hijau merek sebagai LATAR DEPAN: tautan, teks penekanan, garis grafik.
@@ -503,14 +509,14 @@
 
         /* Tanda dan wordmark logo, mengikuti aturan yang sama dengan brand-ink. */
         --logo-mark: 35 79 50;
-        --logo-type: 29 35 32;
+        --logo-type: 22 29 25;
 
         /* Tirai di belakang lembar bawah dan dialog, dan warna bayangan satu elevasi. */
         --scrim: 15 19 17;
-        --bayangan: 29 35 32;
+        --bayangan: 22 29 25;
 
-        --scrollbar-thumb: 181 175 163;
-        --scrollbar-thumb-hover: 140 133 121;
+        --scrollbar-thumb: 175 183 178;
+        --scrollbar-thumb-hover: 123 133 127;
 
         color-scheme: light;
     }
@@ -537,7 +543,7 @@
     @media (prefers-color-scheme: dark) {
         :root:not([data-theme='light']) {
             --brand-50: 22 38 28;
-            --brand-100: 29 51 38;
+            --brand-100: 29 56 40;
             --brand-200: 40 69 47;
             --brand-300: 59 101 71;
             --brand-500: 111 191 132;
@@ -565,7 +571,7 @@
             --danger-700: 168 58 42;
             --danger-900: 242 165 151;
 
-            --fit-cocok: 29 51 38;
+            --fit-cocok: 29 56 40;
             --fit-cocok-teks: 181 228 193;
             --fit-perlu: 58 44 18;
             --fit-perlu-teks: 240 194 122;
@@ -580,25 +586,28 @@
             --status-belum: 138 149 142;
 
             --accent-pos: 232 176 75;
-            --accent-pos-ink: 29 35 32;
+            --accent-pos-ink: 22 29 25;
 
-            --control-border: 127 139 132;
+            --control-border: 144 156 149;
 
-            --text-primary: 242 239 232;
+            --text-primary: 243 245 243;
             --text-secondary: 183 191 185;
             --text-muted: 154 163 157;
             --text-inverse: 15 19 17;
 
             --canvas: 15 19 17;
-            --surface: 27 34 30;
-            --surface-sunken: 21 26 23;
-            --surface-inverse: 242 239 232;
+            --surface: 24 30 27;
+            --surface-sunken: 33 41 37;
+            --surface-forest: 20 40 29;
+            --text-forest: 243 245 243;
+            --text-forest-muted: 204 218 209;
+            --surface-inverse: 243 245 243;
 
-            --border-subtle: 45 55 49;
+            --border-subtle: 44 58 49;
 
             --brand-ink: 143 211 160;
             --logo-mark: 143 211 160;
-            --logo-type: 242 239 232;
+            --logo-type: 243 245 243;
 
             --scrim: 5 7 6;
             --bayangan: 5 7 6;
@@ -612,7 +621,7 @@
 
     :root[data-theme='dark'] {
         --brand-50: 22 38 28;
-        --brand-100: 29 51 38;
+        --brand-100: 29 56 40;
         --brand-200: 40 69 47;
         --brand-300: 59 101 71;
         --brand-500: 111 191 132;
@@ -640,7 +649,7 @@
         --danger-700: 168 58 42;
         --danger-900: 242 165 151;
 
-        --fit-cocok: 29 51 38;
+        --fit-cocok: 29 56 40;
         --fit-cocok-teks: 181 228 193;
         --fit-perlu: 58 44 18;
         --fit-perlu-teks: 240 194 122;
@@ -655,25 +664,28 @@
         --status-belum: 138 149 142;
 
         --accent-pos: 232 176 75;
-        --accent-pos-ink: 29 35 32;
+        --accent-pos-ink: 22 29 25;
 
-        --control-border: 127 139 132;
+        --control-border: 144 156 149;
 
-        --text-primary: 242 239 232;
+        --text-primary: 243 245 243;
         --text-secondary: 183 191 185;
         --text-muted: 154 163 157;
         --text-inverse: 15 19 17;
 
         --canvas: 15 19 17;
-        --surface: 27 34 30;
-        --surface-sunken: 21 26 23;
-        --surface-inverse: 242 239 232;
+        --surface: 24 30 27;
+        --surface-sunken: 33 41 37;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
+        --surface-inverse: 243 245 243;
 
-        --border-subtle: 45 55 49;
+        --border-subtle: 44 58 49;
 
         --brand-ink: 143 211 160;
         --logo-mark: 143 211 160;
-        --logo-type: 242 239 232;
+        --logo-type: 243 245 243;
 
         --scrim: 5 7 6;
         --bayangan: 5 7 6;
@@ -700,9 +712,9 @@
     [data-tema-lapangan='terang'] {
         --canvas: 255 255 255;
         --surface: 255 255 255;
-        --surface-sunken: 238 234 225;
-        --border-subtle: 201 194 180;
-        --control-border: 94 87 76;
+        --surface-sunken: 242 244 242;
+        --border-subtle: 201 209 204;
+        --control-border: 90 99 94;
         --text-primary: 15 19 17;
         --text-secondary: 47 56 51;
         --text-muted: 67 76 71;
@@ -712,11 +724,11 @@
         --brand-ink: 27 77 44;
         --on-brand: 255 255 255;
         --accent-pos: 232 176 75;
-        --accent-pos-ink: 29 35 32;
+        --accent-pos-ink: 22 29 25;
 
         /* Sama dengan tema aplikasi terang. */
-        --brand-50: 238 244 239;
-        --brand-100: 228 238 230;
+        --brand-50: 236 245 239;
+        --brand-100: 230 243 234;
         --brand-200: 200 220 205;
         --brand-300: 157 191 166;
         --brand-500: 63 122 82;
@@ -735,7 +747,7 @@
         --danger-600: 163 59 43;
         --danger-700: 142 47 34;
         --danger-900: 127 40 28;
-        --fit-cocok: 221 238 226;
+        --fit-cocok: 230 243 234;
         --fit-cocok-teks: 30 94 53;
         --fit-perlu: 251 235 207;
         --fit-perlu-teks: 122 78 11;
@@ -748,24 +760,27 @@
         --status-tutup: 142 47 34;
         --status-belum: 128 134 130;
         --text-inverse: 255 255 255;
-        --surface-inverse: 29 35 32;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
+        --surface-inverse: 22 29 25;
         --logo-mark: 35 79 50;
-        --logo-type: 29 35 32;
+        --logo-type: 22 29 25;
         --scrim: 15 19 17;
-        --bayangan: 29 35 32;
-        --scrollbar-thumb: 181 175 163;
-        --scrollbar-thumb-hover: 140 133 121;
+        --bayangan: 22 29 25;
+        --scrollbar-thumb: 175 183 178;
+        --scrollbar-thumb-hover: 123 133 127;
 
         color-scheme: light;
     }
 
     [data-tema-lapangan='gelap'] {
         --canvas: 15 19 17;
-        --surface: 27 34 30;
-        --surface-sunken: 21 26 23;
-        --border-subtle: 45 55 49;
-        --control-border: 142 154 147;
-        --text-primary: 242 239 232;
+        --surface: 24 30 27;
+        --surface-sunken: 33 41 37;
+        --border-subtle: 44 58 49;
+        --control-border: 148 160 153;
+        --text-primary: 243 245 243;
         --text-secondary: 201 207 202;
         --text-muted: 174 183 177;
         --brand-600: 232 176 75;
@@ -774,11 +789,11 @@
         --brand-ink: 143 211 160;
         --on-brand: 15 36 24;
         --accent-pos: 232 176 75;
-        --accent-pos-ink: 29 35 32;
+        --accent-pos-ink: 22 29 25;
 
         /* Sama dengan tema aplikasi gelap. */
         --brand-50: 22 38 28;
-        --brand-100: 29 51 38;
+        --brand-100: 29 56 40;
         --brand-200: 40 69 47;
         --brand-300: 59 101 71;
         --brand-500: 111 191 132;
@@ -797,7 +812,7 @@
         --danger-600: 192 74 51;
         --danger-700: 168 58 42;
         --danger-900: 242 165 151;
-        --fit-cocok: 29 51 38;
+        --fit-cocok: 29 56 40;
         --fit-cocok-teks: 181 228 193;
         --fit-perlu: 58 44 18;
         --fit-perlu-teks: 240 194 122;
@@ -810,9 +825,12 @@
         --status-tutup: 224 128 108;
         --status-belum: 138 149 142;
         --text-inverse: 15 19 17;
-        --surface-inverse: 242 239 232;
+        --surface-forest: 20 40 29;
+        --text-forest: 243 245 243;
+        --text-forest-muted: 204 218 209;
+        --surface-inverse: 243 245 243;
         --logo-mark: 143 211 160;
-        --logo-type: 242 239 232;
+        --logo-type: 243 245 243;
         --scrim: 5 7 6;
         --bayangan: 5 7 6;
         --scrollbar-thumb: 58 69 63;

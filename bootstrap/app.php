@@ -1,16 +1,22 @@
 <?php
 
+use App\Http\Middleware\AuthenticateMobileApi;
 use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecurityHeaders;
 use App\Support\DisplayPreference;
+use App\Support\HalamanGalat;
 use App\Support\ThemePreference;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Router;
+use Inertia\ExceptionResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
             'fitur' => EnsureFeatureEnabled::class,
+            'auth.mobile' => AuthenticateMobileApi::class,
         ]);
 
         // Sakelar fitur diperiksa sebelum batas laju (pra-tinjau Tugas 7 PT7-17): selama mati,
@@ -46,4 +53,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Kunjungan Inertia yang berakhir 403, 404, 419, 429, 500, atau 503 mendapat halaman
+        // React Galat berbahasa Indonesia, bukan dialog pengembang Inertia (ruling W4-6j, W9).
+        $exceptions->respond(fn (Response $response, Throwable $galat, Request $request) => HalamanGalat::tanggapiInertia(
+            new ExceptionResponse($galat, $request, $response, app(Router::class), app(Kernel::class)),
+        ));
     })->create();

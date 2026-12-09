@@ -6,6 +6,7 @@ import type { StatusResmi } from '@/components/trails/StatusAkses';
 
 /** Bentuk yang dikirim TrailHeaderResource dan TrailDetailPage: sudah diformat server, tanpa skor (BR-09). */
 export interface IdentitasJalur {
+    slug?: string;
     name: string;
     mountain: string;
     mountainId: number;

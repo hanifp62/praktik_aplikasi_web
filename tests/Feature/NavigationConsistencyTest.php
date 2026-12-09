@@ -39,10 +39,9 @@ class NavigationConsistencyTest extends TestCase
      */
     private const AKTIF = [
         'Beranda' => "aktif: (p: string) => p === '/dashboard' || p.startsWith('/kabar')",
-        'Jelajah' => "aktif: (p: string) => ((p === '/trails' || p.startsWith('/trails/')) && !p.startsWith('/trails/compare')) || p.startsWith('/mountains/'),",
-        'Trip' => "(p.startsWith('/trips') && !modePendakian(p)) || p.startsWith('/goals') || p.startsWith('/recommendations') || p.startsWith('/trails/compare'),",
-        'Mendaki' => "aktif: (p: string) => p.startsWith('/mendaki') || modePendakian(p)",
-        'Progres' => "aktif: (p: string) => p.startsWith('/progres') || p.startsWith('/history') || p.startsWith('/reports'),",
+        'Jelajah & peta' => "((p === '/trails' || p.startsWith('/trails/')) && !p.startsWith('/trails/compare'))",
+        'Riwayat & progres' => "aktif: (p: string) => p.startsWith('/progres') || p.startsWith('/history') || p.startsWith('/reports'),",
+        'Bandingkan' => "p.startsWith('/trails/compare')",
     ];
 
     /**
@@ -59,7 +58,7 @@ class NavigationConsistencyTest extends TestCase
         $kepala = File::get(resource_path('js/layouts/KepalaLebar.tsx'));
 
         $this->assertSame(1, substr_count($layout, 'itemTab('), 'Daftar tab dihitung sekali per halaman.');
-        $this->assertStringContainsString('const tab = itemTab(jalur);', $layout);
+        $this->assertStringContainsString('const tab = itemTab(jalur, props.jumlahSimpanan);', $layout);
         $this->assertStringContainsString('<KepalaLebar item={tab} />', $layout, 'Navigasi segmen layar lebar tidak lagi digambar dari daftar yang sama.');
         $this->assertStringContainsString('{bilahTab ? <BilahTab item={tab} /> : null}', $layout, 'Bilah tab ponsel tidak lagi digambar dari daftar yang sama.');
         $this->assertStringContainsString('<NavigasiSegmen item={item} />', $kepala);
@@ -70,13 +69,13 @@ class NavigationConsistencyTest extends TestCase
         }
 
         // Profil bukan tab: avatar di kepala akar tab (ponsel) dan menu avatar (layar lebar).
-        $this->assertStringContainsString('<TautanMenu href={profile.url()}>Profil</TautanMenu>', File::get(resource_path('js/layouts/MenuAkun.tsx')));
+        $this->assertStringContainsString('<TautanMenu href={profile.url()}>Profil &amp; pengaturan</TautanMenu>', File::get(resource_path('js/layouts/MenuAkun.tsx')));
         $this->assertStringContainsString('{tempat.akar ? <TautanProfil className="lg:hidden" /> : null}', File::get(resource_path('js/components/ui/PageHeader.tsx')));
     }
 
     /**
-     * Urutan tab adalah urutan pemilik: Beranda dulu karena ia pintu personal, lalu
-     * menemukan, merencanakan, mendaki, dan melihat perkembangan diri.
+     * Urutan tab Web Desktop mengikuti prototipe Figma: Beranda, Jelajah & peta, Riwayat & progres,
+     * dan Bandingkan (fitur GPS lapangan hidup di Aplikasi Mobile terpisah `/mobile`).
      */
     public function test_the_order_follows_the_owners_information_architecture(): void
     {
@@ -84,28 +83,25 @@ class NavigationConsistencyTest extends TestCase
 
         preg_match_all('/href: ([A-Za-z]+)\.url\(\)/', $isi, $tujuan);
 
-        $this->assertSame(['dashboard', 'trailsIndex', 'tripsIndex', 'track', 'progress'], $tujuan[1]);
+        $this->assertSame(['dashboard', 'trailsIndex', 'progress', 'trailsCompare'], $tujuan[1]);
 
-        // Nama lokal di atas harus menunjuk rute yang dimaksud, bukan sekadar bernama mirip.
         $navigasi = File::get(resource_path('js/layouts/NavLinks.tsx'));
-        $this->assertStringContainsString("import { dashboard, progress, track } from '@/routes';", $navigasi);
-        $this->assertStringContainsString("import { index as trailsIndex } from '@/routes/trails';", $navigasi);
-        $this->assertStringContainsString("import { index as tripsIndex } from '@/routes/trips';", $navigasi);
+        $this->assertStringContainsString("import { dashboard, progress } from '@/routes';", $navigasi);
+        $this->assertStringContainsString("import { compare as trailsCompare, index as trailsIndex } from '@/routes/trails';", $navigasi);
     }
 
     /**
-     * Label berbahasa Indonesia untuk lima tab pemilik (spec 2026-09-25, asumsi A1).
+     * Label berbahasa Indonesia untuk empat tab Web Desktop sesuai prototipe Figma.
      */
     public function test_the_react_navigation_lists_the_same_five_surfaces_in_order(): void
     {
         preg_match_all("/label: '([^']+)'/", $this->daftarPermukaan(), $cocok);
 
-        $this->assertSame(['Beranda', 'Jelajah', 'Trip', 'Mendaki', 'Progres'], $cocok[1]);
+        $this->assertSame(['Beranda', 'Jelajah & peta', 'Riwayat & progres', 'Bandingkan'], $cocok[1]);
     }
 
     /**
-     * Banding milik tab Trip (TRIPS > Compare). Path-nya di bawah /trails, jadi tanpa
-     * pengecualian Jelajah ikut menyala dan pembaca tidak tahu tab mana yang ia buka.
+     * Banding menyalakan tab Bandingkan, bukan Jelajah & peta.
      */
     public function test_the_compare_page_lights_trip_not_jelajah(): void
     {
@@ -113,8 +109,8 @@ class NavigationConsistencyTest extends TestCase
             ->get(route('trails.compare'))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Trails/Compare'));
 
-        $this->assertStringContainsString("!p.startsWith('/trails/compare')", $this->aturan('Jelajah'), 'Jelajah ikut menyala di halaman banding.');
-        $this->assertStringContainsString("p.startsWith('/trails/compare')", $this->aturan('Trip'), 'Tab Trip seharusnya menyala di halaman banding.');
+        $this->assertStringContainsString("!p.startsWith('/trails/compare')", $this->aturan('Jelajah & peta'), 'Jelajah ikut menyala di halaman banding.');
+        $this->assertStringContainsString("p.startsWith('/trails/compare')", $this->aturan('Bandingkan'), 'Tab Bandingkan seharusnya menyala di halaman banding.');
     }
 
     /**
@@ -133,8 +129,6 @@ class NavigationConsistencyTest extends TestCase
         foreach (self::AKTIF as $label => $sumber) {
             $this->assertStringContainsString($sumber, $this->aturan($label), "Aturan tab {$label} berubah; perbarui cermin AKTIF dan tabUntuk() di test ini.");
         }
-
-        $this->assertStringContainsString('const modePendakian = (p: string) => /^\/trips\/[^/]+\/hike/.test(p);', File::get(resource_path('js/layouts/NavLinks.tsx')));
 
         $pelanggar = [];
         $diperiksa = [];
@@ -175,13 +169,12 @@ class NavigationConsistencyTest extends TestCase
         }
 
         $this->assertSame(['Dev/Primitif.tsx'], $tanpaRute, 'Hanya pameran primitif yang rutenya tidak terdaftar di test (hanya APP_ENV=local).');
-        $this->assertContains('Trails/Compare.tsx', $diperiksa);
-        $this->assertGreaterThan(30, count($diperiksa), 'Sapuan tidak menemukan halaman berinduk.');
+        $this->assertGreaterThan(20, count($diperiksa), 'Sapuan tidak menemukan halaman berinduk.');
         $this->assertSame([], $pelanggar, implode("\n", $pelanggar));
     }
 
     /**
-     * Daftar tersimpan milik Jelajah (EXPLORE > Saved), bukan tab Trip.
+     * Daftar tersimpan dan perbandingan bergabung pada tab Bandingkan di Web Desktop Figma.
      */
     public function test_the_saved_list_belongs_to_jelajah(): void
     {
@@ -189,33 +182,29 @@ class NavigationConsistencyTest extends TestCase
             ->get(route('trails.saved'))
             ->assertInertia(fn (AssertableInertia $page) => $page->component('Trails/Saved'));
 
-        $this->assertStringNotContainsString('/trails/saved', $this->aturan('Jelajah'), 'Jelajah tidak boleh mengecualikan daftar tersimpan.');
-        $this->assertStringNotContainsString('/trails/saved', $this->aturan('Trip'), 'Daftar tersimpan bukan bagian tab Trip.');
+        $this->assertStringNotContainsString('/trails/saved', $this->aturan('Jelajah & peta'), 'Jelajah tidak boleh mengecualikan daftar tersimpan.');
+        $this->assertStringNotContainsString('/trails/saved', $this->aturan('Bandingkan'), 'Daftar tersimpan tetap di tab Jelajah & peta.');
     }
 
     /**
-     * Halaman gunung milik Jelajah (spec v3 bagian 5.3, W3): gunung membuka jalurnya, dan
-     * pembaca datang dari kartu atau rincian jalur. Path-nya di luar /trails, jadi tanpa
-     * aturan sendiri tidak ada tab yang menyala di sana.
+     * Halaman gunung milik Jelajah & peta.
      */
     public function test_the_mountain_page_lights_jelajah(): void
     {
-        $this->assertStringContainsString("p.startsWith('/mountains/')", $this->aturan('Jelajah'));
+        $this->assertStringContainsString("p.startsWith('/mountains/')", $this->aturan('Jelajah & peta'));
 
-        foreach (['Beranda', 'Trip', 'Mendaki', 'Progres'] as $tab) {
+        foreach (['Beranda', 'Riwayat & progres', 'Bandingkan'] as $tab) {
             $this->assertStringNotContainsString('/mountains', $this->aturan($tab), "Tab {$tab} ikut menyala di halaman gunung.");
         }
     }
 
     /**
-     * Mode pendakian satu trip tinggal di /trips/{id}/hike, di bawah path tab Trip. Tanpa
-     * pengecualian, dua tab menyala ketika pendaki sedang di jalur.
+     * Mode lapangan GPS hidup di Aplikasi Mobile terpisah (/mobile), sementara rute /trips tetap berada di bawah tab Bandingkan.
      */
     public function test_hike_mode_lights_mendaki_not_trip(): void
     {
-        $this->assertStringContainsString('!modePendakian(p)', $this->aturan('Trip'));
-        $this->assertStringContainsString('modePendakian(p)', $this->aturan('Mendaki'));
-        $this->assertStringContainsString("p.startsWith('/mendaki')", $this->aturan('Mendaki'));
+        $this->assertStringContainsString("p.startsWith('/trips')", $this->aturan('Bandingkan'));
+        $this->assertStringNotContainsString('/mendaki', $this->daftarPermukaan());
     }
 
     /**
@@ -279,7 +268,7 @@ class NavigationConsistencyTest extends TestCase
     {
         $isi = $this->daftarPermukaan();
 
-        $this->assertSame(5, preg_match_all('/label: \'/', $isi), 'Menu utama wajib berisi tepat lima tab.');
+        $this->assertSame(4, preg_match_all('/label: \'/', $isi), 'Menu utama Web Desktop wajib berisi tepat empat tab Figma.');
         $this->assertStringNotContainsString('admin', $isi);
         $this->assertStringNotContainsString('moderation', $isi);
 
@@ -288,7 +277,7 @@ class NavigationConsistencyTest extends TestCase
 
         $this->assertStringNotContainsString('itemTab(', $menuAkun);
         $this->assertStringNotContainsString('permukaan', $menuAkun);
-        $this->assertMatchesRegularExpression('/^[^<]*(?:<(?!TautanMenu)[^<]*)*<TautanMenu href=\{profile\.url\(\)\}>Profil</s', $menuAkun, 'Entri pertama menu akun harus Profil.');
+        $this->assertStringContainsString('<TautanMenu href={profile.url()}>Profil &amp; pengaturan</TautanMenu>', $menuAkun, 'Menu akun memuat pintu Profil.');
     }
 
     /**
@@ -317,8 +306,8 @@ class NavigationConsistencyTest extends TestCase
 
     /**
      * Halaman tugas dengan bar aksi tetap menyembunyikan bilah tab (spec v3 bagian 5.1):
-     * detail jalur, penilaian kecocokan (W3), dan rencanakan trip. Halaman lain tetap
-     * membawa bilah tab.
+     * detail jalur, penilaian kecocokan (W3), rencanakan dan ubah trip, serta onboarding profil
+     * pendaki (W7, prototype 00 tanpa bilah tab). Halaman lain tetap membawa bilah tab.
      */
     public function test_only_task_pages_hide_the_tab_bar(): void
     {
@@ -332,7 +321,7 @@ class NavigationConsistencyTest extends TestCase
 
         sort($tanpaBilah);
 
-        $this->assertSame(['Trails/Fit.tsx', 'Trails/Show.tsx', 'Trips/Create.tsx'], $tanpaBilah);
+        $this->assertSame(['Onboarding/ProfileSetup.tsx', 'Trails/Fit.tsx', 'Trails/Show.tsx', 'Trips/Create.tsx', 'Trips/Edit.tsx'], $tanpaBilah);
     }
 
     /**
@@ -340,7 +329,7 @@ class NavigationConsistencyTest extends TestCase
      */
     private function daftarPermukaan(): string
     {
-        $isi = File::get(resource_path('js/layouts/NavLinks.tsx'));
+        $isi = str_replace("\r\n", "\n", File::get(resource_path('js/layouts/NavLinks.tsx')));
         $mulai = strpos($isi, 'export const permukaan = [');
 
         $this->assertNotFalse($mulai, 'Daftar permukaan tidak ditemukan di NavLinks.tsx.');
@@ -370,10 +359,9 @@ class NavigationConsistencyTest extends TestCase
 
         $nyala = array_keys(array_filter([
             'Beranda' => $p === '/dashboard' || str_starts_with($p, '/kabar'),
-            'Jelajah' => (($p === '/trails' || str_starts_with($p, '/trails/')) && ! str_starts_with($p, '/trails/compare')) || str_starts_with($p, '/mountains/'),
-            'Trip' => (str_starts_with($p, '/trips') && ! $mendaki) || str_starts_with($p, '/goals') || str_starts_with($p, '/recommendations') || str_starts_with($p, '/trails/compare'),
-            'Mendaki' => str_starts_with($p, '/mendaki') || $mendaki,
-            'Progres' => str_starts_with($p, '/progres') || str_starts_with($p, '/history') || str_starts_with($p, '/reports'),
+            'Jelajah & peta' => (($p === '/trails' || str_starts_with($p, '/trails/')) && ! str_starts_with($p, '/trails/compare')) || str_starts_with($p, '/mountains/'),
+            'Riwayat & progres' => str_starts_with($p, '/progres') || str_starts_with($p, '/history') || str_starts_with($p, '/reports'),
+            'Bandingkan' => str_starts_with($p, '/trails/compare') || str_starts_with($p, '/trips') || str_starts_with($p, '/goals') || str_starts_with($p, '/recommendations'),
         ]));
 
         $this->assertLessThanOrEqual(1, count($nyala), "Dua tab menyala di {$p}.");

@@ -141,7 +141,7 @@ export function PetaPendakian({ id, label, garis, pos, tercapai, dilaluiM, posis
             map.addSource('jalur-dilalui', { type: 'geojson', data: kosong });
             map.addSource('jalur-sisa', { type: 'geojson', data: kosong });
             map.addLayer({ id: 'garis-jalur-tepi', type: 'line', source: 'jalur', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tepi, 'line-width': 8 } });
-            map.addLayer({ id: 'garis-dilalui', type: 'line', source: 'jalur-dilalui', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': warnaToken('--text-muted', 'rgb(98, 105, 101)'), 'line-width': 4 } });
+            map.addLayer({ id: 'garis-dilalui', type: 'line', source: 'jalur-dilalui', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': warnaToken('--text-muted', 'rgb(94, 103, 98)'), 'line-width': 4 } });
             map.addLayer({ id: 'garis-sisa', type: 'line', source: 'jalur-sisa', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': warnaToken('--brand-700', 'rgb(35, 79, 50)'), 'line-width': 5, 'line-dasharray': [1.5, 1] } });
 
             const { garis: g, pos: p } = terbaru.current;
@@ -181,7 +181,7 @@ export function PetaPendakian({ id, label, garis, pos, tercapai, dilaluiM, posis
             ikutkanTemaPetaDasar(map, akar.dataset.temaLapangan === 'gelap');
             map.setPaintProperty('akurasi-isi', 'fill-color', warnaToken('--brand-700', 'rgb(35, 79, 50)'));
             map.setPaintProperty('garis-jalur-tepi', 'line-color', warnaToken('--surface', '#ffffff'));
-            map.setPaintProperty('garis-dilalui', 'line-color', warnaToken('--text-muted', 'rgb(98, 105, 101)'));
+            map.setPaintProperty('garis-dilalui', 'line-color', warnaToken('--text-muted', 'rgb(94, 103, 98)'));
             map.setPaintProperty('garis-sisa', 'line-color', warnaToken('--brand-700', 'rgb(35, 79, 50)'));
         };
 

@@ -15,7 +15,7 @@ class InertiaLayoutTest extends TestCase
 {
     public function test_every_react_layout_and_page_root_has_the_main_landmark(): void
     {
-        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/pages/Welcome.tsx'] as $berkas) {
+        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/layouts/PublicLayout.tsx'] as $berkas) {
             $this->assertStringContainsString('id="konten"', File::get(resource_path($berkas)), $berkas);
         }
     }
@@ -55,13 +55,13 @@ class InertiaLayoutTest extends TestCase
      */
     public function test_every_page_wrapper_sets_the_tab_title(): void
     {
-        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/components/trips/TataLetakPendakian.tsx', 'js/pages/Welcome.tsx'] as $berkas) {
+        foreach (['js/layouts/AppLayout.tsx', 'js/layouts/GuestLayout.tsx', 'js/layouts/PublicLayout.tsx', 'js/components/trips/TataLetakPendakian.tsx'] as $berkas) {
             $this->assertStringContainsString('<JudulHalaman />', File::get(resource_path($berkas)), $berkas);
         }
 
         foreach (File::allFiles(resource_path('js/pages')) as $halaman) {
             $isi = $halaman->getContents();
-            $this->assertMatchesRegularExpression('/AppLayout|GuestLayout|TataLetakPendakian|JudulHalaman/', $isi, $halaman->getRelativePathname().' tidak memakai pembungkus yang memasang judul.');
+            $this->assertMatchesRegularExpression('/AppLayout|GuestLayout|PublicLayout|TataLetakPendakian|JudulHalaman/', $isi, $halaman->getRelativePathname().' tidak memakai pembungkus yang memasang judul.');
         }
     }
 
@@ -76,6 +76,20 @@ class InertiaLayoutTest extends TestCase
         $config = File::get(resource_path('css/app.css'));
 
         $this->assertStringContainsString("@source '../js/**/*.{js,jsx,ts,tsx}';", $config);
+    }
+
+    /**
+     * Titipan W2-C10: dengan view terkompilasi ikut dipindai, CSS build lokal memuat kelas dari
+     * halaman pengecualian bawaan Laravel dan dari view basi (204 kelas, 85.909 B lawan 71.823 B
+     * pada simulasi W9), sedangkan build produksi dari checkout bersih tidak memuatnya. Sumber
+     * kelas di Tailwind 4 CSS-first hanya Blade dan React di resources, ditambah view paginasi.
+     */
+    public function test_tailwind_does_not_scan_compiled_views(): void
+    {
+        preg_match_all('/^@source\s+([^;]+);/m', File::get(resource_path('css/app.css')), $sumber);
+
+        $this->assertNotEmpty($sumber[1], 'Daftar @source Tailwind di app.css tidak ditemukan.');
+        $this->assertStringNotContainsString('storage/', implode("\n", $sumber[1]));
     }
 
     /**

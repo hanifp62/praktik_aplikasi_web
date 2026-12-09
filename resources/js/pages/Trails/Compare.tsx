@@ -1,24 +1,36 @@
-import { usePage } from '@inertiajs/react';
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { LembarBagikan, type TautanAktif } from '@/components/trails/banding/LembarBagikan';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { PemilihBanding, type OpsiBanding } from '@/components/trails/banding/PemilihBanding';
-import { TabelBanding, type BarisBanding, type KolomJalur } from '@/components/trails/banding/TabelBanding';
+import type { BarisBanding, KolomJalur } from '@/components/trails/banding/TabelBanding';
+import type { TautanAktif } from '@/components/trails/banding/LembarBagikan';
+import { LabelKecocokan } from '@/components/trails/LabelKecocokan';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Sakelar } from '@/components/ui/Sakelar';
+import { Tautan } from '@/components/ui/Tautan';
+import { fokusTerlihat, umpanTekan } from '@/components/ui/gaya';
 import { AppLayout } from '@/layouts/AppLayout';
-import { index as trailsIndex, saved } from '@/routes/trails';
-import { index as tripsIndex } from '@/routes/trips';
+import { kelas } from '@/lib/kelas';
+import { fotoGunung } from '@/lib/mediaGunung';
+import { store as buatTautanBagikan } from '@/routes/shares';
+import { index as trailsIndex } from '@/routes/trails';
 import type { PropsBersama } from '@/types';
+
+interface KolomJalurLengkap extends KolomJalur {
+    slug?: string;
+    province?: string | null;
+    mdpl?: string | null;
+    jumlahPos?: string;
+    gaya?: string;
+    foto?: string;
+}
 
 interface Props extends PropsBersama {
     pilihan: { maks: number; opsi: OpsiBanding[] };
     jumlahTersimpan: number;
     pesan: string[];
-    jalur: KolomJalur[];
+    jalur: KolomJalurLengkap[];
     baris: BarisBanding[];
     beda: { fit: boolean | null; status: boolean | null; laporan: boolean | null; izin: boolean | null };
     profil: string | null;
@@ -30,54 +42,128 @@ interface Props extends PropsBersama {
 }
 
 /**
- * Bandingkan (FR-06, DK-05, spec v3 bagian 6.7, prototype 07): dua sampai tiga jalur
- * berdampingan, tanpa pemenang (R-016). Halaman ini hanya membaca. Tanpa ?trails= yang
- * dibandingkan simpanan terbaru yang masih terbit; dengan ?trails= yang dibandingkan pilihan
- * pembaca. Yang tidak ikut dibandingkan disebut lewat `pesan`, tidak dibuang diam-diam.
- *
- * "Jadikan dasar rencana" berbobot setara untuk setiap jalur (DK-31): tombol yang sama rupanya,
- * dalam urutan kolom, jadi halaman tidak menyarankan jalur mana pun. Bagikan (FR-23) membuat
- * tautan hanya-baca untuk jalur yang sedang dibandingkan.
- *
- * Halaman ini milik tab Trip (DK-25, spec v3 bagian 5.3), jadi tombol kembalinya ke Trip dan
- * tidak memindah tab (tinjauan akhir W2, W2-F2). Jalan ke Simpanan, tempat pilihannya diubah,
- * tetap ada lewat "Lihat simpanan" di bawah judul.
+ * Bandingkan jalur secara netral persis prototipe Figma (W2-06 & W4-05):
+ * - Judul "Bandingkan N jalur secara netral" + tombol kanan "Salin tautan banding"
+ *   yang memanggil POST /trails/shares asli, menyalin tautan baca-saja `/b/{token}`,
+ *   dan berubah menjadi pil hijau "Tautan baca-saja disalin".
+ * - Tabel putih bersih dengan foto gunung di kepala kolom, pil Route Fit, 7 baris ringkas
+ *   (Jarak tempuh, Total tanjakan, Estimasi waktu, Jumlah pos, Gaya pendakian, Status resmi, Sumber air),
+ *   dan tombol setara "Lihat detail jalur" di dasar setiap kolom.
  */
 export default function Compare() {
-    const { pilihan, jumlahTersimpan, pesan, jalur, baris, beda, profil, hariLaporan, kataBelumDinilai, tautanAktif, hariBerlakuTautan, pengumuman } = usePage<Props>().props;
-    const [sorotBeda, setSorotBeda] = useState(false);
-    const [bagikanTerbuka, setBagikanTerbuka] = useState(false);
-    const pemicuBagikan = useRef<HTMLElement | null>(null);
+    const { flash, pilihan, pesan, jalur, baris, kataBelumDinilai, pengumuman } = usePage<Props>().props;
+    const [sedangBuatTautan, setSedangBuatTautan] = useState(false);
+    const [tautanDisalin, setTautanDisalin] = useState<string | null>(null);
+    const [ubahPilihanTerbuka, setUbahPilihanTerbuka] = useState(false);
 
-    const bukaBagikan = (e: MouseEvent<HTMLElement>) => {
-        pemicuBagikan.current = e.currentTarget;
-        setBagikanTerbuka(true);
+    useEffect(() => {
+        const baru = flash.tautanBagikan;
+        if (baru?.url) {
+            setTautanDisalin(baru.url);
+            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                void navigator.clipboard.writeText(baru.url).catch(() => {});
+            }
+        }
+    }, [flash.tautanBagikan]);
+
+    const salinTautanBanding = () => {
+        if (jalur.length < 2) return;
+        setSedangBuatTautan(true);
+        router.post(
+            buatTautanBagikan.url(),
+            { trails: jalur.map((j) => j.id) },
+            {
+                preserveScroll: true,
+                onFinish: () => setSedangBuatTautan(false),
+            },
+        );
     };
 
+    const nilaiBaris = (kunci: string, idx: number): string => {
+        return baris.find((b) => b.kunci === kunci)?.nilai[idx] ?? '-';
+    };
+
+    const tujuhBaris = [
+        { label: 'Jarak tempuh', ambil: (_j: KolomJalurLengkap, idx: number) => nilaiBaris('jarak', idx) },
+        { label: 'Total tanjakan', ambil: (_j: KolomJalurLengkap, idx: number) => {
+            const v = nilaiBaris('tanjakan', idx);
+            return v === '-' || v === 'Belum dicatat' ? v : `↑${v}`;
+        } },
+        { label: 'Estimasi waktu', ambil: (_j: KolomJalurLengkap, idx: number) => nilaiBaris('waktu', idx) },
+        { label: 'Jumlah pos', ambil: (j: KolomJalurLengkap) => j.jumlahPos ?? '-' },
+        { label: 'Gaya pendakian', ambil: (j: KolomJalurLengkap, idx: number) => j.gaya ?? (nilaiBaris('berkemah', idx) === 'Bisa' ? 'Camping' : 'Tektok') },
+        { label: 'Status resmi', ambil: (j: KolomJalurLengkap) => j.status?.label ?? 'Belum diketahui' },
+        { label: 'Sumber air', ambil: (_j: KolomJalurLengkap, idx: number) => nilaiBaris('air', idx) },
+    ];
+
     return (
-        <div className="py-6">
-            <div className="mx-auto max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
-                <PageHeader
-                    induk={{ href: tripsIndex.url(), label: 'Trip' }}
-                    title={jalur.length >= 2 ? `Bandingkan ${jalur.length} jalur` : 'Bandingkan jalur'}
-                    description="Perbandingan ini tidak memilih pemenang. Ia menunjukkan bedanya, Anda yang memutuskan."
-                    aksi={
-                        jalur.length >= 2 || tautanAktif.length > 0 ? (
-                            <Button variant="secondary" size="sm" onClick={bukaBagikan}>
-                                <Icon name="link-simple" size={20} />
-                                Bagikan
-                            </Button>
-                        ) : undefined
-                    }
-                >
-                    {jumlahTersimpan > 0 ? (
-                        <div className="mt-3">
-                            <Button variant="ghost" size="sm" className="-ml-4" href={saved.url()}>
-                                Lihat simpanan ({jumlahTersimpan})
-                            </Button>
+        <div className="py-6 lg:py-8">
+            <div className="mx-auto max-w-[1360px] space-y-6 px-4 sm:px-6 lg:px-8">
+                {/* Baris judul + tombol Salin tautan banding (Figma W2-06 & W4-05) */}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-halaman font-extrabold tracking-tight text-primary">
+                            {jalur.length >= 2 ? `Bandingkan ${jalur.length} jalur secara netral` : 'Bandingkan jalur secara netral'}
+                        </h1>
+                        <p className="mt-1 text-kecil text-secondary">
+                            Tidak ada peringkat atau skor persen. Bandingkan angka fisik, status resmi, dan kecocokan secara berdampingan.
+                        </p>
+                    </div>
+
+                    {jalur.length >= 2 ? (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {tautanDisalin ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                            void navigator.clipboard.writeText(tautanDisalin).catch(() => {});
+                                        }
+                                    }}
+                                    className={kelas(
+                                        'inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-700 px-5 text-meta font-bold text-on-brand',
+                                        fokusTerlihat,
+                                        umpanTekan,
+                                    )}
+                                >
+                                    <Icon name="check" size={16} />
+                                    <span>Tautan baca-saja disalin</span>
+                                </button>
+                            ) : (
+                                <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    processing={sedangBuatTautan}
+                                    onClick={salinTautanBanding}
+                                    className="rounded-full! px-5!"
+                                >
+                                    <Icon name="link-simple" size={16} />
+                                    Salin tautan banding
+                                </Button>
+                            )}
                         </div>
                     ) : null}
-                </PageHeader>
+                </div>
+
+                {tautanDisalin ? (
+                    <Alert variant="success">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="min-w-0 break-all">
+                                Tautan perbandingan baca-saja siap dibagikan:{' '}
+                                <a href={tautanDisalin} target="_blank" rel="noreferrer" className="font-bold underline">
+                                    {tautanDisalin}
+                                </a>
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => setTautanDisalin(null)}
+                                className="inline-flex min-h-11 shrink-0 items-center font-bold underline"
+                            >
+                                Buat baru
+                            </button>
+                        </div>
+                    </Alert>
+                ) : null}
 
                 {pesan.length > 0 ? (
                     <Alert variant="info">
@@ -89,55 +175,101 @@ export default function Compare() {
                     </Alert>
                 ) : null}
 
-                {pilihan.opsi.length >= 2 ? <PemilihBanding pilihan={pilihan} urutan={jalur.map((j) => j.id)} /> : null}
-
                 {jalur.length === 0 ? (
-                    pilihan.opsi.length >= 2 ? (
-                        <EmptyState jenis="pertama" title="Belum ada jalur yang dipilih" description={`Centang sampai ${pilihan.maks} jalur, lalu tekan Bandingkan.`} />
-                    ) : (
-                        <EmptyState jenis="pertama" title="Belum ada yang dapat dibandingkan" description="Perbandingan memakai jalur terbit yang Anda simpan. Simpan minimal dua jalur dari Jelajah lebih dulu.">
-                            <Button variant="secondary" href={trailsIndex.url()}>
-                                Jelajahi jalur
-                            </Button>
-                        </EmptyState>
-                    )
+                    <EmptyState
+                        jenis="pertama"
+                        title="Belum ada jalur yang dibandingkan"
+                        description={`Simpan minimal dua jalur (maksimal ${pilihan.maks} jalur) dari Jelajah & peta untuk membandingkannya secara netral.`}
+                    >
+                        <Button href={trailsIndex.url()} className="rounded-full!">
+                            Jelajah &amp; peta
+                        </Button>
+                    </EmptyState>
                 ) : (
-                    <>
-                        {jalur.length >= 2 ? <Sakelar judul="Sorot yang berbeda" nyala={sorotBeda} onUbah={setSorotBeda} className="max-w-xs" /> : null}
-
-                        <TabelBanding jalur={jalur} baris={baris} beda={beda} profil={profil} hariLaporan={hariLaporan} sorotBeda={sorotBeda} kataBelumDinilai={kataBelumDinilai} />
-
-                        <p className="text-kecil text-secondary">Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.</p>
-
-                        <section aria-labelledby="judul-dasar-rencana" className="space-y-3">
-                            <h2 id="judul-dasar-rencana" className="text-bagian text-primary">
-                                Jadikan dasar rencana
-                            </h2>
-                            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                                {jalur.map((j) => (
-                                    <Button key={j.id} variant="secondary" href={j.rencanaUrl} className="w-full">
-                                        {/* Nama aksesibel berbeda dari tautan judul kolom yang bernama sama, dan
-                                            tetap memuat label yang terlihat (T9-M8, WCAG 2.5.3). */}
-                                        <span className="sr-only">Jadikan dasar rencana: </span>
-                                        {j.name}
-                                    </Button>
+                    <div className="relative overflow-x-auto rounded-utama border border-subtle bg-surface">
+                        <table className="w-full min-w-[720px] table-fixed border-collapse text-left">
+                            <thead>
+                                <tr className="border-b border-subtle">
+                                    <th scope="col" className="w-48 p-5 align-bottom text-label font-semibold text-muted">
+                                        Aspek jalur
+                                    </th>
+                                    {jalur.map((j) => (
+                                        <th key={j.id} scope="col" className="p-5 align-top">
+                                            <div className="space-y-2.5">
+                                                <div className="overflow-hidden rounded-kartu bg-surface-sunken">
+                                                    <img
+                                                        src={fotoGunung(j.slug || j.name, j.foto)}
+                                                        alt={`${j.name}${j.mountain ? `, ${j.mountain}` : ''}`}
+                                                        className="h-32 w-full object-cover"
+                                                    />
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <p className="text-subjudul font-extrabold text-primary">
+                                                        <Tautan href={j.url} className="hover:text-brand-ink hover:underline">
+                                                            {j.name}
+                                                        </Tautan>
+                                                    </p>
+                                                    <div>
+                                                        <LabelKecocokan nilai={j.fit?.label ?? null} label={j.fit?.labelText ?? kataBelumDinilai} />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-subtle">
+                                {tujuhBaris.map((barisItem) => (
+                                    <tr key={barisItem.label}>
+                                        <th scope="row" className="px-5 py-3.5 text-meta font-semibold text-secondary">
+                                            {barisItem.label}
+                                        </th>
+                                        {jalur.map((j, idx) => (
+                                            <td key={j.id} data-angka="" className="px-5 py-3.5 text-kecil font-semibold text-primary">
+                                                {barisItem.ambil(j, idx)}
+                                            </td>
+                                        ))}
+                                    </tr>
                                 ))}
-                            </div>
-                            {jalur.every((j) => j.tersimpan) ? (
-                                <p className="text-kecil text-secondary">Jalur yang tidak dipilih tetap ada di simpanan, jadi Anda bisa kembali tanpa mencari ulang.</p>
-                            ) : null}
-                        </section>
-                    </>
+                            </tbody>
+                            <tfoot>
+                                <tr className="border-t border-subtle">
+                                    <td className="p-5" />
+                                    {jalur.map((j) => (
+                                        <td key={j.id} className="p-5">
+                                            <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                href={j.url}
+                                                className="w-full rounded-full! border-subtle! bg-surface-sunken!"
+                                            >
+                                                Lihat detail jalur
+                                            </Button>
+                                        </td>
+                                    ))}
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
                 )}
 
-                <LembarBagikan
-                    terbuka={bagikanTerbuka}
-                    onTutup={() => setBagikanTerbuka(false)}
-                    pemicu={pemicuBagikan}
-                    jalur={jalur.map((j) => ({ id: j.id, name: j.name }))}
-                    tautanAktif={tautanAktif}
-                    hariBerlaku={hariBerlakuTautan}
-                />
+                <p className="text-label text-muted">
+                    Status resmi menjelaskan ketentuan pengelola, bukan jaminan keselamatan.
+                </p>
+
+                {pilihan.opsi.length >= 2 ? (
+                    <div className="space-y-3">
+                        <button
+                            type="button"
+                            onClick={() => setUbahPilihanTerbuka((v) => !v)}
+                            className={kelas('inline-flex min-h-11 items-center gap-1.5 text-meta font-bold text-brand-ink hover:underline', fokusTerlihat)}
+                        >
+                            <Icon name="sliders-horizontal" size={16} />
+                            <span>{ubahPilihanTerbuka ? 'Tutup pemilih jalur' : `Ubah jalur yang dibandingkan (${pilihan.opsi.length} tersimpan)`}</span>
+                        </button>
+                        {ubahPilihanTerbuka ? <PemilihBanding pilihan={pilihan} urutan={jalur.map((j) => j.id)} /> : null}
+                    </div>
+                ) : null}
 
                 <p role="status" className="sr-only">
                     {pengumuman}

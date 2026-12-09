@@ -48,6 +48,15 @@ return [
     'demo' => (bool) env('APP_DEMO', false),
 
     /*
+     * Penanda eksplisit lingkungan pratinjau platform (Vercel Preview).
+     * Container docker/start.sh selalu memaksa APP_ENV=production demi keamanan;
+     * penanda ini memungkinkan bootstrap SQLite efemeral /tmp/*.sqlite bekerja
+     * khusus pada deployment preview tanpa pernah aktif di produksi nyata.
+     */
+    'vercel_env' => env('VERCEL_ENV'),
+    'preview_demo' => (bool) env('MEMOUNT_PREVIEW_DEMO', false),
+
+    /*
     |--------------------------------------------------------------------------
     | Proxy tepercaya
     |--------------------------------------------------------------------------

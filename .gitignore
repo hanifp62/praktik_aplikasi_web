@@ -86,3 +86,9 @@ Thumbs.db
 # Ekspor NgodingPakeAI milik pemilik (PRD versi server dan delapan features/).
 # Menunggu keputusan pemilik: diarsipkan ke docs/arsip/ lalu dihapus, atau tetap di sini.
 /jelajah-gunung.zip
+
+# Artefak lokal aplikasi Mobile Native Expo (mobile/).
+/mobile/node_modules/
+/mobile/.expo/
+/mobile/dist/
+/mobile/web-build/

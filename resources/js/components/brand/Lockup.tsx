@@ -10,21 +10,21 @@ interface LockupProps {
 }
 
 /**
- * Lockup: tanda lalu wordmark. Nama datang dari props bersama (config('app.name')),
- * satu-satunya tempat nama produk hidup. Sebagai tautan, tingginya 44 px.
+ * Lockup Memount sesuai prototipe Figma: lencana hijau rimba bergaris puncak M emas
+ * diikuti wordmark MEMOUNT kapital tebal.
  */
 export function Lockup({ href, size = 'md', className }: LockupProps) {
     const { merek } = usePage<PropsBersama>().props;
 
-    const [tanda, huruf, jarak] =
+    const [ukuranIkon, huruf, jarak] =
         size === 'lg'
-            ? ['h-12 w-12', 'text-2xl tracking-wider', 'gap-3']
-            : ['h-8 w-8', 'text-[1.0625rem] tracking-[0.06em]', 'gap-2.5'];
+            ? ['h-11 w-11', 'text-2xl tracking-[0.06em]', 'gap-3']
+            : ['h-9 w-9', 'text-[1.0625rem] tracking-[0.05em]', 'gap-2.5'];
 
     const isi = (
         <>
-            <Mark className={`${tanda} text-logo-mark`} />
-            <span className={`font-sans font-bold uppercase leading-none text-logo-type ${huruf}`}>{merek.nama}</span>
+            <Mark lencana className={ukuranIkon} />
+            <span className={`font-sans font-extrabold uppercase leading-none text-logo-type ${huruf}`}>{merek.nama}</span>
         </>
     );
 

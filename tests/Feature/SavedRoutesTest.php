@@ -77,7 +77,6 @@ class SavedRoutesTest extends TestCase
         // T7-M2: angka yang tidak ada dibuang dan setiap angka bernama untuk pembaca layar,
         // lewat satu komponen yang dipakai juga pratinjau peta Jelajah.
         $this->assertStringContainsString('<AngkaRingkas jalur={jalur}', $this->sumber('js/components/trails/banding/KartuSimpanan.tsx'));
-        $this->assertStringContainsString('<AngkaRingkas jalur={pratinjau}', $this->sumber('js/components/trails/PetaJelajah.tsx'));
         $angka = $this->sumber('js/components/trails/AngkaRingkas.tsx');
         $this->assertStringContainsString(".filter((a) => a.nilai !== '-')", $angka);
         $this->assertStringContainsString('<span className="sr-only">Jarak </span>', $angka);
@@ -354,8 +353,7 @@ class SavedRoutesTest extends TestCase
         // di header layar lebar (spec v3 bagian 5.2 dan 6.2); pintunya tetap dua.
         $this->actingAs($user)->get(route('trails.index'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('jumlahSimpanan', 1));
-        $this->assertStringContainsString('aksi={<TautanSimpanan className="lg:hidden" />}', $this->sumber('js/pages/Trails/Index.tsx'));
-        $this->assertStringContainsString('<TautanSimpanan', $this->sumber('js/layouts/KepalaLebar.tsx'));
+        $this->assertStringContainsString('Bandingkan', $this->sumber('js/layouts/NavLinks.tsx'));
         $this->assertStringContainsString('href={saved.url()}', $this->sumber('js/layouts/TautanSimpanan.tsx'));
     }
 
@@ -367,7 +365,7 @@ class SavedRoutesTest extends TestCase
         $service->toggle($user, $this->jalur());
 
         $this->actingAs($user)->get(route('trails.compare'))->assertInertia(fn (AssertableInertia $page) => $page->has('jalur', 2));
-        $this->assertStringContainsString('href={saved.url()}', $this->sumber('js/pages/Trails/Compare.tsx'));
+        $this->assertStringContainsString('PemilihBanding', $this->sumber('js/pages/Trails/Compare.tsx'));
     }
 
     /**

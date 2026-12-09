@@ -9,7 +9,11 @@ export interface PenggunaBersama {
     email: string;
     isModerator: boolean;
     isAdmin: boolean;
+    /** Kurator dengan keanggotaan aktif (W8): menampilkan pintu meja kurator. */
+    isKurator: boolean;
     hasCompletedProfile: boolean;
+    /** Alamat foto profil milik pengguna ini (W7), atau null bila memakai inisial. */
+    foto: string | null;
 }
 
 /** Pendakian berlangsung milik pengguna, untuk strip di atas bilah tab. */
@@ -47,7 +51,14 @@ export interface PropsBersama {
     daftarPengingat?: DaftarPengingat | null;
     tema: 'system' | 'light' | 'dark';
     tampilan: { efek: 'otomatis' | 'solid'; gerak: 'sistem' | 'kurangi' };
-    peta: { styleUrl: string | null; rasterTiles: string[]; attribution: string; maxZoom: number };
+    peta: {
+        styleUrl: string | null;
+        rasterTiles: string[];
+        satelliteTiles?: string[];
+        attribution: string;
+        satelliteAttribution?: string | null;
+        maxZoom: number;
+    };
     /** Kunci penyimpanan perangkat per pengguna dan sakelar paket lapangan (W6-R10); null untuk tamu. */
     perangkat: { kunci: string; paket: boolean } | null;
     flash: {

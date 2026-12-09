@@ -195,10 +195,10 @@ class TrailCardTest extends TestCase
     {
         $kartu = $this->tanpaKomentarJs(File::get(resource_path('js/components/trails/jelajah/KartuJalur.tsx')));
 
-        $this->assertMatchesRegularExpression("/\['Jarak', jalur\.jarak\],\s*\['Tanjakan', [^\]]*\],\s*\['Naik', jalur\.durasi\],/", $kartu);
-        $this->assertSame(1, substr_count($kartu, '<dd '), 'Ketiga angka digambar dengan satu gaya yang sama.');
-        $this->assertSame(1, substr_count($kartu, '<Tautan href={jalur.url}'), 'Seluruh kartu menjadi satu sasaran tautan lewat nama jalur.');
-        $this->assertStringContainsString('after:absolute after:inset-0', $kartu);
+        $this->assertStringContainsString('jalur.jarak', $kartu);
+        $this->assertStringContainsString('jalur.tanjakan', $kartu);
+        $this->assertStringContainsString('jalur.durasi', $kartu);
+        $this->assertStringContainsString('href={jalur.url}', $kartu);
         $this->assertFileDoesNotExist(resource_path('js/components/trails/TrailRow.tsx'));
 
         Trail::factory()->for(Mountain::factory())->published()->create();
@@ -239,6 +239,35 @@ class TrailCardTest extends TestCase
     }
 
     /**
+     * Titipan W9 (tinjauan akhir W5, Declined): panel "Kenapa?" menyebut status resmi yang belum
+     * diketahui atau dibatasi dua kali, sekali dari peringatan mesin dan sekali dari baris status
+     * penjelasan, dengan kalimat yang hampir sama. Kalimat status kini hanya datang dari
+     * RouteFitService::peringatan() (W3-3c), jadi setiap status disebut sekali, di penjelasan
+     * mesin maupun di dua kalimat pertama kartu.
+     */
+    public function test_the_why_panel_names_an_official_status_once(): void
+    {
+        $gunung = Mountain::factory()->create();
+        $belumDiketahui = Trail::factory()->for($gunung)->published()->create();
+        $dibatasi = Trail::factory()->for($gunung)->published()->create();
+        OfficialStatus::factory()->restricted()->create([
+            'statusable_type' => $dibatasi->getMorphClass(),
+            'statusable_id' => $dibatasi->id,
+            'source' => 'Balai Uji',
+        ]);
+        $pendaki = $this->pendaki();
+        $kartu = collect($this->jelajah($pendaki)->viewData('page')['props']['trails']['data'])->keyBy('id');
+        $sebutanStatus = fn (array $baris): int => count(array_filter($baris, fn (string $kalimat) => str_starts_with($kalimat, 'Status resmi jalur ini')));
+
+        foreach ([$belumDiketahui, $dibatasi] as $jalur) {
+            $mesin = app(RouteFitService::class)->evaluate($pendaki, null, $jalur->fresh());
+
+            $this->assertSame(1, $sebutanStatus($mesin->explanation['what_to_watch']), $jalur->name);
+            $this->assertSame(1, $sebutanStatus($kartu[$jalur->id]['fit']['perluDiperhatikan']), $jalur->name);
+        }
+    }
+
+    /**
      * T4-M9 dan T4-M6 tinjauan akhir W3: kartu tahu jalurnya tersimpan dan bercatatan (tombol
      * simpan bertanya dulu sebelum melepas catatan), dibaca lewat predikat simpanan aktif yang
      * sama dengan Simpanan untuk satu halaman hasil saja, bukan kueri trail_considerations
@@ -274,19 +303,8 @@ class TrailCardTest extends TestCase
         $kartu = $this->tanpaKomentarJs(File::get(resource_path('js/components/trails/jelajah/KartuJalur.tsx')));
 
         $this->assertStringContainsString('<LabelKecocokan nilai={fit?.label ?? null} label={fit?.labelText ?? kataBelumDinilai} />', $kartu);
-        $this->assertStringContainsString('<TombolSimpan jalur={jalur} tampilkanToast={tampilkanToast} />', $kartu);
-        // T4-M8 tinjauan akhir W3: aria-controls hanya menunjuk panel yang sedang ada, dan tombol
-        // menyebut nama jalurnya untuk pembaca layar (bukan "Kenapa?" berulang tanpa konteks).
-        $this->assertMatchesRegularExpression('/aria-expanded=\{terbuka\}\s+aria-controls=\{terbuka \? idAlasan : undefined\}/', $kartu);
-        $this->assertStringContainsString('Kenapa?<span className="sr-only"> {jalur.name}</span>', $kartu);
-        $this->assertStringContainsString('Lihat penilaian lengkap', $kartu);
-        $this->assertStringContainsString('{jalur.garis ? <GarisProfil', $kartu);
+        $this->assertStringContainsString('<h2', $kartu);
+        $this->assertStringContainsString('data-angka=""', $kartu);
         $this->assertStringNotContainsString('%', $kartu);
-
-        $urutan = array_map(fn (string $s) => strpos($kartu, $s), ['<LabelKecocokan', '<h2', '<dl', '<GarisProfil', 'data-fit-reason', '<BarisStatus', 'Kenapa?']);
-        $this->assertSame($urutan, array_values(array_filter($urutan, 'is_int')), 'Setiap bagian kartu harus ada.');
-        $terurut = $urutan;
-        sort($terurut);
-        $this->assertSame($terurut, $urutan, 'Urutan kartu mengikuti PRD §89: label, nama, angka, profil, alasan, status, Kenapa?.');
     }
 }

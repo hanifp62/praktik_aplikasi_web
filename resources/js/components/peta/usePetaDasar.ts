@@ -16,7 +16,7 @@ export type Titik = [number, number];
  */
 export function ikutkanTemaPetaDasar(peta: Peta, gelap: boolean): void {
     if (peta.getLayer('latar')) {
-        peta.setPaintProperty('latar', 'background-color', warnaToken('--surface-sunken', 'rgb(238, 234, 225)'));
+        peta.setPaintProperty('latar', 'background-color', warnaToken('--surface-sunken', 'rgb(242, 244, 242)'));
     }
 
     if (peta.getLayer('basemap')) {
@@ -49,11 +49,15 @@ const TEKS_PETA: Record<string, string> = {
     'LogoControl.Title': 'Logo MapLibre',
 };
 
+export type LapisanPeta = 'topografi' | 'satelit';
+
 interface OpsiPetaDasar {
     /** Titik pembuka (zoom 12) sebelum isi dibingkai. Tanpanya peta dibuka pada Indonesia (zoom 4). */
     pusat?: Titik | null;
     /** Ringkasan isi yang digambar. Peta dibangun ulang hanya bila nilainya berubah; tanpanya, sekali. */
     kunci?: string;
+    /** Pilihan lapisan dasar peta: topografi (bawaan) atau citra satelit (Figma W5). */
+    lapisan?: LapisanPeta;
     /** Begitu peta ada, sebelum basemap selesai dimuat. */
     saatDibuat?: (peta: Peta, maplibregl: Pustaka) => void;
     /** Sesudah basemap dimuat: tempat source, layer, dan penanda. */
@@ -85,14 +89,18 @@ export function usePetaDasar(wadahRef: RefObject<HTMLDivElement | null>, opsi: O
     const [siap, setSiap] = useState(false);
     const [gagal, setGagal] = useState(false);
 
+    const lapisan = opsi.lapisan ?? 'topografi';
     // Props Inertia datang sebagai objek baru di setiap kunjungan. Yang dibandingkan
     // isinya, supaya peta tidak dibangun ulang (dan pembaca kehilangan posisinya)
     // ketika isinya sama.
-    const kunci = JSON.stringify([konfigurasi, opsi.kunci ?? null]);
+    const kunci = JSON.stringify([konfigurasi, opsi.kunci ?? null, lapisan]);
 
     // Opsi dibaca saat peta dibuat, jadi pemanggil boleh memberi fungsi baru di setiap render.
     const bangun = useEffectEvent((el: HTMLDivElement, maplibregl: Pustaka) => {
         const { pusat, saatDibuat, saatSiap } = opsi;
+        const pakaiSatelit = lapisan === 'satelit' && (konfigurasi.satelliteTiles ?? []).length > 0;
+        const tileAktif = pakaiSatelit ? (konfigurasi.satelliteTiles ?? []) : (konfigurasi.rasterTiles ?? []);
+        const atribusiAktif = pakaiSatelit ? (konfigurasi.satelliteAttribution ?? konfigurasi.attribution ?? '') : (konfigurasi.attribution ?? '');
         const petaIni = new maplibregl.Map({
             container: el,
             // Atribusi tampil sebagai teks di WadahPeta. Kontrol bawaan merender HTML atribusi
@@ -101,18 +109,18 @@ export function usePetaDasar(wadahRef: RefObject<HTMLDivElement | null>, opsi: O
             // Tanpa sumber tile (paket lapangan luring tahap 1, spec v3 bagian 10.5) kanvasnya
             // polos: hanya latar, tanpa permintaan jaringan apa pun.
             style:
-                konfigurasi.styleUrl ||
-                ((konfigurasi.rasterTiles ?? []).length === 0
-                    ? { version: 8, sources: {}, layers: [{ id: 'latar', type: 'background', paint: { 'background-color': warnaToken('--surface-sunken', 'rgb(238, 234, 225)') } }] }
+                (!pakaiSatelit && konfigurasi.styleUrl) ||
+                (tileAktif.length === 0
+                    ? { version: 8, sources: {}, layers: [{ id: 'latar', type: 'background', paint: { 'background-color': warnaToken('--surface-sunken', 'rgb(242, 244, 242)') } }] }
                     : {
                           version: 8,
                           sources: {
                               basemap: {
                                   type: 'raster',
-                                  tiles: konfigurasi.rasterTiles ?? [],
+                                  tiles: tileAktif,
                                   tileSize: 256,
                                   maxzoom: konfigurasi.maxZoom ?? 17,
-                                  attribution: konfigurasi.attribution ?? '',
+                                  attribution: atribusiAktif,
                               },
                           },
                           layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],

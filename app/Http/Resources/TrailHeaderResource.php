@@ -24,7 +24,7 @@ class TrailHeaderResource extends JsonResource
     }
 
     /**
-     * @return array{id: int, name: string, description: ?string, mountain: string, mountainId: int, mountainUrl: string, province: ?string, mdpl: ?string}
+     * @return array{id: int, slug: string, name: string, description: ?string, mountain: string, mountainId: int, mountainUrl: string, province: ?string, mdpl: ?string}
      */
     public function toArray(Request $request): array
     {
@@ -32,6 +32,7 @@ class TrailHeaderResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'slug' => $this->slug,
             'name' => $this->name,
             'description' => $this->description,
             'mountain' => $this->mountain->name,

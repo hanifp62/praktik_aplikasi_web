@@ -32,6 +32,13 @@ class RouteAccessMatrixTest extends TestCase
         'forgot-password',
         'reset-password/{token}',
         'manifest.webmanifest',
+        'mobile/manifest.webmanifest',
+        'mobile',
+        'mobile/jelajah',
+        'mobile/jalur/{slug}',
+        'mobile/mendaki',
+        'mobile/darurat',
+        'mobile/profil',
         'sw.js',
         'offline',
         'up',
@@ -49,7 +56,17 @@ class RouteAccessMatrixTest extends TestCase
          * tahu ia memang publik dan bukan kelolosan.
          */
         'sitemap.xml',
+        'robots.txt',
         'pendakian/{trail:slug}',
+
+        /*
+         * Halaman publik Figma v4 (Fase W1 dan W4-04): jelajah katalog berumur panjang
+         * tanpa status resmi/cuaca (§94, §95), transparansi data resmi, dan pemasangan
+         * aplikasi mobile PWA. FigmaRedesignContractTest menjaga batas data publiknya.
+         */
+        'jelajah',
+        'data-resmi',
+        'aplikasi-mobile',
 
         /*
          * Tautan bagikan perbandingan (FR-23): dibuka tanpa akun menurut rancangannya,
@@ -57,6 +74,12 @@ class RouteAccessMatrixTest extends TestCase
          * bahwa isinya hanya data publik jalur.
          */
         'b/{token}',
+
+        /*
+         * Pemeriksaan kesiapan basis data produksi: hanya boolean status dan db tanpa detail koneksi.
+         * HealthCheckEndpointTest menjaga agar DSN dan pesan galat tidak pernah ikut keluar.
+         */
+        'api/health',
 
         /*
          * API baca publik dari PR #1 tim (feature/db-migration): hanya GET, hanya data jalur
@@ -67,6 +90,7 @@ class RouteAccessMatrixTest extends TestCase
         'api/trails',
         'api/trails/{id}',
         'api/checkpoints',
+        'api/v1/mobile/weather/{trail:slug}',
     ];
 
     public function test_every_route_is_either_public_by_design_or_closed_to_guests(): void

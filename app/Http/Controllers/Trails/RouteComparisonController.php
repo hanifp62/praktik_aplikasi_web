@@ -55,8 +55,12 @@ class RouteComparisonController extends Controller
 
         $susunan = $tabel->susun($dipilih, $user);
         $semuaId = $dipilih->pluck('id')->all();
+        $petaTrail = $dipilih->keyBy('id');
 
         foreach ($susunan['jalur'] as $i => $kolom) {
+            $t = $petaTrail->get($kolom['id']);
+            $mdpl = $t?->mountain?->elevation_mdpl;
+            $susunan['jalur'][$i]['mdpl'] = ($mdpl ?? 0) > 0 ? number_format((int) $mdpl, 0, ',', '.').' mdpl' : null;
             $susunan['jalur'][$i]['tersimpan'] = in_array($kolom['id'], $idTersimpan, true);
             $susunan['jalur'][$i]['hapus'] = $this->tautan(array_values(array_diff($semuaId, [$kolom['id']])));
         }

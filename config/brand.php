@@ -36,7 +36,7 @@ return [
     ],
 
     'background_color' => [
-        'light' => '#f6f3ec',
+        'light' => '#f8f9f7',
         'dark' => '#0f1311',
     ],
 ];

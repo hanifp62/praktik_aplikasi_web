@@ -15,6 +15,8 @@ interface WadahPetaProps {
     ukuran?: string;
     /** Keterangan yang mendahului atribusi pada baris yang sama. */
     keterangan?: string;
+    /** Lapisan aktif untuk memilih atribusi tile yang tepat. */
+    lapisan?: 'topografi' | 'satelit';
     /** Kendali yang melayang di atas peta. */
     children?: ReactNode;
 }
@@ -27,7 +29,7 @@ interface WadahPetaProps {
  * mustahil untuk peta; padanan non-visualnya adalah daftar yang menyertai setiap peta.
  * Atribusi bukan hiasan: syarat pemakaian sumber tile-nya.
  */
-export function WadahPeta({ wadahRef, id, label, gagal, cadangan, ukuran, keterangan, children }: WadahPetaProps) {
+export function WadahPeta({ wadahRef, id, label, gagal, cadangan, ukuran, keterangan, lapisan = 'topografi', children }: WadahPetaProps) {
     const { peta } = usePage<PropsBersama>().props;
 
     return (
@@ -39,6 +41,7 @@ export function WadahPeta({ wadahRef, id, label, gagal, cadangan, ukuran, ketera
             </div>
             <p className="text-xs text-muted">
                 {keterangan ? `${keterangan} ` : null}Peta: {peta.attribution}
+                {lapisan === 'satelit' && peta.satelliteAttribution ? ` · ${peta.satelliteAttribution}` : null}
             </p>
         </>
     );

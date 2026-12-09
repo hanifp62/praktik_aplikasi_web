@@ -8,6 +8,7 @@ use App\Models\WeatherSnapshot;
 use App\Support\Timezone;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -26,15 +27,44 @@ class WeatherService
     private const ENDPOINT = 'https://api.bmkg.go.id/publik/prakiraan-cuaca';
 
     /**
+     * Segarkan prakiraan BMKG secara langsung saat belum ada snapshot atau sudah melewati
+     * batas segar 3 jam, dengan jeda 15 menit per kode ADM4 agar halaman tidak melambat bila
+     * layanan eksternal sedang tidak terjangkau. Tidak pernah dijalankan di PHPUnit agar uji
+     * tetap deterministik dan tanpa ketergantungan jaringan luar.
+     */
+    public function pastikanSegar(Trail $trail): bool
+    {
+        if (blank($trail->weather_adm4_code) || app()->runningUnitTests()) {
+            return false;
+        }
+
+        $terbaru = $this->latestForTrail($trail);
+
+        if ($terbaru !== null && $terbaru->fetched_at !== null && $terbaru->fetched_at->diffInHours(now()) < 3) {
+            return false;
+        }
+
+        $kunciJeda = 'bmkg:upaya:'.$trail->weather_adm4_code;
+
+        if (Cache::has($kunciJeda)) {
+            return false;
+        }
+
+        Cache::put($kunciJeda, true, now()->addMinutes(15));
+
+        return $this->refreshForTrail($trail, timeoutSeconds: 4) > 0;
+    }
+
+    /**
      * @return int number of snapshots stored
      */
-    public function refreshForTrail(Trail $trail): int
+    public function refreshForTrail(Trail $trail, int $timeoutSeconds = 15): int
     {
         if (blank($trail->weather_adm4_code)) {
             return 0;
         }
 
-        $entries = $this->fetch($trail->weather_adm4_code);
+        $entries = $this->fetch($trail->weather_adm4_code, $timeoutSeconds);
 
         if ($entries === null) {
             return 0;
@@ -64,10 +94,10 @@ class WeatherService
     /**
      * @return array<int, array<string, mixed>>|null null means the fetch failed
      */
-    public function fetch(string $adm4Code): ?array
+    public function fetch(string $adm4Code, int $timeoutSeconds = 15): ?array
     {
         try {
-            $response = Http::timeout(15)->get(self::ENDPOINT, ['adm4' => $adm4Code]);
+            $response = Http::timeout($timeoutSeconds)->get(self::ENDPOINT, ['adm4' => $adm4Code]);
 
             if ($response->failed()) {
                 Log::warning('BMKG forecast fetch failed', ['adm4' => $adm4Code, 'status' => $response->status()]);

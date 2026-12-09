@@ -34,9 +34,19 @@ HCI sebagai titik berat.
 
 ## Turunan (ditarik agen, silakan dibetulkan)
 
-Bahasa desain v3 dari prototype pemilik (`docs/desain/prototype/memount-prototype.html`, gambar acuan di
-`docs/desain/prototype/acuan/`), diturunkan spec v3 bagian 8 dan dibangun di gelombang 1. Nilainya tinggal di token dan
-kode; bagian ini menjelaskan peran dan alasannya, beserta test yang menjaganya.
+Bahasa desain v4 dari prototipe Figma pemilik (`MEMOUNT.zip`: `MEMOUNT.png` 5 fase W1 sampai W5 + `Konten Pasang Mobile.png`, memperbarui fondasi v3 `docs/desain/prototype/memount-prototype.html` dan spec v3 bagian 8). Nilainya tinggal di token dan kode; bagian ini menjelaskan peran dan alasannya, beserta test yang menjaganya.
+
+### Peta 5 Fase Prototipe Figma (`MEMOUNT.zip`)
+
+Seluruh layar dibangun berpasangan 1:1 antara **Mode Terang** dan **Mode Gelap AAA**, dengan pola perilaku ATM dari AllTrails (peta split + lapisan Satelit/Topografi), Strava Web (dasbor 3 kolom + grafik progres pribadi), dan Traveloka (bilah cari/saring horizontal di beranda publik):
+
+| Fase | Cakupan layar utama | Rute aplikasi |
+|---|---|---|
+| **Fase W1 (Publik & Pasang Mobile)** | Beranda publik (Hero asimetris + bilah cari horizontal + kartu promo mobile gelap + grid jalur pilihan Indonesia), Jelajah publik (daftar jalur + peta interaktif Satelit/Topografi), Pratinjau jalur publik (2 kolom + metrik + pos + kartu CTA), Halaman Masuk/Daftar 2 kolom, Halaman & Modal `Pasang Memount Mobile` (PWA interaktif tanpa tautan toko palsu) | `/`, `/jelajah`, `/pendakian/{slug}`, `/aplikasi-mobile`, `/login`, `/register` |
+| **Fase W2 (Workspace Pendaki Terang)** | Dasbor 3 kolom (ringkasan profil kiri, aktivitas terakhir + fase aktif tengah, trip mendatang + rekomendasi kanan), Jelajah & Peta split, Detail Jalur 2 kolom + profil elevasi + kartu komunitas biru putus-putus, Riwayat & Progres + grafik batang tanjakan, Ringkasan pendakian + catatan waktu pos, Bandingkan netral, Profil & Pengaturan 4 tab | `/dashboard`, `/trails`, `/trails/{slug}`, `/progress`, `/progress/hikes/{trip}`, `/trails/compare`, `/profile` |
+| **Fase W3 (Mode Gelap AAA 1:1)** | Kembaran gelap AAA penuh untuk seluruh layar W2 (kanvas `#0F1311`, permukaan `#181E1B`, sumur `#212925`, batas `#2C3A31`, merek `#8FD3A0` dengan tinta `#0F2418`, teks `#F3F5F3`) | Seluruh rute terautentikasi dan publik |
+| **Fase W4 (Pengaturan, Transparansi, & Berbagi)** | Tab `Tema tampilan` (pratinjau visual Terang vs Gelap AAA), tab `Perangkat mobile` (status PWA & sinkronisasi luring), tab `Keamanan & sandi`, halaman publik `Data resmi` (`/data-resmi`, pemisahan data resmi vs laporan komunitas), salin tautan banding baca-saja | `/data-resmi`, `/profile`, `/trails/compare`, `/banding/{token}` |
+| **Fase W5 (Keadaan Saringan & Peta)** | Saringan cepat Jelajah (`Semua`, `Cocok`, `Tektok`, `Camping`), pengalih lapisan peta `Satelit | Topografi`, kartu pratinjau jalur melayang di peta, saringan gaya pendakian di Progres | `/jelajah`, `/trails`, `/progress` |
 
 ### Pembacaan desain dan tiga dial
 
@@ -71,20 +81,20 @@ Token menyebut peran, nilainya tinggal di `resources/css/app.css`, dan blok `@th
 bernama. Tidak ada warna mentah, `bg-white`, `text-black`, atau `dark:` di komponen (`InertiaLayoutTest`,
 `SemanticTokenTest`).
 
-| Peran | Kelas | Terang | Gelap |
+| Peran | Kelas | Terang (Figma v4) | Gelap AAA (Figma v4) |
 |---|---|---|---|
-| Kanvas | `bg-canvas` | `#F6F3EC` | `#0F1311` |
-| Permukaan (kartu, lembar, bilah) | `bg-surface` | `#FFFFFF` | `#1B221E` |
-| Sumur (kontrol segmen, stepper) | `bg-surface-sunken` | `#EEEAE1` | `#151A17` |
-| Permukaan kebalikan (toast) | `bg-surface-inverse`, `text-inverse` | `#1D2320` / `#FFFFFF` | `#F2EFE8` / `#0F1311` |
-| Garis dekoratif | `border-subtle` | `#E2DDD2` | `#2D3731` |
-| Batas kontrol, sakelar mati | `border-control`, `bg-control` | `#8C8579` | `#7F8B84` |
-| Teks utama, kedua, redup | `text-primary`, `text-secondary`, `text-muted` | `#1D2320`, `#4E5551`, `#626965` | `#F2EFE8`, `#B7BFB9`, `#9AA39D` |
+| Kanvas | `bg-canvas` | `#F8F9F7` | `#0F1311` |
+| Permukaan (kartu, lembar, bilah) | `bg-surface` | `#FFFFFF` | `#181E1B` |
+| Sumur (kontrol segmen, stepper, input) | `bg-surface-sunken` | `#F2F4F2` | `#212925` |
+| Permukaan kebalikan (toast, kartu promo gelap) | `bg-surface-inverse`, `text-inverse` | `#161D19` / `#FFFFFF` | `#F3F5F3` / `#0F1311` |
+| Garis dekoratif | `border-subtle` | `#DDE3DF` | `#2C3A31` |
+| Batas kontrol, sakelar mati | `border-control`, `bg-control` | `#7B857F` | `#909C95` |
+| Teks utama, kedua, redup | `text-primary`, `text-secondary`, `text-muted` | `#161D19`, `#56605A`, `#5E6762` | `#F3F5F3`, `#B7BFB9`, `#9AA39D` |
 | Isian tombol merek, tekan | `bg-brand-700`, `hover:bg-brand-800` | `#234F32`, `#16361F` | `#8FD3A0`, `#A6DDB3` |
 | Teks di atas isian merek | `text-on-brand` | `#FFFFFF` | `#0F2418` |
 | Merek sebagai latar depan | `text-brand-ink` | `#234F32` | `#8FD3A0` |
-| Latar lembut merek (tab aktif, chip) | `bg-brand-100`, `text-brand-900` | `#E4EEE6`, `#1E5E35` | `#1D3326`, `#B5E4C1` |
-| Label Cocok | `bg-fit-cocok`, `text-fit-cocok-teks` | `#DDEEE2` / `#1E5E35` | `#1D3326` / `#B5E4C1` |
+| Latar lembut merek (tab aktif, chip) | `bg-brand-100`, `text-brand-900` | `#E6F3EA`, `#1E5E35` | `#1D3828`, `#B5E4C1` |
+| Label Cocok | `bg-fit-cocok`, `text-fit-cocok-teks` | `#E6F3EA` / `#1E5E35` | `#1D3828` / `#B5E4C1` |
 | Label Perlu persiapan | `bg-fit-perlu`, `text-fit-perlu-teks` | `#FBEBCF` / `#7A4E0B` | `#3A2C12` / `#F0C27A` |
 | Label Kurang cocok | `bg-fit-kurang`, `text-fit-kurang-teks` | `#F7DFDA` / `#8E2F22` | `#3D1B16` / `#F2A597` |
 | Belum dinilai (UNKNOWN) | `bg-fit-belum`, `text-fit-belum-teks` | `#ECE9E3` / `#4E5551` | `#252D28` / `#B7BFB9` |
@@ -92,9 +102,7 @@ bernama. Tidak ada warna mentah, `bg-white`, `text-black`, atau `dark:` di kompo
 | Komunitas | `community-50`, `-500`, `-900` | `#F2F6FC`, `#5F82B8`, `#24508C` | `#18222F`, `#6F93C9`, `#9DBBE6` |
 | Aksen pos | `bg-aksen-pos` | `#E8B04B` | `#E8B04B` |
 
-Koreksi terukur atas prototype (DK-31, ditambah satu di gelombang 1): batas kontrol `#8C8579`, garis komunitas
-`#5F82B8`, teks redup `#626965`, dan status belum diketahui `#808682`, karena `#8A8F8B` hanya 2,97:1 di kanvas. Rasio
-dihitung dengan rumus WCAG 2.x, bukan ditaksir: teks 4,5:1 dan non-teks 3:1 di kedua tema (`ColourContrastTest`).
+Koreksi terukur atas prototipe Figma v4 (melanjutkan disiplin DK-31 dari kanvas kertas v3 `#F6F3EC` ke kanvas bersih `#F8F9F7`): batas kontrol `#7B857F` (3,74:1 di atas putih, 3,55:1 di kanvas, 3,39:1 di sumur), garis komunitas `#5F82B8` (3,60:1), teks redup `#5E6762` (5,51:1 di kanvas, 5,26:1 di sumur `#F2F4F2`, memperbaiki `#6B746F` di mockup yang hanya 4,36:1 di atas sumur), dan status belum diketahui `#808682` (karena `#8A8F8B` hanya 2,97:1 di kanvas). Rasio dihitung dengan rumus WCAG 2.x, bukan ditaksir: teks 4,5:1 dan non-teks 3:1 di kedua tema (`ColourContrastTest`).
 
 **Satu aksen.** Kuning pos hanya 1,76:1 di kanvas, jadi tidak pernah membawa arti sendirian: ia selalu menemani bentuk
 dan label. Sejak W3 aksen ini menandai pos berkemah dan tujuan di profil elevasi, peta jalur, dan daftar pos rincian
@@ -285,8 +293,10 @@ status.
 ### Media dan foto
 
 Foto gunung diunggah admin dengan kolom wajib pembuat, lisensi, URL sumber, teks atribusi, dan teks alternatif, lalu
-tampil dengan atribusinya. Tanpa foto, hero memakai visual data (bentuk rute di atas pola kontur). Foto komunitas tidak
-pernah menjadi hero (R-017). Avatar berupa unggahan pengguna atau inisial (`Avatar`); data contoh memakai inisial,
+tampil dengan atribusinya. Atribusi duduk di pojok kanan bawah foto pada keping permukaan buram (bukan teks di atas foto),
+jadi kontrasnya tidak bergantung pada isi foto, dan keping itu menautkan sumber bila tercatat (W8,
+`components/trails/gunung/FotoGunung.tsx`). Tanpa foto, hero memakai visual data (bentuk rute di atas pola kontur).
+Foto komunitas tidak pernah menjadi hero (R-017): kepala halaman hanya membaca tabel foto gunung. Avatar berupa unggahan pengguna atau inisial (`Avatar`); data contoh memakai inisial,
 tidak pernah wajah stok (antislop R-23).
 
 ### Nada dan teks
@@ -365,6 +375,24 @@ bersama tangga tanjakan, yang menyebut jalur beserta gunungnya karena nama jalur
 halaman tetap satu kolom. Daftar yang bergulir menyamping diberi
 `relative`, supaya teks sr-only di dalamnya tidak melebarkan halaman.
 
+**Progres, Profil, dan onboarding** (W7, spec v3 bagian 6.14 sampai 6.16, prototype 00, 13, dan 14). Grafik per
+pendakian digambar sebagai baris mendatar dengan angka tertulis di ujungnya; baris itu disembunyikan dari pembaca layar
+dan digantikan tabel di dalam pembungkus `sr-only`, karena tabel yang diberi `sr-only` sendiri melebarkan halaman
+sempit. Pendakian batal bergaris putus-putus dan menyebut dirinya dengan kata. Target bulanan tanpa persen, rentetan,
+atau teguran (R-015), dengan strip dua belas bulan yang ditulis ulang untuk pembaca layar. Onboarding adalah halaman
+tugas tanpa bilah tab: satu pertanyaan per langkah, kartu radio berketerangan, chip radio untuk pilihan pendek, bar
+aksi di bawah, dan layar hasil yang menyebut "N jalur berlabel Cocok". Profil menyusun bagian dari yang membentuk
+penilaian ke yang jarang disentuh; perlengkapan pribadi berupa chip yang membuka lembar ubah. Setiap bagian yang
+menulis punya wilayah `role="status"` sendiri yang selalu terpasang.
+
+**Data resmi** (W8, spec v3 bagian 10.7). Meja kurator adalah halaman kerja, dipakai di layar lebar tetapi utuh di
+papan ketik dan di 320 px: antrean bertajuk dengan hitungan, setiap baris menyebut sasaran, status dengan bentuk dan kata,
+keadaan verifikasinya sebagai lencana, dan satu aksi; langkah alur catatan ditulis sebagai daftar bernomor dengan kata
+"Selesai" atau "Belum", bukan warna saja. Status gunung api PVMBG tampil sebagai kartu bergaris padat merek dengan
+kalimat tetap "Disimpan terpisah dari status akses, dan tidak pernah diterjemahkan menjadi Buka atau Tutup", atribusi
+PVMBG, dan tautan laporannya; di Cek kesiapan ia satu baris di "Kondisi terkini". "Laporkan kesalahan data" adalah
+tautan teks di bawah kartu status yang membuka dialog, dan kalimatnya menyebut bahwa laporan tidak mengubah status.
+
 **Fokus tidak pernah jatuh ke body.** Chip saringan yang dilepas menyerahkan fokus ke chip tetangga atau wadah grupnya;
 toast yang dipicu papan ketik mengambil fokus ke Urungkan, dan fokus kembali ke unsur sebelumnya atau ke `#konten`
 ketika toast hilang; sesudah Urungkan, pemanggil memfokus unsur yang dikembalikan begitu jawaban server dirender; pesan
@@ -429,7 +457,8 @@ bagian 14):
 
 | Test atau berkas | Keputusan lama | Niat baru |
 |---|---|---|
-| `ColourContrastTest` | Putih di atas isian merek; non-teks hanya dihitung di tema gelap | `on-brand` di atas `brand-700`; non-teks di kedua tema; label kecocokan, status, toast, dan dua tema lapangan 7:1 |
+| `ColourContrastTest` | Palet kertas v3 (`#F6F3EC`, `#8C8579`, `#626965`) | Palet Figma v4 (`#F8F9F7`, `#7B857F`, `#5E6762`), gelap AAA `#0F1311`/`#181E1B`/`#212925`, `on-brand` di atas `brand-700`, non-teks di kedua tema, dan dua tema lapangan 7:1 |
+| `PreviewCoverageTest` | Hanya layar v3 lama | Diperluas mencakup halaman publik Figma v4 (`/jelajah`, `/data-resmi`, `/aplikasi-mobile`) |
 | `SemanticTokenTest` | Kata peran ada di konfigurasi | Setiap peran dipetakan `token('...')`; skala radius v3 |
 | `TypographySystemTest` | Tiga suara, serif judul, Bunny Fonts | Satu keluarga dihosting sendiri, skala bernama, cadangan bermetrik, anggaran 100 KB |
 | `SecurityHeadersTest`, `LandingPageTest` | CSP mengizinkan Bunny Fonts | Tanpa host huruf luar |

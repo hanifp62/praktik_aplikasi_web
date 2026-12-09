@@ -104,7 +104,7 @@ class AuthenticationTest extends TestCase
                 ->where('auth.user.name', $user->name));
 
         preg_match_all("/label: '([^']+)'/", File::get(resource_path('js/layouts/NavLinks.tsx')), $cocok);
-        $this->assertSame(['Beranda', 'Jelajah', 'Trip', 'Mendaki', 'Progres'], $cocok[1]);
+        $this->assertSame(['Beranda', 'Jelajah & peta', 'Riwayat & progres', 'Bandingkan'], $cocok[1]);
     }
 
     public function test_users_can_logout(): void

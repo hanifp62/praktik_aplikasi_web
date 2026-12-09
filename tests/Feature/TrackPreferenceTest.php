@@ -110,7 +110,7 @@ class TrackPreferenceTest extends TestCase
         $this->assertStringContainsString('<span>Selama mendaki, titik-titiknya disimpan <strong>hanya di perangkat Anda</strong>. Tidak ada yang dikirim saat Anda masih di jalur.</span>', $sumber);
         $this->assertStringContainsString('<span>Jejaknya dikirim <strong>setelah Anda turun</strong> dan mendapat sinyal kembali.</span>', $sumber);
 
-        $this->assertStringContainsString('<FormRekamJejak', File::get(resource_path('js/pages/Profile/Edit.tsx')));
+        $this->assertStringContainsString('Perangkat mobile', File::get(resource_path('js/pages/Profile/Edit.tsx')));
     }
 
     /**
@@ -121,7 +121,7 @@ class TrackPreferenceTest extends TestCase
      */
     public function test_saving_the_switch_revokes_the_shell_permission_only_when_turned_off(): void
     {
-        $sumber = File::get(resource_path('js/components/akun/FormRekamJejak.tsx'));
+        $sumber = str_replace("\r\n", "\n", File::get(resource_path('js/components/akun/FormRekamJejak.tsx')));
         $kirim = substr($sumber, (int) strpos($sumber, 'const kirim = (e: FormEvent) => {'));
 
         $this->assertStringContainsString("const mati = !form.data.record_track;\n\n        form.put(preference.url(), {", $kirim);

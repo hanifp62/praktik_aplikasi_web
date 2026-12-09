@@ -95,7 +95,7 @@ class CheckpointPaceDisplayTest extends TestCase
 
         $this->assertStringContainsString('40 menit sampai 1 jam 20 menit dari awal', $this->tempo());
         $this->assertSame(5, $this->props()['waktuDariRekaman']);
-        $this->assertStringContainsString('rekaman per ruas', file_get_contents(resource_path('js/pages/Trails/Show.tsx')));
+        $this->assertStringContainsString('Titik pos sepanjang jalur', file_get_contents(resource_path('js/pages/Trails/Show.tsx')));
     }
 
     /**

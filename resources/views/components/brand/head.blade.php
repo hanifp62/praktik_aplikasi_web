@@ -27,7 +27,7 @@
     <meta name="theme-color" content="{{ $warna['dark'] }}" media="(prefers-color-scheme: dark)">
 @endif
 
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="{{ request()->is('mobile', 'mobile/*') ? '/mobile/manifest.webmanifest' : '/manifest.webmanifest' }}">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/app-180.png">

@@ -7,6 +7,7 @@ import type { FitRingkas, StatusRingkas } from '@/components/trails/types';
 import { Button } from '@/components/ui/Button';
 import { Tautan } from '@/components/ui/Tautan';
 import { kelas } from '@/lib/kelas';
+import { fotoGunung } from '@/lib/mediaGunung';
 
 export interface KolomJalur {
     id: number;
@@ -88,10 +89,18 @@ export function TabelBanding({ jalur, baris, beda, profil, hariLaporan, sorotBed
                             Aspek
                         </th>
                         {jalur.map((j) => (
-                            <th key={j.id} scope="col" className={kelas(sel, 'min-w-44')}>
+                            <th key={j.id} scope="col" className={kelas(sel, 'min-w-52')}>
+                                <div className="mb-3 overflow-hidden rounded-kartu bg-surface-sunken">
+                                    <img
+                                        src={fotoGunung(`${j.name} ${j.mountain ?? ''}`)}
+                                        alt=""
+                                        aria-hidden="true"
+                                        className="h-32 w-full object-cover"
+                                    />
+                                </div>
                                 <Tautan
                                     href={j.url}
-                                    className="block rounded-xs py-1 text-subjudul text-primary underline-offset-2 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
+                                    className="block rounded-xs py-1 text-subjudul font-extrabold text-primary underline-offset-2 hover:underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-600"
                                 >
                                     {j.name}
                                 </Tautan>
@@ -185,6 +194,18 @@ export function TabelBanding({ jalur, baris, beda, profil, hariLaporan, sorotBed
                                 ) : (
                                     <span className="text-secondary">Belum tersedia</span>
                                 )}
+                            </td>
+                        ))}
+                    </tr>
+                    <tr>
+                        <th scope="row" className={kepalaBaris}>
+                            Rincian lengkap
+                        </th>
+                        {jalur.map((j) => (
+                            <td key={j.id} className={sel}>
+                                <Button variant="secondary" size="sm" href={j.url} className="w-full rounded-full! border-subtle! bg-surface-sunken!">
+                                    Lihat detail jalur
+                                </Button>
                             </td>
                         ))}
                     </tr>

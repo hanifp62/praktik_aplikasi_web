@@ -2,27 +2,35 @@
 
 namespace Database\Seeders;
 
+use App\Enums\CancellationReason;
 use App\Enums\CheckpointType;
 use App\Enums\CompletionState;
 use App\Enums\ConditionTag;
 use App\Enums\ExperienceLevel;
+use App\Enums\HikeRecordSource;
+use App\Enums\HikingSessionStatus;
+use App\Enums\InterestRegion;
 use App\Enums\ModerationStatus;
 use App\Enums\NavigationComplexity;
 use App\Enums\NavigationExperience;
 use App\Enums\OfficialStatusValue;
 use App\Enums\PreferredChallenge;
 use App\Enums\PreferredDuration;
+use App\Enums\PreparationStatus;
 use App\Enums\SourceType;
 use App\Enums\StatusScope;
 use App\Enums\TechnicalDemand;
 use App\Enums\TripStatus;
 use App\Enums\TripType;
 use App\Enums\VerificationStatus;
+use App\Enums\VolcanoLevel;
 use App\Enums\WaterAvailability;
 use App\Exceptions\DataContohDitolak;
 use App\Models\Checkpoint;
 use App\Models\DataSource;
 use App\Models\HikingHistory;
+use App\Models\HikingSession;
+use App\Models\MobileApiToken;
 use App\Models\Mountain;
 use App\Models\OfficialStatus;
 use App\Models\PermitRequirement;
@@ -31,7 +39,11 @@ use App\Models\TrailConditionReport;
 use App\Models\TrailConsideration;
 use App\Models\TripPlan;
 use App\Models\User;
+use App\Models\VolcanoStatus;
+use App\Services\PreparationService;
 use App\Services\Trips\TripReminderScheduler;
+use App\Support\KatalogGeometriJalur;
+use App\Support\PenyiapPratinjauDemo;
 use App\Support\Timezone;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -43,8 +55,10 @@ use Illuminate\Support\Str;
  *
  * Satu pendaki pemula, Budi Setiawan; delapan gunung; sebelas jalur (sepuluh terbit, satu
  * menunggu data); trip "Gede via Cibodas" lima belas hari lagi dengan pengingat surel H-3 dan
- * H-1; tiga pendakian selesai; satu trip batal; lima jalur tersimpan; dan satu aturan izin
- * tingkat gunung untuk Gunung Gede (jendela pesan H-30 sampai H-3). Simpanan, pengingat, dan
+ * H-1; tiga pendakian selesai dan satu catatan pendakian di luar trip; satu trip batal karena
+ * cuaca; lima jalur tersimpan; target pribadi, lima barang perlengkapan pribadi, dan dua wilayah
+ * minat (W7, prototype 13 dan 14); dan satu aturan izin tingkat gunung untuk Gunung Gede
+ * (jendela pesan H-30 sampai H-3). Simpanan, pengingat, dan
  * aturan izin mengisi kerangka W2 (hitungan Simpanan dan lembar Pengingat) lewat tabel dan
  * penjadwal yang sama dengan fitur aslinya. Sejak W3 setiap jalur terbit membawa profil
  * elevasi, Gunung Gede punya status tingkat gunung, dan satu laporan kondisi termoderasi dari
@@ -92,7 +106,7 @@ class DemoSeeder extends Seeder
             throw new DataContohDitolak("Data contoh hanya ditulis ke SQLite; koneksi bawaan sekarang {$pengemudi}.");
         }
 
-        if (app()->environment('production')) {
+        if (app()->environment('production') && ! PenyiapPratinjauDemo::layakDisiapkan()) {
             throw new DataContohDitolak('Data contoh tidak pernah ditulis di lingkungan produksi.');
         }
 
@@ -119,6 +133,7 @@ class DemoSeeder extends Seeder
         $this->simpanan($budi, $jalur);
         $this->izin($sumber, $jalur);
         $this->statusGunung($sumber, $jalur);
+        $this->gunungApi($jalur);
         $this->laporan($jalur);
     }
 
@@ -152,8 +167,14 @@ class DemoSeeder extends Seeder
             // bawaan "Cari jalur yang sesuai" berakhir di teks wilayah yang tidak cocok
             // dengan gunung mana pun.
             'region_preference' => 'Jawa Barat',
+            'interest_regions' => [InterestRegion::JAWA_BARAT_BANTEN->value, InterestRegion::JAWA_TENGAH_DIY->value],
             'record_track' => false,
         ]);
+
+        // Prototype 14 dan 13 (W7): perlengkapan pribadi yang mengisi awal daftar persiapan, dan
+        // target bulanan yang dibandingkan hanya dengan pendakian Budi sendiri.
+        $budi->ownedItems()->createMany(array_map(fn (string $nama) => ['name' => $nama], ['Headlamp', 'Jas hujan', 'Jaket hangat', 'Sepatu mendaki', 'Kompor lipat']));
+        $budi->personalTargets()->createMany([['metric' => 'GAIN', 'monthly_value' => 1000], ['metric' => 'HIKES', 'monthly_value' => 1]]);
 
         $this->command?->info('Pendaki contoh: '.self::EMAIL_PENDAKI." dengan kata sandi {$kataSandi} (hanya untuk berkas lokal ini).");
 
@@ -185,6 +206,8 @@ class DemoSeeder extends Seeder
         $jalur = [];
 
         foreach ($this->dataJalur() as $slug => $data) {
+            $bmkg = KatalogGeometriJalur::bmkgUntukSlug($slug);
+
             $trail = Trail::create([
                 'mountain_id' => $gunung[$data['gunung']]->id,
                 'name' => $data['nama'],
@@ -192,7 +215,7 @@ class DemoSeeder extends Seeder
                 'description' => self::PENANDA.'. '.$data['keterangan'],
                 'distance_km' => $data['jarak'],
                 'elevation_gain_m' => $data['naik'],
-                'elevation_loss_m' => $data['naik'],
+                'elevation_loss_m' => null,
                 'elevation_profile' => $data['profil'] ?? null,
                 'estimated_duration_minutes' => $data['menit'],
                 'technical_demand' => $data['teknis']->value,
@@ -201,6 +224,8 @@ class DemoSeeder extends Seeder
                 'terrain_character' => $data['medan'],
                 'camping_available' => $data['kemah'],
                 'starting_point' => $data['awal'],
+                'weather_adm4_code' => $bmkg['adm4'] ?? null,
+                'weather_reference_area' => $bmkg['wilayah_cuaca'] ?? null,
                 'data_source_id' => $sumber->id,
             ]);
 
@@ -269,9 +294,26 @@ class DemoSeeder extends Seeder
         // supaya lembar Pengingat di kerangka W2 berisi jadwal sungguhan, bukan tempelan.
         app(TripReminderScheduler::class)->sinkronkan($gede);
 
-        foreach ([['andong-via-sawit', 120, TripType::TEKTOK], ['batur-via-toya-bungkah', 75, TripType::TEKTOK], ['prau-via-wates', 40, TripType::CAMPING]] as [$slug, $hariLalu, $jenis]) {
+        // Siapkan daftar persiapan untuk Gede via Cibodas dan konfirmasi beberapa butir awal.
+        $butirPersiapan = app(PreparationService::class)->generateFor($gede);
+        $butirPersiapan
+            ->where('is_critical', true)
+            ->reject(fn ($item) => PreparationService::butirIzin($item))
+            ->take(6)
+            ->each(function ($item): void {
+                $item->update([
+                    'status' => PreparationStatus::CONFIRMED->value,
+                ]);
+            });
+
+        foreach ([
+            ['andong-via-sawit', 120, TripType::TEKTOK, 115],
+            ['batur-via-toya-bungkah', 75, TripType::TEKTOK, 150],
+            ['prau-via-wates', 40, TripType::CAMPING, 270],
+        ] as [$slug, $hariLalu, $jenis, $durasiMenit]) {
             $tanggal = $hariIni->copy()->subDays($hariLalu);
-            $selesai = $tanggal->copy()->setTime(16, 0);
+            $mulai = $tanggal->copy()->setTime(6, 10);
+            $selesai = $mulai->copy()->addMinutes($durasiMenit);
 
             $trip = TripPlan::create([
                 'user_id' => $budi->id,
@@ -281,6 +323,19 @@ class DemoSeeder extends Seeder
                 'trip_type' => $jenis->value,
                 'status' => TripStatus::COMPLETED->value,
                 'completed_at' => $selesai,
+            ]);
+
+            $posAkhir = $jalur[$slug]->checkpoints()->orderByDesc('sequence')->first();
+
+            HikingSession::create([
+                'trip_plan_id' => $trip->id,
+                'user_id' => $budi->id,
+                'current_checkpoint_id' => $posAkhir?->id,
+                'reached_checkpoint_sequence' => $posAkhir?->sequence ?? 1,
+                'status' => HikingSessionStatus::COMPLETED->value,
+                'started_at' => $mulai,
+                'ended_at' => $selesai,
+                'paused_seconds' => 0,
             ]);
 
             HikingHistory::create([
@@ -293,6 +348,18 @@ class DemoSeeder extends Seeder
             ]);
         }
 
+        // Satu perangkat Mobile tersinkron untuk tab Perangkat mobile di Profil (Figma W4-02).
+        MobileApiToken::create([
+            'user_id' => $budi->id,
+            'device_name' => 'Memount Mobile · Ponsel Pendaki',
+            'platform' => 'pwa',
+            'token_hash' => hash('sha256', 'demo-device-'.Str::random(32)),
+            'offline_packs' => ['gede-via-cibodas', 'prau-via-wates'],
+            'last_used_at' => now()->subMinutes(18),
+            'last_sync_at' => now()->subMinutes(18),
+            'expires_at' => now()->addDays(90),
+        ]);
+
         TripPlan::create([
             'user_id' => $budi->id,
             'trail_id' => $jalur['pangrango-via-cibodas']->id,
@@ -301,6 +368,22 @@ class DemoSeeder extends Seeder
             'trip_type' => TripType::CAMPING->value,
             'notes' => self::PENANDA.'. Dibatalkan karena cuaca.',
             'status' => TripStatus::CANCELLED->value,
+            'cancellation_reason' => CancellationReason::WEATHER->value,
+        ]);
+
+        // Pendakian di luar trip yang dicatat Budi sendiri (FR-25, W7): jalur katalog, angka
+        // yang ia tulis, tanpa trip.
+        HikingHistory::create([
+            'user_id' => $budi->id,
+            'source' => HikeRecordSource::MANUAL->value,
+            'trip_plan_id' => null,
+            'trail_id' => $jalur['papandayan-via-camp-david']->id,
+            'trip_type' => TripType::TEKTOK->value,
+            'completion_state' => CompletionState::COMPLETED->value,
+            'completed_at' => $hariIni->copy()->subDays(3)->setTime(12, 0),
+            'recorded_gain_m' => 610,
+            'recorded_distance_m' => 14800,
+            'recorded_moving_minutes' => 330,
         ]);
     }
 
@@ -358,6 +441,24 @@ class DemoSeeder extends Seeder
             'effective_at' => now()->subDays(9),
             'verified_at' => now()->subDays(7),
         ]);
+    }
+
+    /**
+     * Satu level gunung api PVMBG untuk Gunung Gede (DK-43, W8), supaya kartu gunung api di
+     * halaman gunung, rincian jalur, dan Cek kesiapan punya isi. Rekomendasinya berpenanda DATA
+     * CONTOH; tautannya ke beranda MAGMA Indonesia, bukan laporan tertentu.
+     *
+     * @param  array<string, Trail>  $jalur
+     */
+    private function gunungApi(array $jalur): void
+    {
+        $catatan = new VolcanoStatus([
+            'level' => VolcanoLevel::NORMAL->value,
+            'recommendation' => self::PENANDA.'. Pendaki dan wisatawan tidak mendekati kawah aktif dalam radius 1 km.',
+            'report_url' => 'https://magma.esdm.go.id/',
+            'issued_at' => now()->subHours(5),
+        ]);
+        $catatan->forceFill(['mountain_id' => $jalur['gede-via-cibodas']->mountain_id, 'verified_at' => now()->subHours(2)])->save();
     }
 
     /**
@@ -482,9 +583,11 @@ class DemoSeeder extends Seeder
                 'status' => OfficialStatusValue::OPEN,
                 'pos' => [
                     ['Basecamp Wates', CheckpointType::BASECAMP, 1890],
+                    ['Pos 1 Hutan Pinus', CheckpointType::POS, 2120],
+                    ['Pos 2 Sabana', CheckpointType::CAMPGROUND, 2380],
                     ['Puncak Prau', CheckpointType::SUMMIT, 2590],
                 ],
-                'profil' => [['km' => 0, 'm' => 1890], ['km' => 2.0, 'm' => 2150], ['km' => 4.0, 'm' => 2400], ['km' => 6.1, 'm' => 2590]],
+                'profil' => [['km' => 0, 'm' => 1890], ['km' => 2.0, 'm' => 2120], ['km' => 4.0, 'm' => 2380], ['km' => 6.1, 'm' => 2590]],
             ],
             'andong-via-sawit' => [
                 'gunung' => 'andong', 'nama' => 'Andong via Sawit', 'jarak' => 2.8, 'naik' => 400, 'menit' => 120,
@@ -494,9 +597,11 @@ class DemoSeeder extends Seeder
                 'status' => OfficialStatusValue::OPEN,
                 'pos' => [
                     ['Basecamp Sawit', CheckpointType::BASECAMP, 1340],
+                    ['Pos 1 Hutan', CheckpointType::POS, 1460],
+                    ['Pos 2 Mata Air', CheckpointType::POS, 1580],
                     ['Puncak Andong', CheckpointType::SUMMIT, 1726],
                 ],
-                'profil' => [['km' => 0, 'm' => 1340], ['km' => 1.4, 'm' => 1550], ['km' => 2.8, 'm' => 1726]],
+                'profil' => [['km' => 0, 'm' => 1340], ['km' => 0.9, 'm' => 1460], ['km' => 1.8, 'm' => 1580], ['km' => 2.8, 'm' => 1726]],
             ],
             'batur-via-toya-bungkah' => [
                 'gunung' => 'batur', 'nama' => 'Batur via Toya Bungkah', 'jarak' => 4.6, 'naik' => 630, 'menit' => 150,

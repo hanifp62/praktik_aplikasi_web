@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Logout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\PenyiapPratinjauDemo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -18,6 +19,7 @@ class AuthenticatedSessionController extends Controller
         return Inertia::render('Auth/Login', [
             'title' => 'Masuk',
             'status' => $request->session()->get('status'),
+            'bolehMasukContoh' => PenyiapPratinjauDemo::bolehMasukContoh(),
         ]);
     }
 
@@ -41,6 +43,10 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Logout $logout): RedirectResponse
     {
         $logout();
+
+        if (config('inertia.history.encrypt')) {
+            Inertia::clearHistory();
+        }
 
         // Lapis kedua penghapusan data perangkat (spec v3 bagian 10.6; ruling W6-R10): halaman
         // sudah menghapus paket, jejak, antrean aksi, kunci perangkat, cache paket, penanda shell
