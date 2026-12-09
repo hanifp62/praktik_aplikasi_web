@@ -68,6 +68,11 @@ export interface KartuJalur extends Omit<BarisJalur, 'fit'> {
     fit: FitKartu | null;
     gunungUrl: string | null;
     mdpl?: string | null;
+    gaya?: string;
+    tingkatTeknis?: string | null;
+    panduanPemula?: string;
+    rencanaUrl?: string;
+    kecocokanUrl?: string;
     status: StatusRingkas;
     /** Titik 0..1 pada skala naik yang sama dengan kartu lain di halaman ini; null bila tanpa profil. */
     garis: Array<[number, number]> | null;

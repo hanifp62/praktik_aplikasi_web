@@ -5,13 +5,18 @@ namespace App\Http\Controllers\Auth;
 use App\Actions\Logout;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Services\Auth\AccountSecurityService;
 use App\Services\Auth\GoogleAuthService;
 use App\Support\PenyiapPratinjauDemo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
+use Throwable;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -26,16 +31,45 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * Tujuan sesudah masuk bisa rute mana saja yang tadi ditolak middleware auth,
-     * termasuk yang bukan halaman Inertia (foto laporan). Kunjungan Inertia yang
-     * mengikuti redirect ke rute seperti itu berakhir sebagai galat, jadi tujuannya
-     * dibuka dengan muat penuh (409 + X-Inertia-Location). Muat penuh sekaligus
-     * menyegarkan token CSRF dan props bersama sesudah sesi berganti. Permintaan
-     * non-Inertia tetap mendapat redirect biasa.
+     * Masuk dengan email dan kata sandi. Jika Verifikasi 2 Langkah (MFA) aktif pada akun,
+     * sesi masuk ditahan di server hingga kode TOTP, Email OTP, atau kode pemulihan terverifikasi.
      */
-    public function store(LoginRequest $request): SymfonyResponse
+    public function store(LoginRequest $request, AccountSecurityService $security): SymfonyResponse
     {
         $request->authenticate();
+
+        /** @var User|null $user */
+        $user = Auth::guard('web')->user();
+
+        if ($user !== null && $user->hasMfaEnabled()) {
+            $remember = $request->boolean('remember');
+            $intended = $request->session()->get('url.intended');
+
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+
+            if (is_string($intended) && $intended !== '') {
+                $request->session()->put('url.intended', $intended);
+            }
+
+            $request->session()->put(MfaChallengeController::SESSION_USER_ID, $user->id);
+            $request->session()->put(MfaChallengeController::SESSION_REMEMBER, $remember);
+            $request->session()->put(MfaChallengeController::SESSION_STARTED_AT, now()->timestamp);
+            $request->session()->put(MfaChallengeController::SESSION_ATTEMPTS, 0);
+
+            if ($user->mfa_method === 'email') {
+                try {
+                    $security->issueEmailOtp($user, AccountSecurityService::PURPOSE_MFA_LOGIN_OTP);
+                } catch (Throwable $e) {
+                    Log::warning('account_security.mfa_login_initial_mail_failed', [
+                        'user_id' => $user->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            return redirect()->route('mfa.challenge');
+        }
 
         $request->session()->regenerate();
 
@@ -50,10 +84,6 @@ class AuthenticatedSessionController extends Controller
             Inertia::clearHistory();
         }
 
-        // Lapis kedua penghapusan data perangkat (spec v3 bagian 10.6; ruling W6-R10): halaman
-        // sudah menghapus paket, jejak, antrean aksi, kunci perangkat, cache paket, penanda shell
-        // paket, dan OPFS sebelum memanggil rute ini (resources/js/luring/keluar.ts); peramban
-        // yang mendukung Clear-Site-Data juga mengosongkan penyimpanan origin ini. Cookie tidak ikut.
         return redirect('/')->header('Clear-Site-Data', '"storage"');
     }
 }

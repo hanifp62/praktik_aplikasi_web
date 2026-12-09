@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Trail;
 use App\Services\RouteFit\TrailFitSummary;
+use App\Support\GayaPendakianJalur;
 use Illuminate\Http\Request;
 
 /**
@@ -46,6 +47,11 @@ class KartuJalurResource extends TrailRowResource
             'mdpl' => ($this->mountain?->elevation_mdpl ?? 0) > 0
                 ? number_format((int) $this->mountain->elevation_mdpl, 0, ',', '.')."\u{00A0}mdpl"
                 : null,
+            'gaya' => GayaPendakianJalur::labelUtama($this->resource),
+            'tingkatTeknis' => $this->technical_demand?->label(),
+            'panduanPemula' => GayaPendakianJalur::panduanPemula($this->resource),
+            'rencanaUrl' => route('trips.create', ['trail' => $this->id]),
+            'kecocokanUrl' => route('trails.fit', $this->slug),
             'status' => $this->status,
             'garis' => $this->garis,
             'adaCatatan' => $this->adaCatatan,

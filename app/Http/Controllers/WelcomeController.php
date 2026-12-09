@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Trail;
 use App\Support\Durasi;
+use App\Support\GayaPendakianJalur;
 use App\Support\MediaGunung;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -56,7 +57,7 @@ class WelcomeController extends Controller
                     'durasi' => $jalur->estimated_duration_minutes !== null && $jalur->estimated_duration_minutes > 0
                         ? Durasi::panjang($jalur->estimated_duration_minutes)
                         : null,
-                    'gaya' => $jalur->camping_available ? 'Camping' : 'Tektok',
+                    'gaya' => GayaPendakianJalur::labelUtama($jalur),
                     'teknis' => $jalur->technical_demand?->label(),
                     'jumlahPos' => (int) ($jalur->checkpoints_count ?? 0),
                     'foto' => MediaGunung::fotoUntuk($jalur->slug.' '.($jalur->mountain?->slug ?? '')),

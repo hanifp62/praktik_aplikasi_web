@@ -27,17 +27,21 @@ interface JalurPublik {
     durasi: string | null;
     gaya: string;
     teknis: string | null;
+    panduanPemula?: string;
     jumlahPos: number;
     foto?: string | null;
     url: string;
     urlMasukDetail: string;
+    urlCekKecocokan?: string;
 }
 
 type ExploreProps = PropsBersama & {
     jalur: JalurPublik[];
     petaSebaran: FiturPeta[];
+    daftarWilayah?: string[];
     saringan: {
         q: string;
+        region?: string;
         gaya: string;
         lapisan: LapisanPeta;
         kecocokanDiminta?: string | null;
@@ -47,20 +51,20 @@ type ExploreProps = PropsBersama & {
 const batasDari = (maplibregl: Pustaka, fitur: FiturPeta[]) => kotakDari(maplibregl, fitur.flatMap((f) => f.geometri.coordinates));
 
 /**
- * Halaman Jelajah publik split-view (Figma W1-02 dan W5-01..03):
- * kolom kiri berisi pencarian bulat, pil filter cepat (Semua, Tektok, Camping),
- * banner ajakan masuk untuk kecocokan & status balai, dan kartu jalur bergambar horizontal;
- * kolom kanan menampilkan peta interaktif Satelit | Topografi dengan pin gunung dan
- * kartu pratinjau melayang di bagian bawah. Tanpa status resmi atau cuaca (§94, §95).
+ * Halaman Jelajah publik split-view yang selaras penuh dengan Jelajah terautentikasi:
+ * pencarian, filter Semua / Tektok / Camping, pemilih daerah, kartu jalur interaktif dengan
+ * dua tombol aksi, dan peta Satelit | Topografi dengan pin gunung serta panel detail jalur.
+ * Tanpa status resmi berumur pendek, cuaca BMKG, atau data pribadi (§94, §95).
  */
 export default function Explore() {
-    const { auth, jalur, petaSebaran, saringan } = usePage<ExploreProps>().props;
+    const { auth, jalur, petaSebaran, daftarWilayah = [], saringan } = usePage<ExploreProps>().props;
     const [kataKunci, setKataKunci] = useState(saringan.q);
     const [lapisan, setLapisan] = useState<LapisanPeta>(saringan.lapisan);
     const [terpilih, setTerpilih] = useState<number | null>(jalur[0]?.id ?? null);
     const [tampilanPonsel, setTampilanPonsel] = useState<'daftar' | 'peta'>('daftar');
     const [mencari, setMencari] = useState(false);
 
+    const wilayahAktif = saringan.region ?? '';
     const pakaiMapLibre = petaSebaran.length > 0;
     const wadahPeta = useRef<HTMLDivElement>(null);
     const sudahDipaskan = useRef(false);
@@ -238,10 +242,19 @@ export default function Explore() {
         }
     };
 
-    const terapkanSaringan = (gayaBaru: string, kataBaru = kataKunci) => {
+    const pasSemuaJalur = () => {
+        const peta = instansi.current;
+        const maplibregl = pustaka.current;
+        if (peta && maplibregl && petaSebaran.length > 0) {
+            peta.fitBounds(batasDari(maplibregl, petaSebaran), { padding: 48, maxZoom: 12, duration: 400 });
+        }
+    };
+
+    const terapkanSaringan = (gayaBaru: string, kataBaru = kataKunci, wilayahBaru = wilayahAktif) => {
         const parameter: Record<string, string> = {};
         if (kataBaru.trim() !== '') parameter.q = kataBaru.trim();
         if (gayaBaru !== '') parameter.gaya = gayaBaru;
+        if (wilayahBaru !== '') parameter.region = wilayahBaru;
         if (lapisan === 'topografi') parameter.lapisan = 'topografi';
 
         setMencari(true);
@@ -250,7 +263,7 @@ export default function Explore() {
 
     const saatCari = (e: FormEvent) => {
         e.preventDefault();
-        terapkanSaringan(saringan.gaya, kataKunci);
+        terapkanSaringan(saringan.gaya, kataKunci, wilayahAktif);
     };
 
     const pratinjauAktif = jalur.find((j) => j.id === terpilih) ?? jalur[0] ?? null;
@@ -264,12 +277,17 @@ export default function Explore() {
             nama: item.nama,
             labelPin: tinggiRingkas ? `${pendekGunung} · ${tinggiRingkas}` : pendekGunung,
             gunung: item.gunung,
+            gaya: item.gaya,
+            teknis: item.teknis,
+            panduanPemula: item.panduanPemula,
             ringkasan:
                 [item.jarakKm, item.tanjakanM ? `↑${item.tanjakanM}` : null, item.durasi].filter(Boolean).join(' · ') ||
                 item.provinsi,
             url: item.url,
             foto: item.foto,
-            labelAksi: 'Lihat pratinjau',
+            labelAksi: 'Lihat detail jalur',
+            urlSekunder: auth.user ? item.urlMasukDetail : (item.urlCekKecocokan ?? item.urlMasukDetail),
+            labelSekunder: auth.user ? 'Buka di akun' : 'Cek kecocokan',
             warnaTitik: 'buka',
         };
     });
@@ -301,7 +319,7 @@ export default function Explore() {
                 <h1 className="sr-only lg:not-sr-only lg:sr-only">Jelajah jalur Indonesia</h1>
 
                 <div className="mt-4 grid gap-5 lg:mt-0 lg:grid-cols-12">
-                    {/* Kolom kiri (Figma W1-02): pencarian pil, 3 chip cepat, banner masuk, kartu foto horizontal */}
+                    {/* Kolom kiri: pencarian, filter Semua / Tektok / Camping, daerah, kartu interaktif */}
                     <section
                         aria-label="Daftar jalur publik"
                         className={kelas('space-y-3.5 lg:col-span-4', tampilanPonsel === 'peta' && 'hidden lg:block')}
@@ -328,41 +346,87 @@ export default function Explore() {
                             </button>
                         </form>
 
-                        <div role="group" aria-label="Saring gaya pendakian" className="flex flex-wrap gap-2">
-                            {[
-                                { nilai: '', label: 'Semua' },
-                                { nilai: 'TEKTOK', label: 'Tektok' },
-                                { nilai: 'CAMPING', label: 'Camping' },
-                            ].map((item) => {
-                                const aktif = saringan.gaya === item.nilai;
-                                return (
-                                    <button
-                                        key={item.label}
-                                        type="button"
-                                        aria-pressed={aktif}
-                                        onClick={() => terapkanSaringan(item.nilai)}
-                                        className={kelas(
-                                            'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors',
-                                            aktif
-                                                ? 'border-brand-700 bg-brand-700 text-on-brand'
-                                                : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
-                                            fokusTerlihat,
-                                            umpanTekan,
-                                        )}
-                                    >
-                                        {item.label}
-                                    </button>
-                                );
-                            })}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div role="group" aria-label="Saring gaya pendakian" className="flex flex-wrap gap-2">
+                                {[
+                                    { nilai: '', label: 'Semua' },
+                                    { nilai: 'TEKTOK', label: 'Tektok' },
+                                    { nilai: 'CAMPING', label: 'Camping' },
+                                ].map((item) => {
+                                    const aktif = saringan.gaya === item.nilai;
+                                    return (
+                                        <button
+                                            key={item.label}
+                                            type="button"
+                                            aria-pressed={aktif}
+                                            onClick={() => terapkanSaringan(item.nilai)}
+                                            className={kelas(
+                                                'min-h-11 rounded-full border px-4 text-meta font-semibold transition-colors',
+                                                aktif
+                                                    ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                    : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                                fokusTerlihat,
+                                                umpanTekan,
+                                            )}
+                                        >
+                                            {item.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <span className="text-label text-secondary">
+                                <span data-angka="" className="font-bold text-primary">{jalur.length}</span> jalur
+                            </span>
                         </div>
+
+                        {daftarWilayah.length > 0 ? (
+                            <div role="group" aria-label="Saring daerah pendakian" className="flex flex-wrap gap-1.5">
+                                <button
+                                    type="button"
+                                    aria-pressed={wilayahAktif === ''}
+                                    onClick={() => terapkanSaringan(saringan.gaya, kataKunci, '')}
+                                    className={kelas(
+                                        'min-h-11 rounded-full border px-3 text-label font-semibold transition-colors',
+                                        wilayahAktif === ''
+                                            ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                            : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                        fokusTerlihat,
+                                        umpanTekan,
+                                    )}
+                                >
+                                    Semua daerah
+                                </button>
+                                {daftarWilayah.map((provinsi) => {
+                                    const aktif = wilayahAktif === provinsi;
+                                    return (
+                                        <button
+                                            key={provinsi}
+                                            type="button"
+                                            aria-pressed={aktif}
+                                            onClick={() => terapkanSaringan(saringan.gaya, kataKunci, aktif ? '' : provinsi)}
+                                            className={kelas(
+                                                'min-h-11 rounded-full border px-3 text-label font-semibold transition-colors',
+                                                aktif
+                                                    ? 'border-brand-700 bg-brand-700 text-on-brand'
+                                                    : 'border-subtle bg-surface text-secondary hover:border-control hover:text-primary',
+                                                fokusTerlihat,
+                                                umpanTekan,
+                                            )}
+                                        >
+                                            {provinsi}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        ) : null}
 
                         {auth.user ? (
                             <div className="flex items-center justify-between gap-3 rounded-kartu bg-brand-50 px-4 py-3">
                                 <p className="min-w-0 text-meta font-semibold text-brand-900">
-                                    Buka kecocokan &amp; status balai
+                                    Lihat kecocokan personal, cuaca BMKG, dan status balai
                                 </p>
                                 <Button size="sm" href={trailsIndex.url()} className="shrink-0 rounded-full!">
-                                    Buka akun
+                                    Buka Jelajah &amp; peta
                                 </Button>
                             </div>
                         ) : (
@@ -370,7 +434,7 @@ export default function Explore() {
                                 <p className="min-w-0 text-meta font-semibold text-brand-900">
                                     {saringan.kecocokanDiminta
                                         ? `Filter "${saringan.kecocokanDiminta}" butuh akun`
-                                        : 'Masuk untuk kecocokan & status balai'}
+                                        : 'Masuk untuk kecocokan, cuaca BMKG & status balai'}
                                 </p>
                                 <Button size="sm" href={login.url()} className="shrink-0 rounded-full! px-4!">
                                     Masuk
@@ -381,9 +445,9 @@ export default function Explore() {
                         {jalur.length === 0 ? (
                             <div className="rounded-utama border border-subtle bg-surface p-6 text-center">
                                 <p className="text-subjudul font-bold text-primary">Belum ada jalur yang cocok</p>
-                                <p className="mt-1 text-kecil text-secondary">Coba ubah kata pencarian atau pilih Semua gaya pendakian.</p>
+                                <p className="mt-1 text-kecil text-secondary">Coba ubah kata pencarian, ganti daerah, atau pilih Semua gaya pendakian.</p>
                                 <div className="mt-4">
-                                    <Button variant="secondary" size="sm" onClick={() => terapkanSaringan('', '')} className="rounded-full!">
+                                    <Button variant="secondary" size="sm" onClick={() => terapkanSaringan('', '', '')} className="rounded-full!">
                                         Reset saringan
                                     </Button>
                                 </div>
@@ -400,15 +464,15 @@ export default function Explore() {
                                             <article
                                                 onClick={() => fokusJalurDiPeta(item.id)}
                                                 className={kelas(
-                                                    'cursor-pointer rounded-utama border bg-surface p-3 transition-colors',
+                                                    'cursor-pointer rounded-utama border bg-surface p-3.5 transition-colors',
                                                     dipilih ? 'border-brand-700 bg-brand-50/40' : 'border-subtle hover:border-control',
                                                 )}
                                             >
-                                                <div className="flex items-center gap-3.5">
+                                                <div className="flex items-start gap-3.5">
                                                     <img
                                                         src={foto}
                                                         alt={`${item.nama}, ${item.gunung}`}
-                                                        className="h-20 w-24 shrink-0 rounded-kartu object-cover"
+                                                        className="h-22 w-24 shrink-0 rounded-kartu object-cover"
                                                     />
                                                     <div className="min-w-0 flex-1">
                                                         <div className="flex items-start justify-between gap-2">
@@ -416,7 +480,7 @@ export default function Explore() {
                                                                 <Link
                                                                     href={item.url}
                                                                     onClick={(e) => e.stopPropagation()}
-                                                                    className={kelas('inline-flex min-h-11 items-center hover:text-brand-ink hover:underline', fokusTerlihat)}
+                                                                    className={kelas('inline-flex min-h-8 items-center hover:text-brand-ink hover:underline', fokusTerlihat)}
                                                                 >
                                                                     {item.nama}
                                                                 </Link>
@@ -426,14 +490,32 @@ export default function Explore() {
                                                             </span>
                                                         </div>
                                                         <p className="mt-0.5 text-label text-muted">
-                                                            {[item.provinsi, item.mdpl].filter(Boolean).join(' · ')}
+                                                            {[item.gunung, item.provinsi, item.mdpl].filter(Boolean).join(' · ')}
                                                         </p>
                                                         {metrik.length > 0 ? (
                                                             <p data-angka="" className="mt-1.5 text-meta font-semibold text-primary">
                                                                 {metrik.join(' · ')}
                                                             </p>
                                                         ) : null}
+                                                        {item.teknis ? (
+                                                            <p className="mt-1 text-label text-secondary">
+                                                                Tingkat teknis: <span className="font-semibold text-primary">{item.teknis}</span>
+                                                            </p>
+                                                        ) : null}
                                                     </div>
+                                                </div>
+                                                <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-subtle pt-3" onClick={(e) => e.stopPropagation()}>
+                                                    <Button href={item.url} size="sm" variant="secondary" className="min-h-11 flex-1 rounded-full!">
+                                                        Detail jalur
+                                                    </Button>
+                                                    <Button
+                                                        href={auth.user ? item.urlMasukDetail : (item.urlCekKecocokan ?? item.urlMasukDetail)}
+                                                        size="sm"
+                                                        variant="primary"
+                                                        className="min-h-11 flex-1 rounded-full!"
+                                                    >
+                                                        {auth.user ? 'Buka di akun' : 'Cek kecocokan'}
+                                                    </Button>
                                                 </div>
                                             </article>
                                         </li>
@@ -443,7 +525,7 @@ export default function Explore() {
                         )}
                     </section>
 
-                    {/* Kolom kanan (Figma W1-02): peta penuh lengket Satelit | Topografi */}
+                    {/* Kolom kanan: peta penuh lengket Satelit | Topografi + panel pratinjau informatif */}
                     <section
                         aria-label="Peta interaktif jalur publik"
                         className={kelas(
@@ -461,7 +543,20 @@ export default function Explore() {
                                     ukuran="min-h-0 flex-1"
                                     cadangan="Daftar jalur tetap dapat dibuka di sebelah kiri."
                                 >
-                                    <div className="pointer-events-none absolute right-14 top-4 z-10">
+                                    <div className="pointer-events-none absolute right-14 top-4 z-10 flex flex-wrap items-center justify-end gap-2">
+                                        {petaSebaran.length > 1 ? (
+                                            <button
+                                                type="button"
+                                                onClick={pasSemuaJalur}
+                                                className={kelas(
+                                                    'pointer-events-auto min-h-11 rounded-full border border-subtle bg-surface/95 px-4 text-meta font-semibold text-primary shadow-overlay transition-colors hover:border-control hover:bg-surface',
+                                                    fokusTerlihat,
+                                                    umpanTekan,
+                                                )}
+                                            >
+                                                Lihat semua
+                                            </button>
+                                        ) : null}
                                         <div
                                             role="group"
                                             aria-label="Lapisan peta"
@@ -493,30 +588,57 @@ export default function Explore() {
                                     </div>
 
                                     {pratinjauAktif ? (
-                                        <div className="absolute inset-x-4 bottom-4 z-10 flex flex-wrap items-center justify-between gap-4 rounded-utama border border-subtle bg-surface/95 p-3.5 shadow-overlay">
-                                            <div className="flex min-w-0 items-center gap-3.5">
-                                                <img
-                                                    src={fotoGunung(pratinjauAktif.slug || pratinjauAktif.gunung, pratinjauAktif.foto)}
-                                                    alt=""
-                                                    aria-hidden="true"
-                                                    className="h-14 w-16 shrink-0 rounded-control object-cover"
-                                                />
-                                                <div className="min-w-0">
-                                                    <p className="text-subjudul font-bold text-primary">{pratinjauAktif.nama}</p>
-                                                    <p data-angka="" className="mt-0.5 text-meta text-secondary">
-                                                        {[
-                                                            pratinjauAktif.jarakKm,
-                                                            pratinjauAktif.tanjakanM ? `↑${pratinjauAktif.tanjakanM}` : null,
-                                                            pratinjauAktif.durasi,
-                                                        ]
-                                                            .filter(Boolean)
-                                                            .join(' · ') || pratinjauAktif.provinsi}
-                                                    </p>
+                                        <div className="absolute inset-x-4 bottom-4 z-10 rounded-utama border border-subtle bg-surface/95 p-4 shadow-overlay">
+                                            <div className="flex flex-wrap items-start justify-between gap-4">
+                                                <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                                                    <img
+                                                        src={fotoGunung(pratinjauAktif.slug || pratinjauAktif.gunung, pratinjauAktif.foto)}
+                                                        alt=""
+                                                        aria-hidden="true"
+                                                        className="h-16 w-20 shrink-0 rounded-control object-cover"
+                                                    />
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <p className="text-subjudul font-extrabold text-primary">{pratinjauAktif.nama}</p>
+                                                            <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-label font-semibold text-secondary">
+                                                                {pratinjauAktif.gaya}
+                                                            </span>
+                                                            {pratinjauAktif.teknis ? (
+                                                                <span className="rounded-full border border-subtle bg-surface px-2.5 py-0.5 text-label text-secondary">
+                                                                    Teknis: {pratinjauAktif.teknis}
+                                                                </span>
+                                                            ) : null}
+                                                        </div>
+                                                        <p data-angka="" className="mt-0.5 text-meta font-semibold text-secondary">
+                                                            {[
+                                                                pratinjauAktif.jarakKm,
+                                                                pratinjauAktif.tanjakanM ? `↑${pratinjauAktif.tanjakanM}` : null,
+                                                                pratinjauAktif.durasi,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ') || pratinjauAktif.provinsi}
+                                                        </p>
+                                                        {pratinjauAktif.panduanPemula ? (
+                                                            <p className="mt-1.5 text-label leading-relaxed text-secondary">
+                                                                {pratinjauAktif.panduanPemula}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                </div>
+                                                <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                                    <Button size="sm" variant="secondary" href={pratinjauAktif.url} className="min-h-11 rounded-full! px-4!">
+                                                        Lihat detail jalur
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="primary"
+                                                        href={auth.user ? pratinjauAktif.urlMasukDetail : (pratinjauAktif.urlCekKecocokan ?? pratinjauAktif.urlMasukDetail)}
+                                                        className="min-h-11 rounded-full! px-4!"
+                                                    >
+                                                        {auth.user ? 'Buka di akun' : 'Cek kecocokan'}
+                                                    </Button>
                                                 </div>
                                             </div>
-                                            <Button size="sm" href={pratinjauAktif.url} className="rounded-full! px-5!">
-                                                Lihat pratinjau
-                                            </Button>
                                         </div>
                                     ) : null}
                                 </WadahPeta>

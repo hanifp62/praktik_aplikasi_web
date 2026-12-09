@@ -26,6 +26,7 @@ class AccountPagesSourceTest extends TestCase
             'atur ulang' => ['Auth/ResetPassword'],
             'verifikasi' => ['Auth/VerifyEmail'],
             'konfirmasi' => ['Auth/ConfirmPassword'],
+            'verifikasi 2 langkah' => ['Auth/TwoFactorChallenge'],
             'profil' => ['Profile/Edit'],
         ];
     }

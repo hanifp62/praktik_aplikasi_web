@@ -22,6 +22,8 @@ class WriteRouteGuardTest extends TestCase
     /** Rute tulis yang memang dibuka tanpa sesi. */
     private const PINTU = [
         'login.store' => 'masuk',
+        'mfa.verify' => 'verifikasi tantangan 2 langkah pra-sesi (throttle 5/menit)',
+        'mfa.resend' => 'kirim ulang OTP tantangan 2 langkah pra-sesi (throttle 3/menit)',
         'register.store' => 'daftar',
         'auth.google.firebase-callback' => 'serah-terima token Google Sign-In terverifikasi RS256 JWKS ber-CSRF satu asal (throttle 20/menit)',
         'password.email' => 'meminta tautan atur ulang sandi',

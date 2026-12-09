@@ -475,6 +475,7 @@ class GoogleAuthService
                 'name' => $identity['name'],
                 'email' => $identity['email'],
                 'password' => Hash::make(bin2hex(random_bytes(32))),
+                'has_manual_password' => false,
                 'google_id' => $identity['sub'],
                 'google_avatar_url' => $identity['avatar'],
                 'email_verified_at' => now(),

@@ -33,20 +33,20 @@ export function BilahTab({ item, label = 'Navigasi utama', mengambang = true }: 
             data-bilah-tab={mengambang ? '' : undefined}
             className={kelas(mengambang && 'fixed inset-x-0 bottom-0 z-30 px-4 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden')}
         >
-            <ul className="chrome mx-auto flex max-w-md items-stretch gap-1 rounded-full border p-1.5 shadow-overlay">
+            <ul className="chrome mx-auto flex max-w-lg items-stretch gap-0.5 rounded-full border p-1 shadow-overlay">
                 {item.map((t) => (
                     <li key={t.label} className="min-w-11 flex-1">
                         <Tautan
                             href={t.href}
                             aria-current={t.aktif ? 'page' : undefined}
                             className={kelas(
-                                'flex h-14 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-center text-label leading-tight',
+                                'flex h-14 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 text-center text-label leading-tight',
                                 fokusTerlihat,
                                 t.aktif ? 'bg-brand-100 font-bold text-brand-900' : 'font-medium text-secondary hover:bg-surface-sunken',
                             )}
                         >
                             <Icon name={t.ikon} size={22} isi={t.aktif} />
-                            <span className="max-w-full wrap-break-word">{t.label}</span>
+                            <span className="max-w-full break-normal">{t.label}</span>
                         </Tautan>
                     </li>
                 ))}

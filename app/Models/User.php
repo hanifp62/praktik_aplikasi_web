@@ -13,7 +13,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token', 'google_id'])]
+#[Hidden(['password', 'remember_token', 'google_id', 'mfa_secret', 'mfa_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -30,6 +30,11 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
+            'has_manual_password' => 'boolean',
+            'mfa_enabled_at' => 'datetime',
+            'mfa_secret' => 'encrypted',
+            'mfa_recovery_codes' => 'encrypted:array',
             'password' => 'hashed',
             'role' => UserRole::class,
         ];
@@ -109,6 +114,16 @@ class User extends Authenticatable
     public function mobileApiTokens(): HasMany
     {
         return $this->hasMany(MobileApiToken::class);
+    }
+
+    public function securityCodes(): HasMany
+    {
+        return $this->hasMany(AccountSecurityCode::class);
+    }
+
+    public function hasMfaEnabled(): bool
+    {
+        return $this->mfa_enabled_at !== null && in_array($this->mfa_method, ['totp', 'email'], true);
     }
 
     /**

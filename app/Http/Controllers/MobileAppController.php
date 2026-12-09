@@ -6,6 +6,7 @@ use App\Models\MobileApiToken;
 use App\Services\Auth\GoogleAuthService;
 use App\Support\PenyiapPratinjauDemo;
 use App\Support\PetunjukKataSandi;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,8 +20,23 @@ use Inertia\Response;
  */
 class MobileAppController extends Controller
 {
-    public function show(Request $request, GoogleAuthService $googleAuth, string $tab = 'beranda', ?string $slug = null): Response
+    private const TAB_RUTE = [
+        'beranda' => 'mobile.home',
+        'jelajah' => 'mobile.explore',
+        'mendaki' => 'mobile.hike',
+        'darurat' => 'mobile.emergency',
+        'profil' => 'mobile.profile',
+    ];
+
+    public function show(Request $request, GoogleAuthService $googleAuth): Response|RedirectResponse
     {
+        $tab = (string) $request->route('tab', 'beranda');
+        $slugParam = $request->route('slug');
+        $slug = is_string($slugParam) && trim($slugParam) !== '' ? trim($slugParam) : null;
+
+        if ($slug !== null && array_key_exists(strtolower($slug), self::TAB_RUTE)) {
+            return redirect()->route(self::TAB_RUTE[strtolower($slug)]);
+        }
         $user = $request->user();
         $bearerToken = null;
 

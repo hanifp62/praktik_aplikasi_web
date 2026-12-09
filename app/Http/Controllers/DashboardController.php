@@ -48,7 +48,7 @@ class DashboardController extends Controller
             'jalurLain' => fn () => $jalurLain->untuk($ringkasan->konteks($user)),
             'tangga' => fn () => $tangga->untuk($ringkasan->konteks($user)),
             'profilRingkas' => function () use ($user): array {
-                $user->loadMissing(['profile', 'experience']);
+                $user->loadMissing(['profile', 'experience', 'preference']);
 
                 $riwayatSelesai = HikingHistory::query()
                     ->where('user_id', $user->id)
@@ -69,7 +69,7 @@ class DashboardController extends Controller
 
                 return [
                     'level' => $user->profile?->experience_level?->label(),
-                    'provinsi' => $user->profile?->region_preference,
+                    'provinsi' => $user->profile?->region_preference ?? $user->preference?->region_preference,
                     'totalPendakian' => $riwayatSelesai->count(),
                     'totalTanjakanM' => $totalTanjakan,
                     'tertinggiM' => $tertinggi,

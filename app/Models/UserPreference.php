@@ -12,7 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'user_id', 'preferred_duration', 'preferred_trip_type', 'preferred_challenge',
-    'max_elevation_gain_preference_m', 'region_preference', 'record_track', 'interest_regions',
+    'max_elevation_gain_preference_m', 'region_preference', 'target_mountain_id',
+    'record_track', 'interest_regions',
 ])]
 class UserPreference extends Model
 {
@@ -33,5 +34,10 @@ class UserPreference extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function targetMountain(): BelongsTo
+    {
+        return $this->belongsTo(Mountain::class, 'target_mountain_id');
     }
 }

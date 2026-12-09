@@ -40,10 +40,10 @@ const batasDari = (maplibregl: Pustaka, fitur: FiturPeta[]) =>
     kotakDari(maplibregl, fitur.flatMap((f) => f.geometri.coordinates));
 
 /**
- * Peta sebaran Jelajah & peta interaktif sesuai prototipe Figma (W2-02 & W3-02):
+ * Peta sebaran Jelajah & peta interaktif:
  * MapLibre GL 6 Satelit (Esri World Imagery) | Topografi (OpenTopoMap) dengan garis GeoJSON
- * jalur nyata, pin label gunung + Route Fit yang bisa diklik langsung, serta kartu pratinjau
- * melayang di dasar peta.
+ * jalur nyata, pin label gunung + Route Fit yang bisa diklik langsung, tombol reset jangkauan,
+ * serta panel pratinjau jalur informatif di dasar peta dengan dua tombol aksi aktif.
  */
 export function PetaJelajah({
     fitur,
@@ -103,6 +103,10 @@ export function PetaJelajah({
     const aktifId = sorot ?? terpilih ?? baris[0]?.id ?? null;
 
     useEffect(() => {
+        sudahDipaskan.current = false;
+    }, [fitur]);
+
+    useEffect(() => {
         const peta = instansi.current;
         const maplibregl = pustaka.current;
         if (!siap || !peta || !maplibregl) return;
@@ -122,7 +126,6 @@ export function PetaJelajah({
             features: fitur.map((f) => ({ type: 'Feature' as const, id: f.id, properties: properti(f.id), geometry: { type: 'Point' as const, coordinates: f.awal } })),
         });
 
-        // Bersihkan marker lama lalu pasang pin pil Figma di koordinat asli setiap jalur.
         for (const item of penandaRef.current) {
             item.marker.remove();
         }
@@ -181,15 +184,22 @@ export function PetaJelajah({
         };
     }, [fitur, baris, siap, instansi, pustaka, kataBelumDinilai, onPilihJalur]);
 
-    // Sinkronkan gaya aktif pin pil & garis yang disorot.
+    // Sinkronkan gaya aktif pin pil & garis yang disorot, serta pusatkan peta saat user memilih jalur.
     useEffect(() => {
         const peta = instansi.current;
+        const maplibregl = pustaka.current;
         if (siap && peta) {
             if (sorotLama.current !== null) {
                 peta.setFeatureState({ source: 'jalur', id: sorotLama.current }, { sorot: false });
             }
             if (aktifId !== null && fitur.some((f) => f.id === aktifId)) {
                 peta.setFeatureState({ source: 'jalur', id: aktifId }, { sorot: true });
+                if (sorotLama.current !== null && sorotLama.current !== aktifId && maplibregl) {
+                    const fiturAktif = fitur.find((f) => f.id === aktifId);
+                    if (fiturAktif) {
+                        peta.fitBounds(batasDari(maplibregl, [fiturAktif]), { padding: 80, maxZoom: 13, duration: 450 });
+                    }
+                }
             }
             sorotLama.current = aktifId;
         }
@@ -201,7 +211,15 @@ export function PetaJelajah({
             item.tombol.style.borderColor = aktif ? 'rgb(var(--brand-700))' : 'rgb(var(--border-subtle))';
             item.tombol.style.zIndex = aktif ? '20' : '10';
         }
-    }, [aktifId, siap, fitur, instansi]);
+    }, [aktifId, siap, fitur, instansi, pustaka]);
+
+    const pasSemuaJalur = () => {
+        const peta = instansi.current;
+        const maplibregl = pustaka.current;
+        if (peta && maplibregl && fitur.length > 0) {
+            peta.fitBounds(batasDari(maplibregl, fitur), { padding: 56, maxZoom: 12, duration: 400 });
+        }
+    };
 
     const pratinjau = baris.find((b) => b.id === aktifId) ?? baris[0] ?? null;
     const metrikPratinjau = pratinjau
@@ -222,9 +240,22 @@ export function PetaJelajah({
                 ukuran="min-h-0 flex-1"
                 cadangan="Daftar jalur tetap dapat dipakai di kolom kiri."
             >
-                {/* Pengalih Satelit | Topografi kanan atas sesuai Figma W2-02 */}
+                {/* Pengalih Satelit | Topografi + tombol Lihat semua */}
                 {!gagal ? (
-                    <div className="pointer-events-none absolute right-14 top-4 z-10">
+                    <div className="pointer-events-none absolute right-14 top-4 z-10 flex flex-wrap items-center justify-end gap-2">
+                        {fitur.length > 1 ? (
+                            <button
+                                type="button"
+                                onClick={pasSemuaJalur}
+                                className={kelas(
+                                    'pointer-events-auto min-h-11 rounded-full border border-subtle bg-surface/95 px-4 text-meta font-semibold text-primary shadow-overlay transition-colors hover:border-control hover:bg-surface',
+                                    fokusTerlihat,
+                                    umpanTekan,
+                                )}
+                            >
+                                Lihat semua
+                            </button>
+                        ) : null}
                         <div
                             role="group"
                             aria-label="Lapisan peta"
@@ -256,31 +287,56 @@ export function PetaJelajah({
                     </div>
                 ) : null}
 
-                {/* Kartu pratinjau melayang bawah penuh sesuai Figma W2-02 & W3-02 */}
+                {/* Panel pratinjau jalur interaktif di dasar peta */}
                 {pratinjau ? (
-                    <div className="absolute inset-x-4 bottom-4 z-20 flex flex-wrap items-center justify-between gap-4 rounded-utama border border-subtle bg-surface/95 p-3.5 shadow-overlay">
-                        <div className="flex min-w-0 items-center gap-3.5">
-                            <img
-                                src={fotoGunung(`${pratinjau.slug} ${pratinjau.mountain}`)}
-                                alt=""
-                                aria-hidden="true"
-                                className="h-14 w-16 shrink-0 rounded-control object-cover"
-                            />
-                            <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="text-subjudul font-extrabold text-primary">{pratinjau.name}</p>
-                                    <LabelKecocokan nilai={pratinjau.fit?.label ?? null} label={pratinjau.fit?.labelText ?? kataBelumDinilai} />
-                                </div>
-                                {metrikPratinjau.length > 0 ? (
-                                    <p data-angka="" className="mt-0.5 text-meta text-secondary">
-                                        {metrikPratinjau.join(' · ')}
+                    <div className="absolute inset-x-4 bottom-4 z-20 rounded-utama border border-subtle bg-surface/95 p-4 shadow-overlay">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                            <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                                <img
+                                    src={fotoGunung(`${pratinjau.slug} ${pratinjau.mountain}`)}
+                                    alt=""
+                                    aria-hidden="true"
+                                    className="h-16 w-20 shrink-0 rounded-control object-cover"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <p className="text-subjudul font-extrabold text-primary">{pratinjau.name}</p>
+                                        <LabelKecocokan nilai={pratinjau.fit?.label ?? null} label={pratinjau.fit?.labelText ?? kataBelumDinilai} />
+                                        {pratinjau.gaya ? (
+                                            <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-label font-semibold text-secondary">
+                                                {pratinjau.gaya}
+                                            </span>
+                                        ) : null}
+                                        {pratinjau.tingkatTeknis ? (
+                                            <span className="rounded-full border border-subtle bg-surface px-2.5 py-0.5 text-label text-secondary">
+                                                Teknis: {pratinjau.tingkatTeknis}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                    <p className="mt-0.5 text-label text-muted">
+                                        {[pratinjau.mountain, pratinjau.province, pratinjau.status?.label].filter(Boolean).join(' · ')}
                                     </p>
-                                ) : null}
+                                    {metrikPratinjau.length > 0 ? (
+                                        <p data-angka="" className="mt-1 text-meta font-semibold text-primary">
+                                            {metrikPratinjau.join(' · ')}
+                                        </p>
+                                    ) : null}
+                                    {pratinjau.panduanPemula ? (
+                                        <p className="mt-1.5 text-label leading-relaxed text-secondary">
+                                            {pratinjau.panduanPemula}
+                                        </p>
+                                    ) : null}
+                                </div>
+                            </div>
+                            <div className="flex shrink-0 flex-wrap items-center gap-2">
+                                <Button href={pratinjau.url} size="sm" variant="secondary" className="min-h-11 rounded-full! px-4!">
+                                    Lihat detail jalur
+                                </Button>
+                                <Button href={pratinjau.rencanaUrl ?? pratinjau.url} size="sm" variant="primary" className="min-h-11 rounded-full! px-4!">
+                                    Rencanakan trip
+                                </Button>
                             </div>
                         </div>
-                        <Button href={pratinjau.url} size="sm" className="shrink-0 rounded-full! px-5!">
-                            Lihat detail jalur
-                        </Button>
                     </div>
                 ) : null}
             </WadahPeta>

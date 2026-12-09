@@ -13,6 +13,9 @@ export interface PinPetaVisual {
     ringkasan: string;
     url: string;
     foto?: string | null;
+    gaya?: string;
+    teknis?: string | null;
+    panduanPemula?: string;
     labelAksi: string;
     urlSekunder?: string | null;
     labelSekunder?: string | null;
@@ -186,11 +189,28 @@ export function PetaVisualInteraktif({
                                 aria-hidden="true"
                                 className="h-14 w-16 shrink-0 rounded-control object-cover"
                             />
-                            <div className="min-w-0">
-                                <p className="text-subjudul font-bold text-primary">{aktif.nama}</p>
-                                <p data-angka="" className="mt-0.5 text-meta text-secondary">
+                            <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="text-subjudul font-bold text-primary">{aktif.nama}</p>
+                                    {aktif.gaya ? (
+                                        <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-label font-semibold text-secondary">
+                                            {aktif.gaya}
+                                        </span>
+                                    ) : null}
+                                    {aktif.teknis ? (
+                                        <span className="rounded-full border border-subtle bg-surface px-2.5 py-0.5 text-label text-secondary">
+                                            Teknis: {aktif.teknis}
+                                        </span>
+                                    ) : null}
+                                </div>
+                                <p data-angka="" className="mt-0.5 text-meta font-semibold text-secondary">
                                     {aktif.ringkasan}
                                 </p>
+                                {aktif.panduanPemula ? (
+                                    <p className="mt-1 text-label leading-relaxed text-secondary">
+                                        {aktif.panduanPemula}
+                                    </p>
+                                ) : null}
                             </div>
                         </div>
 

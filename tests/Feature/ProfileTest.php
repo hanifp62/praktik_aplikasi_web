@@ -103,6 +103,7 @@ class ProfileTest extends TestCase
         $this->actingAs($user)->from('/profile')->patch(route('profile.update'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
+            'current_password' => 'password',
         ])->assertSessionHasNoErrors()->assertRedirect('/profile');
 
         $user->refresh();

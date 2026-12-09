@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\Auth\MfaChallengeController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\PreviewDemoLoginController;
@@ -19,6 +20,9 @@ Route::middleware('guest')->group(function () {
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('two-factor-challenge', [MfaChallengeController::class, 'show'])->name('mfa.challenge');
+    Route::post('two-factor-challenge', [MfaChallengeController::class, 'verify'])->middleware('throttle:5,1,mfa-login')->name('mfa.verify');
+    Route::post('two-factor-challenge/resend', [MfaChallengeController::class, 'resend'])->middleware('throttle:3,1,mfa-resend')->name('mfa.resend');
     Route::post('pratinjau/masuk-demo', PreviewDemoLoginController::class)->middleware('throttle:20,1,pratinjau-demo')->name('preview.demo-login');
 
     // Google OAuth 2.0 Authorization Code + PKCE dan jembatan Firebase Identity Toolkit (Web & Mobile PWA).

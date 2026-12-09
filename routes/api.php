@@ -49,6 +49,7 @@ Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
 
     Route::get('/weather/{trail:slug}', [MobileTrailController::class, 'weather'])
         ->middleware('throttle:30,1')
+        ->missing(fn () => response()->json(['message' => 'Jalur yang diminta tidak ditemukan atau belum terbit.'], 404))
         ->name('weather');
 
     Route::middleware(['auth.mobile', 'throttle:90,1'])->group(function () {
@@ -59,7 +60,9 @@ Route::prefix('v1/mobile')->name('api.mobile.')->group(function () {
 
         Route::get('/dashboard', [MobileHikeController::class, 'dashboard'])->name('dashboard');
         Route::get('/trails', [MobileTrailController::class, 'index'])->name('trails.index');
-        Route::get('/trails/{trail:slug}', [MobileTrailController::class, 'show'])->name('trails.show');
+        Route::get('/trails/{trail:slug}', [MobileTrailController::class, 'show'])
+            ->missing(fn () => response()->json(['message' => 'Jalur yang diminta tidak ditemukan atau belum terbit.'], 404))
+            ->name('trails.show');
 
         Route::get('/trips', [MobileHikeController::class, 'trips'])->name('trips.index');
         Route::post('/trips', [MobileHikeController::class, 'storeTrip'])->name('trips.store');
